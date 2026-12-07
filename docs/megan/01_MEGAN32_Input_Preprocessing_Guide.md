@@ -226,6 +226,7 @@ setup_megan32.sh 완료
 ```bash
 cd ~/megan_files
 C=$HOME/CMAQ_MODEL/CASES/BUSAN/TEST_20260901
+mkdir -p "$C/LOG"                          # 로그 폴더 (새 시스템에는 없으므로 먼저 만든다)
 WRF_START=2026-08-31_00:00:00 MCIP_STAMP=2026083100 \
   nohup bash run_megan_domain.sh "$C" 01KM 03KM 09KM 27KM > "$C/LOG/megan_run_domains.log" 2>&1 &
 tail -f $C/LOG/megan_run_domains.log      # 끝 줄에 "run_megan_domain.sh 완료"
