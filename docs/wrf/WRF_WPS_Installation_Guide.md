@@ -1224,9 +1224,11 @@ cat > /home/woogon/CMAQ_MODEL/SCRIPTS/download_fnl.sh <<'EOF'
 #   - GRIB2
 #
 # Usage:
-#   ./download_fnl.sh YYYYMMDDHH YYYYMMDDHH
+#   ./download_fnl.sh YYYYMMDD   YYYYMMDD     (whole days: start 00 UTC ~ end 18 UTC)
+#   ./download_fnl.sh YYYYMMDDHH YYYYMMDDHH   (exact analysis times)
 #
 # Example:
+#   ./download_fnl.sh 20261001 20261031       (2026-10-01 00 ~ 2026-10-31 18 UTC)
 #   ./download_fnl.sh 2026083100 2026090200
 #
 # Data directory:
@@ -1250,9 +1252,11 @@ END="$2"
 if [ $# -ne 2 ]; then
     echo
     echo "Usage:"
-    echo "  $0 YYYYMMDDHH YYYYMMDDHH"
+    echo "  $0 YYYYMMDD   YYYYMMDD     (whole days: 00 ~ 18 UTC)"
+    echo "  $0 YYYYMMDDHH YYYYMMDDHH   (exact times)"
     echo
     echo "Example:"
+    echo "  $0 20261001 20261031"
     echo "  $0 2026083100 2026090200"
     echo
     exit 1
@@ -1263,10 +1267,30 @@ fi
 # Check date format
 # ------------------------------------------------------------
 
+# 8자리(YYYYMMDD)는 시작일 00 UTC, 종료일 18 UTC로 바꾼다
+if [[ "$START" =~ ^[0-9]{8}$ ]]; then
+    START="${START}00"
+fi
+if [[ "$END" =~ ^[0-9]{8}$ ]]; then
+    END="${END}18"
+fi
+
 if [[ ! "$START" =~ ^[0-9]{10}$ ]] || [[ ! "$END" =~ ^[0-9]{10}$ ]]; then
-    echo "ERROR: Date format must be YYYYMMDDHH"
+    echo "ERROR: Date format must be YYYYMMDD or YYYYMMDDHH"
     exit 1
 fi
+
+# FNL 분석 시각(00/06/12/18 UTC)만 허용
+for T in "$START" "$END"; do
+    case "${T:8:2}" in
+        00|06|12|18) ;;
+        *) echo "ERROR: Hour must be 00, 06, 12 or 18 UTC: $T"; exit 1 ;;
+    esac
+done
+
+# 존재하지 않는 날짜 확인 (예: 20260231)
+date -u -d "${START:0:8}" +%s >/dev/null 2>&1 || { echo "ERROR: Invalid date: ${START:0:8}"; exit 1; }
+date -u -d "${END:0:8}"   +%s >/dev/null 2>&1 || { echo "ERROR: Invalid date: ${END:0:8}"; exit 1; }
 
 
 START_DATE="${START:0:8} ${START:8:2}:00 UTC"
@@ -1319,7 +1343,25 @@ while [ "$CURRENT" -le "$END_SEC" ]; do
     echo "File : $FILE"
     echo "Path : $OUTDIR"
 
-    wget -c -P "$OUTDIR" "$URL"
+    # GDEX 서버 요청 제한(429 Too Many Requests) 대응:
+    # 실패하면 60초 쉬고 최대 5번 다시 시도, 성공하면 다음 파일 전에 5초 쉼
+    OK=0
+    for TRY in 1 2 3 4 5; do
+        if wget -c -P "$OUTDIR" "$URL"; then
+            OK=1
+            break
+        fi
+        echo "Download failed (try $TRY/5). Waiting 60 s before retry..."
+        sleep 60
+    done
+
+    if [ "$OK" -ne 1 ]; then
+        echo "ERROR: Failed to download $FILE after 5 tries."
+        echo "Wait a while, then run the same command again (wget -c resumes)."
+        exit 1
+    fi
+
+    sleep 5
 
     CURRENT=$((CURRENT + 21600))
 
@@ -1355,9 +1397,17 @@ bash -n /home/woogon/CMAQ_MODEL/SCRIPTS/download_fnl.sh
 /home/woogon/CMAQ_MODEL/SCRIPTS/download_fnl.sh 2026083100 2026090200
 ```
 
-두 인자는 시작·종료 UTC 시각(YYYYMMDDHH)이며 종료 시각도 포함한다. 현재 CASE의 2026-08-31 00 UTC~2026-09-02 00 UTC는 6시간 간격 총 9개 파일이다. 이 날짜는 케이스별 변경값이다. 다른 기간에는 namelist.wps/namelist.input과 함께 바꾼다. 시작·종료는 반드시 00/06/12/18 UTC 분석 시각을 사용한다. 원본은 10자리 형식과 시작≤종료를 검사하지만 6시간 분석 시각 여부는 별도로 검사하지 않는다.
+두 인자는 시작·종료이며 종료도 포함한다. 각 인자는 날짜(YYYYMMDD) 또는 UTC 시각(YYYYMMDDHH)으로 쓴다. 날짜만 쓰면 시작은 그 날 00 UTC, 종료는 그 날 18 UTC로 처리한다. 두 형식은 섞어 쓸 수 있다.
 
-저장 위치는 /home/woogon/CMAQ_MODEL/DATA/MET/FNL/YYYY/MM/이며 월 경계를 자동으로 넘긴다. URL은 스크립트의 BASE_URL 아래 YYYY/YYYY.MM/fnl_YYYYMMDD_HH_00.grib2를 사용한다. wget -c로 중단된 다운로드를 이어받는다. 다운로드 오류가 나면 해당 시각의 자료 제공 여부와 접속 상태를 확인하고 같은 명령을 다시 실행한다.
+| 입력 | 받는 기간 | 파일 수 |
+|---|---|---|
+| `20261001 20261031` | 2026-10-01 00 UTC ~ 2026-10-31 18 UTC | 124 |
+| `20261001 2026110100` | 2026-10-01 00 UTC ~ 2026-11-01 00 UTC | 125 |
+| `2026083100 2026090200` | 2026-08-31 00 UTC ~ 2026-09-02 00 UTC (현재 CASE) | 9 |
+
+현재 CASE의 2026-08-31 00 UTC~2026-09-02 00 UTC는 6시간 간격 총 9개 파일이다. 이 날짜는 케이스별 변경값이다. 다른 기간에는 namelist.wps/namelist.input과 함께 바꾼다. WRF는 종료 시각의 자료까지 필요하므로, 모의 종료가 다음 날 00 UTC이면 종료를 날짜가 아닌 10자리(예: `2026110100`)로 쓴다. 시각은 00/06/12/18 UTC만 허용하며, 다른 시각·없는 날짜·시작이 종료보다 늦은 경우 스크립트가 오류로 멈춘다.
+
+저장 위치는 /home/woogon/CMAQ_MODEL/DATA/MET/FNL/YYYY/MM/이며 월 경계를 자동으로 넘긴다. URL은 스크립트의 BASE_URL 아래 YYYY/YYYY.MM/fnl_YYYYMMDD_HH_00.grib2를 사용한다. wget -c로 중단된 다운로드를 이어받는다. NCAR GDEX 서버는 요청이 많으면 `429 Too Many Requests`를 반환하므로, 스크립트는 파일마다 5초 쉬고 실패 시 60초 간격으로 최대 5번 다시 시도한다. 5번 모두 실패하면 멈추며, 시간이 지난 뒤 같은 명령을 다시 실행하면 받은 파일은 건너뛰고 이어받는다. 429가 난 직후 반복 실행하면 IP가 차단될 수 있으므로 `pgrep -a wget`으로 남은 다운로드가 없는지 확인하고 시간을 두고 다시 실행한다.
 
 **모의 기간의 파일 누락·빈 파일·GRIB2 시작 헤더 확인:**
 
@@ -1382,7 +1432,7 @@ echo "확인된 기간 내 파일 수: $fnl_count"
 )
 ```
 
-검사 블록의 날짜도 다운로드 인자와 함께 바꾼다. 헤더 검사는 파일 전체 무결성 검사를 대신하지 않으므로 이후 ungrib 성공 여부도 확인한다. 원본 마지막 find는 파일 수정시각으로 목록을 고르며 "$START_DATE UTC"에 UTC가 중복되어 목록이 비어 있을 수 있다. 따라서 마지막 목록만 보고 기간별 자료 확보를 판단하지 않고 위 파일명 기반 검사를 사용한다. 원본은 이 문서에 그대로 보존했다. 계정 인증 정보는 문서나 Git에 넣지 않는다.
+검사 블록의 날짜도 다운로드 인자와 함께 바꾼다. 헤더 검사는 파일 전체 무결성 검사를 대신하지 않으므로 이후 ungrib 성공 여부도 확인한다. 스크립트 마지막 find는 파일 수정시각으로 목록을 고르며 "$START_DATE UTC"에 UTC가 중복되어 목록이 비어 있을 수 있다. 따라서 마지막 목록만 보고 기간별 자료 확보를 판단하지 않고 위 파일명 기반 검사를 사용한다. 계정 인증 정보는 문서나 Git에 넣지 않는다.
 
 ### 14.4. WPS: geogrid → ungrib → metgrid
 
