@@ -139,7 +139,7 @@ nohup bash setup_megan32.sh > ~/megan_setup.log 2>&1 &
 tail -f ~/megan_setup.log        # 끝 줄에 "setup_megan32.sh 완료"
 ```
 
-프로젝트 루트가 다르면 `MODEL=/경로 bash setup_megan32.sh`로 실행한다. 이미 받은 파일·만든 폴더는 건너뛰므로 끊기면 같은 명령을 다시 실행한다. 내려받기를 빼면 약 3~4분 걸린다(캐노피 입력 생성 약 20초).
+프로젝트 루트가 다르면 `MODEL=/경로 bash setup_megan32.sh`로 실행한다. 이미 받은 파일·만든 폴더는 건너뛰므로 끊기면 같은 명령을 다시 실행한다. 내려받다 끊긴 파일(`.part`)은 처음부터 다시 받지 않고 받은 곳부터 이어받는다(예: NCAR 파일이 `curl: (18) transfer closed ...`로 멈췄을 때). 내려받기를 빼면 약 3~4분 걸린다(캐노피 입력 생성 약 20초).
 
 ### 5.2 스크립트가 하는 일과 원본 대비 수정 사항
 
