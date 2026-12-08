@@ -179,7 +179,7 @@ md5sum run_cctm_benchmark.csh
 )
 ```
 
-`~/cmaq_files/`는 저장소의 `docs/cmaq/files/`에서 패치 파일을 받아 둔 폴더다. 정상 결과: EPA 태그 원본에 저장소의 수정 패치를 적용한 사본의 MD5는 `d4edd6444b668437532cefb7c499eaf5`다. 아래 벤치마크 결과는 기존 서버 실행 기록이며, 수정 패치로 모델을 다시 실행한 결과는 아니다.
+`~/cmaq_files/`는 저장소의 `docs/cmaq/files/`에서 패치 파일을 받아 둔 폴더다. 정상 결과: EPA 태그 원본에 저장소의 수정 패치를 적용한 사본의 MD5는 `950ce07e0c9c9089c3fc87e1e764a495`다. 아래 벤치마크 결과는 기존 서버 실행 기록이며, 수정 패치로 모델을 다시 실행한 결과는 아니다.
 
 패치 내용:
 
@@ -187,7 +187,7 @@ md5sum run_cctm_benchmark.csh
 |---|---|---|---|
 | 컴파일러 | `intel` | `gcc` | GNU 빌드 사용 |
 | 작업 폴더·입출력 | `${CMAQ_DATA}/…` | `CASES/CMAQTEST/CMAQ_benchmark/` 아래 `config`, `CMAQ/output`, `LOG`, 링크된 입력 | CASE 폴더 규칙 |
-| 프로세서 | `NPCOL 8 × NPROW 4` (32개) | `1 × 1` | 시험 당시 설정. 4코어 장비에서는 `2 × 2`도 가능하나 미검증 |
+| 프로세서 | `NPCOL 8 × NPROW 4` (32개) | `2 × 2` (4개) | 4코어 장비 기준 (`mpirun -np 4`) |
 | `CLOBBER_DATA` | `TRUE` | `FALSE` | 기존 출력이 있으면 덮어쓰지 않고 중단 |
 | CMAQ 환경 설정 | 실행 위치 기준 상대 경로 | `CMAQv5.5`에서 `config_cmaq.csh`를 읽고 CASE의 `config`로 복귀 | CASE 사본의 실행 위치에서 설정을 찾을 수 있도록 함 |
 | 재실행 안내 | 덮어쓰기 옵션 안내 | 기존 출력과 로그를 보관한 후 재실행 | 기존 결과 보호 |
@@ -198,11 +198,26 @@ md5sum run_cctm_benchmark.csh
 
 ```bash
 cd /home/woogon/CMAQ_MODEL/CASES/CMAQTEST/CMAQ_benchmark/config
+grep -n '@ NPCOL = ' run_cctm_benchmark.csh   # "@ NPCOL = 2; @ NPROW = 2" (4코어)
 nohup ./run_cctm_benchmark.csh > ../LOG/benchmark_run.log 2>&1 &
 echo $! > ../LOG/benchmark.pid
 ```
 
-확인:
+`nohup … &`로 실행하므로 터미널을 닫아도 계속 돈다.
+
+진행상황 확인 (실행 중):
+
+```bash
+C=/home/woogon/CMAQ_MODEL/CASES/CMAQTEST/CMAQ_benchmark
+ps -eo pid,etime,pcpu,args | grep CCTM_v55.exe | grep -v grep   # CCTM_v55.exe 4개면 정상
+grep 'Processing Day/Time' $C/config/CTM_LOG_000.* | tail -1     # 현재 모델 시각
+grep 'Processing completed' $C/config/CTM_LOG_000.* | tail -3    # 5분 단계당 소요 시간
+tail -f $C/LOG/benchmark_run.log                                 # 실시간 확인 (Ctrl+C로 종료)
+```
+
+모델 시각은 `2018182`가 7월 1일, `2018183`이 7월 2일이며 하루는 5분 단계 288개다. 실행 중인 날짜의 `CTM_LOG_*`는 `config/`에 쓰이고 그날 계산이 끝나면 `LOG/`로 옮겨진다. 그래서 `tail -f CTM_LOG_000.*`는 날짜가 바뀌면 멈춘 것처럼 보이므로, 계속 볼 때는 날짜와 무관한 `benchmark_run.log`를 쓴다.
+
+완료 확인:
 
 ```bash
 C=/home/woogon/CMAQ_MODEL/CASES/CMAQTEST/CMAQ_benchmark
