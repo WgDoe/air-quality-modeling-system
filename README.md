@@ -108,7 +108,7 @@ Master Plan §22의 구축 단계는 그대로 적용한다. §23의 산출물�
 | Phase 3 | WRF 4.5.1 / WPS 4.5 | 반복 사례 `TEST_20260901_REPEAT`에서 WPS, `real.exe`, WRF dmpar 4코어 실행 완료 | 실제 대기질 사례의 입력·출력 QA |
 | Phase 4 | MCIP 5.5 | `TEST_20260901` d01~d04 변환 및 격자 일치 확인 완료 | CCTM 기상 입력 및 수직층 정합성 검증 |
 | Phase 5 | SMOKE 5.3 | 공식 예제, 국내 CAPSS 2023 4부문·4도메인, 국외 HTAP_v3.2(27·09·03KM), [공식 병합](docs/smoke/06_SMOKE_Busan_Sector_Merge_Guide.md) 4도메인 × 2일 완료(부문 합계 일치) | CMAQ CCTM 입력 연결 |
-| Phase 6 | CMAQ CCTM | `cb6r5_ae7_aq` 빌드·[EPA 벤치마크 비교](docs/cmaq/01_CCTM_Installation_Guide.md) 완료, 메커니즘 확정([03 §7.3](docs/smoke/03_SMOKE_Emission_Improvement_Plan.md#busan-mechanism), 2026-11-25). ICON·BCON 미빌드, 부산 사례 미실행 | 운영 LDF 검증 완료(2026-11-16); 인라인 MEGAN CCTM 연결·검증 필요 |
+| Phase 6 | CMAQ CCTM | `cb6r5_ae7_aq` 빌드·[EPA 12NE3 벤치마크 2일 정상 종료·gcc 참조 비교](docs/cmaq/01_CCTM_Installation_Guide.md#7-벤치마크-결과-비교-epa-gcc-참조-결과) 완료, 메커니즘 확정([03 §7.3](docs/smoke/03_SMOKE_Emission_Improvement_Plan.md#busan-mechanism), 2026-11-25). ICON·BCON 미빌드, 부산 사례 미실행 | 운영 LDF 검증 완료(2026-11-16); 인라인 MEGAN CCTM 연결·검증 필요 |
 | Phase 7 | CMAQ-ISAM | 미수행 | benchmark 및 배출원 기여도 분석 |
 
 WRF 반복 검증에서는 `rsl.error.0000`의 `SUCCESS COMPLETE WRF` 메시지와 d01~d04의 요청 종료시각(`2026-09-02_00:00:00`) 도달을 확인했다. MCIP는 네 영역 모두 `NORMAL TERMINATION`으로 종료되었고, GRIDDESC(27KM/09KM/03KM/01KM)가 기존 운영체계 격자와 일치했다.

@@ -4,7 +4,7 @@
 
 | 순서 | 문서 | 구분 | 읽는 목적 | 상태 |
 |---|---|---|---|---|
-| **01 필수(설치)** | [CCTM 구축 가이드](01_CCTM_Installation_Guide.md) | 설치·컴파일 | CCTM `cb6r5_ae7_aq`·`m3dry` 빌드, EPA 벤치마크 실행·참조 비교 | CCTM 완료. ICON·BCON 빌드는 이 문서에 추가 예정 |
+| **01 필수(설치)** | [CCTM 구축 가이드](01_CCTM_Installation_Guide.md) | 설치·컴파일 | CCTM `cb6r5_ae7_aq`·`m3dry` 빌드, EPA 벤치마크 실행·참조 비교 | 빌드와 벤치마크 검증 완료. 부산 ICON·BCON 준비는 후속 작업 |
 | **02 필수(CASE)** | 부산 CMAQ 실행 가이드 (작성 예정) | CASE 실행 | 부산 `TEST_20260901`의 ICON·BCON 생성, CCTM 실행 스크립트(배출 입력·인라인 MEGAN·점오염원 inline), 27 → 09 → 03 → 01KM 실행·검증 | 미작성. 실제로 실행·확인한 명령만 기록 |
 
 ## 현재 작업 재개 위치

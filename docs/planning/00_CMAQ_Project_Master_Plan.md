@@ -1100,7 +1100,7 @@ ncdump -h filename.nc
 
 ## Phase 6. CMAQ
 
-CCTM `cb6r5_ae7_aq`·`m3dry` 빌드와 EPA 2일 벤치마크 참조 비교를 완료했다([CCTM 구축 가이드](../cmaq/01_CCTM_Installation_Guide.md)). ICON·BCON 빌드와 부산 입력 생성, 인라인 MEGAN 연결 및 CCTM 연속 실행 검증이 남아 있다. 생물성 실행 설정은 §13.1을 따른다.
+CCTM `cb6r5_ae7_aq`·`m3dry` 빌드와 EPA 12NE3 벤치마크 2일 정상 종료와 gcc 참조 결과 비교를 확인했다([CCTM 구축 가이드](../cmaq/01_CCTM_Installation_Guide.md)). ICON·BCON 빌드와 부산 입력 생성, 인라인 MEGAN 연결 및 CCTM 연속 실행 검증이 남아 있다. 생물성 실행 설정은 §13.1을 따른다.
 
 - 버전: CMAQ 5.5 (`CMAQv5.5.0.3_11Jul2025`)
 - compile

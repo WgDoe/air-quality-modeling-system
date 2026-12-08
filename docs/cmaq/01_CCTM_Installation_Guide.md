@@ -225,7 +225,7 @@ Num  Day        Wall Time
 
 ## 7. 벤치마크 결과 비교 (EPA gcc 참조 결과)
 
-비교는 `CASES/CMAQTEST/CMAQ_benchmark/POST/`의 파이썬 스크립트(`compare_epa_surface.py`, `compare_epa_3d.py`, `compare_epa_aerosol.py`, `diagnose_aerosol.py`, `check_nitrate_layers.py`)로 했다. 스크립트는 저장소에 아직 등록하지 않았다. 비교할 때 날짜별 동일 시각·격자·층을 맞추고 CONC 파일의 기체와 입자 변수를 대조한다. 기체는 지표층과 전체 35층에서 RMSE와 최대 절대차를 구하고 지표층 Pearson 상관계수를 기록한다. ppmV를 ppb로 표시할 때는 1,000을 곱한다. 입자는 각 결과에서 I·J 모드를 합산한 뒤 지표층·전체 층 RMSE와 최대 절대차를 계산하고 최대 차의 시각·층을 기록한다.
+비교는 `CASES/CMAQTEST/CMAQ_benchmark/POST/`의 파이썬 스크립트(`compare_epa_surface.py`, `compare_epa_3d.py`, `compare_epa_aerosol.py`, `diagnose_aerosol.py`, `check_nitrate_layers.py`)로 했다. GitHub에는 비교 절차와 결과를 기록하며, 비교 스크립트는 실행 서버의 `POST/`에 보관한다. 비교할 때 날짜별 동일 시각·격자·층을 맞추고 CONC 파일의 기체와 입자 변수를 대조한다. 기체는 지표층과 전체 35층에서 RMSE와 최대 절대차를 구하고 지표층 Pearson 상관계수를 기록한다. ppmV를 ppb로 표시할 때는 1,000을 곱한다. 입자는 각 결과에서 I·J 모드를 합산한 뒤 지표층·전체 층 RMSE와 최대 절대차를 계산하고 최대 차의 시각·층을 기록한다.
 
 **기체** (`compare_epa_surface.py`·`compare_epa_3d.py`, CONC 파일)
 
@@ -251,7 +251,7 @@ Num  Day        Wall Time
 
 시각은 UTC, 층 번호는 1부터 센 값이다.
 
-판정(이 문서): 기체는 EPA gcc 참조 결과와 사실상 같다. 입자의 지표층 RMSE는 0.0015 µg/m³ 이하다. 격자별 최대 차는 질산염 상층(27~29층)에서 2 µg/m³ 안팎이지만, 층 평균 차이는 모든 층에서 0.0004 µg/m³ 이하다(`nitrate_layer_analysis.txt`). 이 수치는 이번 빌드 환경에서 참조 결과와 비교한 관측값이다. MPI 프로세서 수와 시스템 라이브러리 차이는 가능한 원인으로 남아 있다.
+판정(이 문서): 기체는 EPA gcc 참조 결과와 사실상 같다. 입자의 지표층 RMSE는 0.0015 µg/m³ 이하다. 격자별 최대 차는 질산염 29층에서 최대 2.45 µg/m³이지만, 층 평균 차이는 모든 층에서 0.0004 µg/m³ 이하다(`nitrate_layer_analysis.txt`). 이 수치는 이번 빌드 환경에서 참조 결과와 비교한 관측값이다. MPI 프로세서 수와 시스템 라이브러리 차이는 가능한 원인으로 남아 있다.
 
 ## 8. 완료 현황
 
