@@ -294,7 +294,8 @@ git clone -b CMAQv5.5.0.3_11Jul2025 https://github.com/USEPA/CMAQ.git CMAQ_REPO
 ├── DATA/
 │   ├── EMIS/MEGAN/          # 공용 식생·배출계수 원자료
 │   ├── WPS_GEOG/            # 정적 지형자료
-│   └── MET/FNL/YYYY/MM/     # ds083.2 1도 GRIB2, 6시간 간격
+│   ├── MET/FNL/YYYY/MM/     # ds083.2 1도 GRIB2, 6시간 간격
+│   └── CAMS/EASTASIA/YYYY/MM/  # CAMS 전지구 예보(27KM 경계·초기조건용) GRIB
 ├── CASES/BUSAN/TEST_20260901/
 │   ├── WPS/
 │   ├── WRF/
@@ -305,7 +306,8 @@ git clone -b CMAQv5.5.0.3_11Jul2025 https://github.com/USEPA/CMAQ.git CMAQ_REPO
 │   ├── POST/
 │   └── LOG/
 └── SCRIPTS/
-    └── download_fnl.sh
+    ├── download_fnl.sh
+    └── download_cams.py     # CAMS 다운로드 (원본: docs/cmaq/files/)
 ```
 
 위 구조는 2026-10-08 사용자 제공 경로와 2026-11-15 서버에서 확인한 MEGAN 배치를 반영한다. `src/`는 원본 보관, 모델 본체는 프로젝트 루트, 라이브러리는 `libs/`, 공유 자료는 `DATA/`, 실행 결과는 CASE별로 분리한다. 자세한 역할과 현재/계획 구조는 [WRF/WPS 가이드 §2](../wrf/WRF_WPS_Installation_Guide.md)를 따른다.

@@ -161,7 +161,8 @@ SMOKE 하위 문서는 재작업 시 읽는 순서를 드러내기 위해 `00_` 
 ├── CMAQv5.5/                # CMAQ 프로젝트 폴더(bldit_project.csh로 생성), MCIP 포함
 ├── DATA/
 │   ├── WPS_GEOG/            # 정적 지형자료
-│   └── MET/FNL/YYYY/MM/     # ds083.2 1도 GRIB2, 6시간 간격
+│   ├── MET/FNL/YYYY/MM/     # ds083.2 1도 GRIB2, 6시간 간격
+│   └── CAMS/EASTASIA/YYYY/MM/  # CAMS 전지구 예보(27KM 경계·초기조건용) GRIB
 ├── CASES/BUSAN/TEST_20260901/
 │   ├── WPS/
 │   ├── WRF/
@@ -171,7 +172,8 @@ SMOKE 하위 문서는 재작업 시 읽는 순서를 드러내기 위해 `00_` 
 │   ├── POST/
 │   └── LOG/
 └── SCRIPTS/
-    └── download_fnl.sh
+    ├── download_fnl.sh
+    └── download_cams.py     # CAMS 다운로드 (원본: docs/cmaq/files/)
 ```
 
 `src/`에는 원본 소스·압축파일 및 라이브러리 빌드용 소스를 보관한다. 실제 컴파일된 모델 본체는 프로젝트 루트의 버전별 폴더에 둔다. 라이브러리 설치 결과는 `libs/`에 두며, I/O API는 이 아래에서 직접 빌드한 기존 구성을 유지한다. 지형·기상자료와 사례별 실행폴더는 모델 설치폴더와 분리한다. 실제 경로와 케이스 변경 기준은 [WRF/WPS 설치·실행 가이드](docs/wrf/WRF_WPS_Installation_Guide.md)을 기준으로 한다.
@@ -200,6 +202,6 @@ docs/
   megan/      # CCTM 인라인 MEGAN 3.2 입력 전처리
 ```
 
-`scripts/`, `config/`, `examples/`, `tests/`는 향후 저장소 구성 계획이다. 서버의 `SCRIPTS/download_fnl.sh`와 GitHub에 등록된 파일을 구분한다.
+`scripts/`, `config/`, `examples/`, `tests/`는 향후 저장소 구성 계획이다. 서버의 `SCRIPTS/download_fnl.sh`와 GitHub에 등록된 파일을 구분한다. 서버의 `SCRIPTS/download_cams.py`는 `docs/cmaq/files/download_cams.py`에서 받아 설치한다.
 
 현재 저장소는 초기 구성 단계이며, Linux 환경설정, compiler/MPI, 공통 라이브러리, WRF/WPS, MCIP, SMOKE, CMAQ 및 후처리 관련 문서를 같은 체계로 관리합니다.
