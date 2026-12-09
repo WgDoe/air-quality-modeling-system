@@ -13,7 +13,7 @@
 1. ~~SMOKE 국내·국외 부문 병합~~ 완료(2026-11-24, [06 병합 가이드](../smoke/06_SMOKE_Busan_Sector_Merge_Guide.md)). 메커니즘 `cb6r5_ae7_aq` 확정 및 배출종·단위 대응 확인(2026-11-25, [03 §7.3](../smoke/03_SMOKE_Emission_Improvement_Plan.md#busan-mechanism)). 남은 것: CCTM 실행 시 시간·공간·수직층 정합성.
 2. **운영 LDF의 수정본 일치 여부는 확인 완료**. 남은 일은 CCTM inline MEGAN 3.2 및 토양 NO 옵션 실제 연결·실행 검증.
 3. MCIP 수직층과 배출량/IC/BC 수직층 정합성, CCTM IC/BC 준비.
-4. ICON·BCON 빌드, 부산 CCTM 실행 및 로그·출력 검증.
+4. ~~ICON·BCON 빌드~~ 완료(2026-12-08, [01 §8.1](../cmaq/01_CCTM_Installation_Guide.md)). 27KM용 CAMS 자료 다운로드 완료(2026-12-09, [02 §1](../cmaq/02_Busan_CMAQ_Case_Run_Guide.md)). 남은 것: CAMS → 27KM ICON·BCON 변환, 부산 CCTM 실행 및 로그·출력 검증.
 5. CMAQ-ISAM benchmark, 기여지역/배출원 태그 입력 및 실제 실행.
 
 ## 이후 검증되면 추가할 내용

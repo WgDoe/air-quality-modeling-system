@@ -24,7 +24,7 @@ Rocky Linux 기반 CMAQ 통합 대기질 모델링 시스템의 Phase 6에서 CM
 7장  벤치마크 결과를 EPA gcc 참조 결과와 비교
 ```
 
-현재 상태(2026-11-25 서버 확인): **CCTM `cb6r5_ae7_aq` + `m3dry` 빌드 완료(2026-11-11), 벤치마크 2일 정상 종료(2026-11-22~23), EPA gcc 참조 결과와 비교 완료.** ICON·BCON은 아직 빌드하지 않았다(8장).
+현재 상태(2026-11-25 서버 확인): **CCTM `cb6r5_ae7_aq` + `m3dry` 빌드 완료(2026-11-11), 벤치마크 2일 정상 종료(2026-11-22~23), EPA gcc 참조 결과와 비교 완료.** ICON·BCON은 2026-12-08 새 시스템에서 빌드했다(8.1).
 
 > 근거: 이 문서의 값은 2026-11-25에 서버의 빌드 폴더(`CCTM_v55.cfg`, `Makefile.gcc`, 실행파일), 벤치마크 실행 로그, 비교 결과 파일을 직접 읽어 확인한 것이다. 빌드 당시의 화면 기록(`bldit_cctm.log`)은 남아 있지 않아, 4장 명령은 확인된 설정과 같은 설정을 재현하기 위한 표준 명령으로 적었다.
 
@@ -343,8 +343,28 @@ CGRID는 하루 끝 시각의 3차원 전체 농도이므로 상층 격자까지
 | CMAQ 소스 | `src/CMAQ_REPO` (`CMAQv5.5.0.3_11Jul2025`, `e10d0a0`) | 확인 완료 |
 | CCTM `cb6r5_ae7_aq` `m3dry` | `CMAQv5.5/CCTM/scripts/BLD_CCTM_v55_gcc_cb6r5_ae7_aq_m3dry/CCTM_v55.exe` | 빌드 완료 (2026-11-11) |
 | 벤치마크 2일 | `CASES/CMAQTEST/CMAQ_benchmark` | 정상 종료, EPA 참조 비교 완료 (2026-11-22~24) |
-| ICON | `CMAQv5.5/PREP/icon/scripts/bldit_icon.csh` | **미빌드** — 부산 CASE 준비 전에 빌드 |
-| BCON | `CMAQv5.5/PREP/bcon/scripts/bldit_bcon.csh` | **미빌드** |
+| ICON | `CMAQv5.5/PREP/icon/scripts/BLD_ICON_v55_gcc/ICON_v55.exe` | 빌드 완료 (2026-12-08, 새 시스템, 8.1) |
+| BCON | `CMAQv5.5/PREP/bcon/scripts/BLD_BCON_v55_gcc/BCON_v55.exe` | 빌드 완료 (2026-12-08, 새 시스템, 8.1) |
 | ISAM 빌드 | — | 미수행 (Phase 7) |
 
 메커니즘을 바꾸면(예: CRACMM) `bldit_cctm.csh`의 메커니즘을 바꿔 새 빌드 폴더를 만들고, 벤치마크(해당 메커니즘 스크립트)부터 다시 검증한다. 배출량 종분배·DESID 대응도 함께 바꿔야 한다([03 §7.3](../smoke/03_SMOKE_Emission_Improvement_Plan.md#busan-mechanism)).
+
+### 8.1 ICON·BCON 빌드 (2026-12-08, 새 시스템 192.168.1.138)
+
+EPA 원본 빌드 스크립트를 수정 없이 gcc로 실행한다. 컴파일러·라이브러리 경로는 CCTM과 같은 `config_cmaq.csh`를 쓴다.
+
+```bash
+cd /home/woogon/CMAQ_MODEL/CMAQv5.5/PREP/icon/scripts
+md5sum bldit_icon.csh                     # 3f62ac1e179456d0d86db451839b77c6 (src/CMAQ_REPO 원본과 동일)
+LC_ALL=C ./bldit_icon.csh gcc > bldit_icon.log 2>&1
+ls -l BLD_ICON_v55_gcc/ICON_v55.exe
+
+cd /home/woogon/CMAQ_MODEL/CMAQv5.5/PREP/bcon/scripts
+md5sum bldit_bcon.csh                     # fe6878409e95fb1ed9037e847b24fd46 (src/CMAQ_REPO 원본과 동일)
+LC_ALL=C ./bldit_bcon.csh gcc > bldit_bcon.log 2>&1
+ls -l BLD_BCON_v55_gcc/BCON_v55.exe
+```
+
+정상 결과: 두 스크립트 모두 종료 코드 0, 로그에 오류 없음. 실행파일 `ICON_v55.exe`(16,541,160 bytes), `BCON_v55.exe`(16,545,328 bytes), 빌드 폴더에 `ICON_v55.cfg`·`BCON_v55.cfg` 생성.
+
+ICON·BCON 실행(부산 27KM는 CAMS 자료, 09·03·01KM는 상위 도메인 CCTM 결과)은 CASE 실행 문서 [02](02_Busan_CMAQ_Case_Run_Guide.md)에서 다룬다.
