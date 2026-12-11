@@ -3,7 +3,7 @@
 > **설치/소스 패치는 별도** [설치 목차](INSTALLATION_INDEX.md). 이 문서에서는 새 Case에서 다시 만들어야 하는 입력과 실행 단계를 안내한다. 전체 실제 명령은 연결된 검증 원문을 사용한다.
 
 ## 1. 국내 CAPSS 2023 — SMOKE 5.3
-**기존 상태:** 4부문(점·면·이동·바다) × 4도메인 27·09·03·01KM 완료(제공 실행기록). 공식 병합은 §4 참조. CCTM 연결 미실행.
+**기존 상태:** 4부문(점·면·이동·바다) × 4도메인 27·09·03·01KM 완료(제공 실행기록). 공식 병합은 §4 참조. CCTM 연결·시험 실행 완료(2026-12-11).
 
 | 반복 실행 단계 | 검토 항목 | 명령 원문 |
 |---|---|---|
@@ -37,7 +37,7 @@
 **기존 처리 결정과 한계:** FUGITIVE·SOLVENTS의 INDUSTRY 프로파일 대응은 잠정이며, 남한 제거 마스크는 해안·접경 국외 배출도 제거할 수 있다. BC/OC 질량 조정은 국외 문서 §4–5의 원칙을 그대로 따르며 변경 시 검증값을 다시 산정한다. 새로운 CAPSS 원본, 0.1° 격자, grid 또는 HTAP 원자료로 바꾸면 마스크·입력 생성부터 재검토한다.
 
 ## 3. MEGAN 3.2 — CMAQ inline 입력
-**현재 상태(2026-11-16):** 4도메인 CT3·EFMAP 생성 기록이 있고, 수정된 LDF는 CSV/NetCDF 값 일치 및 운영 파일 MD5·`cmp` 동일성이 사용자 제공 서버 출력에서 확인됐다. **CCTM 연결·식생배출량 계산 검증은 미완료.**
+**현재 상태(2026-11-16):** 4도메인 CT3·EFMAP 생성 기록이 있고, 수정된 LDF는 CSV/NetCDF 값 일치 및 운영 파일 MD5·`cmp` 동일성이 사용자 제공 서버 출력에서 확인됐다. **CCTM 연결·시험 실행 완료(2026-12-11); 식생배출량 정량 진단은 미완료.**
 
 - 최초 준비: [MEGAN §5 설치·컴파일](../megan/01_MEGAN32_Input_Preprocessing_Guide.md) — 새 시스템이나 도구 변경 시.
 - Case별 재생성: [§6 도메인별 `run_megan_domain.sh` 절차](../megan/01_MEGAN32_Input_Preprocessing_Guide.md) — grid·식생자료·변환 설정 변경 시.
@@ -45,7 +45,7 @@
 - 파일·격자 검증: [§7](../megan/01_MEGAN32_Input_Preprocessing_Guide.md).
 - **아직 검증되지 않음:** [§8 CCTM inline 연결 및 MEGAN_SOILOUT/MEGAN_SOILINP](../megan/01_MEGAN32_Input_Preprocessing_Guide.md).
 
-## 4. 병합 및 CMAQ 전달 — 병합 완료, CCTM 연결 미완료
+## 4. 병합 및 CMAQ 전달 — 병합 및 CCTM 시험 연계 완료
 **병합 상태(2026-11-24):** SMOKE 5.3 공식 병합(`smk_sectormerge_emf.csh` → `mrggrid`)으로 4도메인 × 2일 완료. 27·09·03KM은 국내 면·이동·바다 + HTAP 8묶음, 01KM은 국내 3부문. 점오염원은 inline, 생물성은 CCTM 인라인 MEGAN. 모든 화학종이 부문 합계와 일치.
 
 | 반복 실행 단계 | 검토 항목 | 명령 원문 |
