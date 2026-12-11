@@ -32,7 +32,7 @@
 | 병합하지 않음 | `kor_point` | CMAQ inline 굴뚝 처리 (`stack_groups` + `inln_mole` 파일을 CMAQ에 직접 입력) |
 | 병합하지 않음 | 생물성 | CMAQ 5.5 인라인 MEGAN 3.2 (03 §9) |
 
-현재 상태(2026-11-25): **4개 도메인 × 2일(8월 31일·9월 1일) 병합 완료, 부문 합계 일치(7장). 국내 `SOAALK` 반영 후 재병합. CCTM 메커니즘 `cb6r5_ae7_aq` 확정([03 §7.3](03_SMOKE_Emission_Improvement_Plan.md#busan-mechanism)).** 2026-11-25 서버 기록에서 당시 5.1~7.2 절차로 같은 결과를 확인했다. 현재 문서의 종료 상태 확인은 이후 반영했다. CMAQ CCTM 연결은 미검증.
+현재 상태(2026-11-25): **4개 도메인 × 2일(8월 31일·9월 1일) 병합 완료, 부문 합계 일치(7장). 국내 `SOAALK` 반영 후 재병합. CCTM 메커니즘 `cb6r5_ae7_aq` 확정([03 §7.3](03_SMOKE_Emission_Improvement_Plan.md#busan-mechanism)).** 2026-11-25 서버 기록에서 당시 5.1~7.2 절차로 같은 결과를 확인했다. 현재 문서의 종료 상태 확인은 이후 반영했다. CMAQ CCTM 연결·시험 실행 완료(2026-12-11).
 
 ## 2. 구축 환경과 선행 조건
 
@@ -328,7 +328,7 @@ ls $C/intermed/09KM/mrggrid/logs $C/reports/mrggrid/09KM/cmaq_cb6ae7
 
 ## 9. CMAQ로 넘기는 파일
 
-도메인·날짜마다 다음 파일을 CCTM 배출 입력으로 쓴다(**CCTM 연결은 미검증**).
+도메인·날짜마다 다음 파일을 CCTM 배출 입력으로 쓴다(**CCTM 연결·시험 실행 완료(2026-12-11)**).
 
 | 입력 | 파일 (`EMIS/2023capss_cb6/smoke_out/2023capss_cb6/<GRID>/cmaq_cb6ae7/`) |
 |---|---|
@@ -337,7 +337,7 @@ ls $C/intermed/09KM/mrggrid/logs $C/reports/mrggrid/09KM/cmaq_cb6ae7
 | 점오염원 배출 | `kor_point/inln_mole_kor_point_<날짜>_<GRID>_cmaq_cb6ae7_2023capss_cb6.ncf` |
 | 생물성 | 파일 없음. CCTM 인라인 MEGAN 3.2 ([MEGAN 문서](../megan/00_README_First.md)) |
 
-CCTM에 연결하기 전에 [03 §9.3](03_SMOKE_Emission_Improvement_Plan.md#busan-inline-megan)의 이중계상 확인(생물성이 병합 파일에 없는지)과 [03 §7.3](03_SMOKE_Emission_Improvement_Plan.md#busan-mechanism)의 배출종·단위·DESID 대응을 확인한다. CCTM 빌드 메커니즘은 `cb6r5_ae7_aq`로 확정했으며(2026-11-25), SMOKE 종분배는 CB6R3_AE7을 유지한다. CCTM 입력 연결과 모의는 미검증이다.
+CCTM에 연결하기 전에 [03 §9.3](03_SMOKE_Emission_Improvement_Plan.md#busan-inline-megan)의 이중계상 확인(생물성이 병합 파일에 없는지)과 [03 §7.3](03_SMOKE_Emission_Improvement_Plan.md#busan-mechanism)의 배출종·단위·DESID 대응을 확인한다. CCTM 빌드 메커니즘은 `cb6r5_ae7_aq`로 확정했으며(2026-11-25), SMOKE 종분배는 CB6R3_AE7을 유지한다. CCTM 입력 연결과 시험 모의는 완료했다(2026-12-11).
 
 ## 10. 완료 현황
 
@@ -351,7 +351,7 @@ CCTM에 연결하기 전에 [03 §9.3](03_SMOKE_Emission_Improvement_Plan.md#bus
 | 문서 재현 확인 | 완료 (6.0으로 결과를 지운 뒤 5.1~7.2 블록을 그대로 실행, 같은 결과) |
 | 국내 `SOAALK` 반영 후 재병합 | 완료 (2026-11-25, 6.0~7.2 블록 그대로 실행, 8개 파일 `ALL OK`) |
 | CCTM 메커니즘 | `cb6r5_ae7_aq` 확정 (2026-11-25, 03 §7.3) |
-| CMAQ CCTM 연결 | 미실행 (9장 선행 확인 후) |
+| CMAQ CCTM 연결 | 4개 도메인 시험 실행 완료(2026-12-11) |
 
 ## 부록 A. 실행 중 발생한 문제 기록
 
