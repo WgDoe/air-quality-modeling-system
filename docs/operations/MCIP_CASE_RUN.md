@@ -3,7 +3,7 @@
 > 설치/컴파일: [MCIP 기존 가이드 §5–9](../mcip/MCIP_Installation_Guide.md). 실제 실행 명령·스크립트 원문: [MCIP 기존 가이드 §10](../mcip/MCIP_Installation_Guide.md).
 
 ## 현재 기준 상태
-MCIP 5.5, `TEST_20260901` d01~d04(27·09·03·01KM) 변환 및 기존 GRIDDESC와 격자 일치, 각 도메인 정상종료 기록. CCTM에서 이 결과의 실제 사용·정합성은 미검증.
+MCIP 5.5, `TEST_20260901` d01~d04(27·09·03·01KM) 변환 및 기존 GRIDDESC와 격자 일치, 각 도메인 정상종료 기록. 2026-12-11 부산 CCTM 4개 도메인 시험에서 34개 연직층·기상 입력 연계 확인. 장기 기간의 물리량 QA는 별도 필요.
 
 ## 기간만 변경하는 경우: 원문 §10.7 Case settings 5개
 
