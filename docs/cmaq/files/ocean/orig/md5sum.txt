@@ -1,0 +1,4 @@
+d036bbc221393e0874ebce564c5c2c04  ocean_01KM.nc
+6f7c7f4ded018f485640705028f1d9e1  ocean_03KM.nc
+c41f5b8de4342fb3b4f7428d1dfa00dd  ocean_09KM.nc
+731ddfaeb51a11aa3067f4daed65b56f  ocean_27KM.nc

@@ -359,6 +359,13 @@ setenv MEGAN_LDF  $MGN/LDF_${GRID}.ncf
 - SMOKE 병합 목록과 CCTM 입력에 생물성 배출(BEIS `b3gts*`, 과거 오프라인 MEGAN 산출물)이 섞이지 않았는지
 - 국외 HTAP 농업 부문의 농경지 토양 NOx와 MEGAN 토양 NO의 중복 여부(국외 지역)
 
+부산 시험 실행 확인 결과(2026-12-10~11, [CMAQ 02](../cmaq/02_Busan_CMAQ_Case_Run_Guide.md)):
+
+- 4개 도메인 × 2일 CCTM 로그 8개 모두에서 `MEGAN_CTS`·`MEGAN_EFS`·`MEGAN_LDF` 열기를 확인했다. 실행 스크립트는 사례 폴더 사본(`CASES/BUSAN/TEST_20260901/EMIS/MEGAN/<GRID>/{CT3,EFMAP,LDF}_<GRID>.ncf`)을 읽는다. 위 예시의 `DATA/EMIS/MEGAN/GRID/` 파일과 MD5가 같다.
+- 2일차 로그 4개 모두에서 `MEGAN_SOILINP`(1일차 `CCTM_MSOILOUT`)를 열었고 정상 종료했다(공식 스크립트의 재시작 처리).
+- 병합 배출에 생물성 부문이 없다(SMOKE 06, 03 §9.3).
+- 미수행: DESID 진단 규칙으로 MEGAN 스트림을 따로 출력해 이소프렌·모노테르펜·토양 NO를 점검하는 것, 국외 농경지 토양 NOx 중복 검토. 과제 목록은 [CMAQ 03](../cmaq/03_Busan_CMAQ_Limitations_and_Improvements.md).
+
 ## 9. 완료 현황
 
 | 단계 | 상태 |

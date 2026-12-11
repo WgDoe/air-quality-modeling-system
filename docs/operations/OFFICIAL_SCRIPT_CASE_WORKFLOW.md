@@ -1,8 +1,6 @@
 # SMOKE–CMAQ 공식 스크립트 기반 CASE 반복 실행 원칙 및 검증 기록
 
-> **시험 완료 기록:** 2026-12-11 제공된 v2 실행 기록 기준: `TEST_20260901` 27→09→03→01KM, 2026-08-31 01 UTC~09-02 00 UTC(47시간, 48개 시각 기록), 34층, 4코어(2×2). 27KM CAMS IC/BC, 하위 공식 ICON·BCON regrid, 국내외 병합 배출·점오염원 inline·MEGAN 3.2·해양 DMS 입력 연계. 32/32 프로세서 로그 정상 종료, NaN 없음, 계산시간 46,060초, 출력 63.2GB(문서 기록). 관측 비교 및 스핀업 검증 미완료. 상세 v2 파일의 전체 반영은 별도 필요.
-
-> 작성: 2026-11-24 · 갱신: 2026-12-11 · 대상: BUSAN/TEST_20260901 · 상태: **공식 SMOKE 병합 검증 완료([06](../smoke/06_SMOKE_Busan_Sector_Merge_Guide.md)) / ICON·BCON 및 CCTM 시험 실행 완료**
+> 작성: 2026-11-24 · 갱신: 2026-12-11 · 대상: BUSAN/TEST_20260901 · 상태: **공식 SMOKE 병합 검증 완료([06](../smoke/06_SMOKE_Busan_Sector_Merge_Guide.md)) / ICON·BCON·CCTM 공식 스크립트 사본 실행 검증 완료(2026-12-11, [CMAQ 02](../cmaq/02_Busan_CMAQ_Case_Run_Guide.md))**
 >
 > 이 문서는 기존 [배출량 반복 실행](EMISSIONS_CASE_RUN.md), [CMAQ 실행 준비 상태](CMAQ_CASE_STATUS.md)를 보완한다. **공식 도구의 미실행 명령을 성공한 절차로 기록하지 않는다.** 신규 시스템에서의 설치·컴파일과 신규 CASE의 반복 실행은 분리한다.
 
@@ -20,7 +18,7 @@
 |---|---|
 | CASE | `/home/woogon/CMAQ_MODEL/CASES/BUSAN/TEST_20260901` |
 | 모의 시험기간 | 2026-08-31 **01:00 UTC** ~ 2026-09-02 00:00 UTC |
-| MCIP | 27/09/03/01KM, 각 48시간 기록; 00시부터의 MCIP 재실행은 현재 WRF 조건에서 수행하지 않기로 확정 |
+| MCIP | 27/09/03/01KM, 각 48개 시각 기록; 00시부터의 MCIP 재실행은 현재 WRF 조건에서 수행하지 않기로 확정 |
 | SMOKE | CAPSS 2023: `kor_area`, `kor_mobile`, `kor_sea`, `kor_point` |
 | 국외 | HTAP v3.2 기반 8개 부문; 원자료의 대한민국 배출량 제거 확인 |
 | 지표면 통합 배출량 | 2026-08-31 및 09-01 × 4도메인, 8개 파일 생성 및 독립 수치 대조 **완료** |
@@ -29,9 +27,9 @@
 | 수치 QA | 공식 병합 8개 파일: 부문 합계와 상대차 5×10⁻⁸ 이하, 음수 0(`check_merge_totals.py`). 국내 SOAALK 반영 전 공식 병합은 Python 참조본과 공통 61종 상대차 5×10⁻⁸ 이하(06 부록 A) |
 | 국내 점오염원 | `inln_mole` + `stack_groups` 별도 입력; 지표면 파일과 직접 합치지 않음 |
 | 생물성 | SMOKE 병합에 추가하지 않고 CMAQ inline MEGAN 3.2 적용 계획 |
-| IC/BC | 부산 27KM CAMS 초기·경계조건, 하위 09·03·01KM 공식 ICON·BCON regrid 및 시험 실행 완료 |
+| IC/BC | 27KM: CAMS 변환(공식 도구 없음), 09·03·01KM: 공식 ICON·BCON regrid의 CASE 사본으로 생성·검증 완료(2026-12-10~11, [CMAQ 02 §2·§6.1](../cmaq/02_Busan_CMAQ_Case_Run_Guide.md)) |
 
-**검증 범위:** 이전 Python 합산본은 사용자 제공 `CMAQ_case_step11~14.txt`에, 공식 SMOKE 병합과 부문 합계 검증은 06 §7에 기록했다. CCTM 입력 연결 및 시험 모의 완료(2026-12-11).
+**검증 범위:** 이전 Python 합산본은 사용자 제공 `CMAQ_case_step11~14.txt`에, 공식 SMOKE 병합과 부문 합계 검증은 06 §7에 기록했다. CCTM 입력 연결 및 4개 도메인 시험 모의는 완료되었다(2026-12-10~11).
 
 ## 3. SMOKE: 공식 병합 절차 — **검증 완료(2026-11-24~25)**
 
@@ -72,7 +70,9 @@ Differences or limitations:
 
 실제 실행이 검증되면 이 절에 **확인된 스크립트 사본, 설정 차이, 정확한 명령, 예상 결과**를 추가한다. 그 전에는 추정 실행명령을 작성하지 않는다.
 
-## 4. CMAQ: 공식 ICON·BCON 절차 수립 (기존 계획 및 시험 완료 기록)
+## 4. CMAQ: 공식 ICON·BCON 절차 수립 (검증 완료, 2026-12-11)
+
+> 아래는 검증 전 계획 기록이다. 확정 절차와 결과는 [CMAQ 02 §2·§4·§6](../cmaq/02_Busan_CMAQ_Case_Run_Guide.md)을 따른다. 계획과 달라진 점: 27KM IC/BC는 프로파일이 아니라 CAMS 전지구 예보로 만들었고, 하위 도메인 BCON은 MCIP 01시 시작 때문에 2일차 00시 기록을 보완한다(`bcon_add_00z.py`).
 
 1. 설치본 `/home/woogon/CMAQ_MODEL/CMAQv5.5/PREP/icon/` 및 `PREP/bcon/`의 공식 실행 스크립트·실행파일·농도 프로파일 후보를 **읽기 전용으로 확인**한다.
 2. 최초 외부 27 km 도메인은 프로파일 기반 또는 신뢰할 수 있는 외부 대기화학 모델 농도자료 기반의 IC/BC 중 선택한다. **프로파일 기반 자료는 공간·시간 변화 재현에 한계**가 있어 우선 시험용으로 분류한다.
@@ -81,7 +81,7 @@ Differences or limitations:
 5. 각 실행 스크립트는 설치 원본을 수정하지 않고 CASE별 사본으로 만든다. 출력은 `CASE/CMAQ/`의 별도 폴더로 격리한다.
 6. 27 km CCTM을 성공적으로 수행한 후 내부 도메인의 ICON/BCON을 **상위 도메인 농도장과 시간·경계 위치를 맞추어** 준비한다.
 
-### 공식 명령 확정 기록 양식 — 과거 계획 양식 (최신 상세 실행 명령은 v2 문서 반영 필요)
+### 공식 명령 확정 기록 양식 — 과거 계획 기록(신규 CASE에 재사용 가능)
 
 ```text
 ICON/BCON source version and build:

@@ -2,7 +2,7 @@
 
 > 문서 기준: 2026-12-11. **이 페이지는 기존 검증 문서로 이동하는 운영 목차**이다. 실제 프로그램 명령과 파일 내용은 각 원문을 우선한다. 문서 구조 개편 자체는 모델 재실행이나 검증을 뜻하지 않는다.
 
-**SMOKE·CMAQ 공식 스크립트 기반 반복 실행 원칙:** [공식 스크립트 CASE 재현 가이드](OFFICIAL_SCRIPT_CASE_WORKFLOW.md) — 기존 Python 병합 결과와 공식 SMOKE 병합은 구분하며, ICON·BCON은 실제 실행 검증 후 명령을 확정합니다.
+**SMOKE·CMAQ 공식 스크립트 기반 반복 실행 원칙:** [공식 스크립트 CASE 재현 가이드](OFFICIAL_SCRIPT_CASE_WORKFLOW.md) — 기존 Python 병합 결과와 공식 SMOKE 병합은 구분합니다. CMAQ CCTM·ICON·BCON은 공식 스크립트의 CASE 사본으로 실행하며, 확정된 명령은 [CMAQ 02](../cmaq/02_Busan_CMAQ_Case_Run_Guide.md)에 있습니다(27KM CAMS 변환만 공식 도구가 없어 별도 프로그램).
 
 ## 1. 어느 문서부터 읽어야 하나?
 
@@ -12,7 +12,7 @@
 | 기상 Case 변경 | [WRF/WPS 반복 실행](WRF_WPS_CASE_RUN.md) | 새 기간·격자·기상 설정 |
 | CMAQ 기상장 생성 | [MCIP 반복 실행](MCIP_CASE_RUN.md) | WRF 출력·기간·영역 변화 |
 | 국내/국외/식생 배출량 | [배출량 반복 실행](EMISSIONS_CASE_RUN.md) | 배출 인벤토리·기간·영역·시나리오 변경 |
-| CCTM/ISAM 수행 | [CMAQ 실행 준비 상태](CMAQ_CASE_STATUS.md) | 부산 4개 도메인 시험 완료; ISAM 미구축 |
+| CCTM 수행 | [부산 CMAQ CASE 실행 가이드](../cmaq/02_Busan_CMAQ_Case_Run_Guide.md) | 기간·기상·배출·IC/BC 변경 (4개 도메인 실행 검증 완료, 2026-12-11). ISAM은 [CMAQ 실행 상태](CMAQ_CASE_STATUS.md) |
 
 **설치·컴파일된 공통 바이너리는 Case마다 다시 빌드하지 않는다.** 다만 소스 패치, 빌드 설정·화학기작·라이브러리 ABI를 바꿨다면 적절한 범위의 재컴파일과 검증이 필요하다.
 
@@ -24,8 +24,8 @@
 | MCIP 5.5 | 27·09·03·01KM 변환 및 격자 일치 확인 기록 | [MCIP §9–10](../mcip/MCIP_Installation_Guide.md) |
 | SMOKE 5.3 | 공식 예제 성공; CAPSS 2023 점·면·이동·바다 × 4도메인 완료(기존 사용자 실행 기록) | [SMOKE 04 §9](../smoke/04_SMOKE_Busan_Case_Run_Guide.md) |
 | 국외 HTAP_v3.2 | 2020 연간 flux, 27·09·03KM에서 각 8묶음 실행 완료(기존 사용자 기록); 01KM 제외 | [SMOKE 05](../smoke/05_HTAP_v32_Reproduction_Checklist.md) |
-| MEGAN 3.2 | 부산 4도메인 CT3·EFMAP·LDF 입력 생성 및 재현 확인 기록; CCTM 연결·시험 실행 완료; 정량 진단 필요 | [MEGAN §7–9](../megan/01_MEGAN32_Input_Preprocessing_Guide.md) |
-| CMAQ 5.5 CCTM | `cb6r5_ae7_aq` 빌드·EPA 12NE3 벤치마크 2일 정상 종료·gcc 참조 비교 완료. ICON·BCON 빌드(2026-12-08)와 27KM용 CAMS 자료 다운로드(2026-12-09) 완료. ICON·BCON 생성과 부산 4개 도메인 CCTM 47시간 시험 실행 완료(2026-12-11) | [CCTM 구축 가이드](../cmaq/01_CCTM_Installation_Guide.md), [부산 CASE 실행](../cmaq/02_Busan_CMAQ_Case_Run_Guide.md) |
+| MEGAN 3.2 | 부산 4도메인 CT3·EFMAP·LDF 입력 생성 및 재현 확인 기록; CCTM inline 연결·실행 완료(2026-12-10) | [MEGAN §7–9](../megan/01_MEGAN32_Input_Preprocessing_Guide.md) |
+| CMAQ 5.5 CCTM | `cb6r5_ae7_aq` 빌드·EPA 12NE3 벤치마크 2일 정상 종료·gcc 참조 비교 완료. 부산 `TEST_20260901` 27·09·03·01KM × 2일 정상 종료(2026-12-10~11, 27KM CAMS 초기·경계, 하위 도메인 공식 regrid) | [CCTM 구축 가이드](../cmaq/01_CCTM_Installation_Guide.md), [부산 CASE 실행](../cmaq/02_Busan_CMAQ_Case_Run_Guide.md), [자료 한계·개선 과제](../cmaq/03_Busan_CMAQ_Limitations_and_Improvements.md) |
 | 국내외 배출량 병합 | SMOKE 5.3 공식 병합(`mrggrid`) 4도메인 × 2일 완료, 부문 합계 일치(2026-11-24~25). CCTM 메커니즘 `cb6r5_ae7_aq` 확정 | [SMOKE 06](../smoke/06_SMOKE_Busan_Sector_Merge_Guide.md), [03 §7.3](../smoke/03_SMOKE_Emission_Improvement_Plan.md#busan-mechanism) |
 | ISAM | 미완료/미검증 | [저장소 README](../../README.md) |
 
@@ -47,7 +47,7 @@
 | CAPSS 원자료·배출계수 변경 | 국내 입력 생성/SMOKE 해당 부문부터 → 병합(06 §6) | 다른 부문은 입력 불변이면 유지 |
 | 종분배 프로파일 변경 | 해당 부문 SMOKE 전체 재실행 → 병합 | 예: 2026-11-25 국내 `SOAALK` tracer 추가 후 국내 4부문 × 4도메인 재실행(04 부록 A) |
 | HTAP 원자료·마스킹·프로파일 변경 | 국외 생성기/해당 8묶음부터 | smkinven 재컴파일([§6.1](../smoke/05_HTAP_v32_Reproduction_Checklist.md#htap-install-once))은 설치·소스 교체 때만; 새 CASE 폴더에는 [§6.2](../smoke/05_HTAP_v32_Reproduction_Checklist.md#htap-case-install) 필수 |
-| MEGAN CT3·EFMAP·LDF 변경 | MEGAN 입력 생성부터 | CCTM 시험 연계 완료; 새 CASE 별도 확인 |
+| MEGAN CT3·EFMAP·LDF 변경 | MEGAN 입력 생성부터 | 현재 CASE의 CCTM 시험 연계 완료; 변경된 입력은 재검증 |
 | 후처리 코드만 변경 | 후처리만 | 모델 산출물 불변 전제 |
 
 ## 4. 변경 기록용 Case 체크리스트

@@ -2,7 +2,7 @@
 
 > **문서 순서:** 00 목차 → **01 설치(이 문서)** → 02 부산 CASE 실행. [CMAQ 문서 목차](00_README_First.md)를 확인하세요.
 >
-> **이 문서는 설치·컴파일 문서다.** 새 시스템에서 한 번, 또는 화학 메커니즘·소스·라이브러리를 바꿀 때만 따른다. 부산 CASE의 ICON·BCON 생성과 CCTM 실행은 02 문서에서 다룬다.
+> **이 문서는 설치·컴파일 문서다.** 새 시스템에서 한 번, 또는 화학 메커니즘·소스·라이브러리를 바꿀 때만 따른다. 부산 CASE의 ICON·BCON 생성과 CCTM 실행은 02 문서에서 다룬다. CASE 실행에 필요한 도구와 공용 입력(CAMS 다운로드·변환 도구, 해양 파일)의 준비는 9장에 있다. 9장도 새 시스템에서 한 번만 한다(해양 파일은 격자가 바뀔 때만 다시 만든다).
 
 ## 1. 목적
 
@@ -22,6 +22,10 @@ Rocky Linux 기반 CMAQ 통합 대기질 모델링 시스템의 Phase 6에서 CM
 6장  벤치마크 실행 (EPA 입력 자료, 1회)
   ↓
 7장  벤치마크 결과를 EPA gcc 참조 결과와 비교
+  ↓
+8장  완료 현황, ICON·BCON 빌드
+  ↓
+9장  CASE 실행 도구와 공용 입력 준비 (CAMS 다운로드·변환 도구, 해양 파일)
 ```
 
 현재 상태(2026-11-25 서버 확인): **CCTM `cb6r5_ae7_aq` + `m3dry` 빌드 완료(2026-11-11), 벤치마크 2일 정상 종료(2026-11-22~23), EPA gcc 참조 결과와 비교 완료.** ICON·BCON은 2026-12-08 새 시스템에서 빌드했다(8.1).
@@ -345,6 +349,8 @@ CGRID는 하루 끝 시각의 3차원 전체 농도이므로 상층 격자까지
 | 벤치마크 2일 | `CASES/CMAQTEST/CMAQ_benchmark` | 정상 종료, EPA 참조 비교 완료 (2026-11-22~24) |
 | ICON | `CMAQv5.5/PREP/icon/scripts/BLD_ICON_v55_gcc/ICON_v55.exe` | 빌드 완료 (2026-12-08, 새 시스템, 8.1) |
 | BCON | `CMAQv5.5/PREP/bcon/scripts/BLD_BCON_v55_gcc/BCON_v55.exe` | 빌드 완료 (2026-12-08, 새 시스템, 8.1) |
+| CAMS 다운로드·변환 도구 | `SCRIPTS/download_cams.py`, `SCRIPTS/CAMS/cams2cmaq_icbc.py` | 설치·사용 확인 (2026-12-09~10, 9.1·9.2) |
+| 해양 파일 (DMS 월별) | `CASES/BUSAN/TEST_20260901/CMAQ/OCEAN/<GRID>/ocean_<GRID>_dms_<MON>.nc` | 4개 도메인 × 12개월 생성 (2026-12-10, 9.3) |
 | ISAM 빌드 | — | 미수행 (Phase 7) |
 
 메커니즘을 바꾸면(예: CRACMM) `bldit_cctm.csh`의 메커니즘을 바꿔 새 빌드 폴더를 만들고, 벤치마크(해당 메커니즘 스크립트)부터 다시 검증한다. 배출량 종분배·DESID 대응도 함께 바꿔야 한다([03 §7.3](../smoke/03_SMOKE_Emission_Improvement_Plan.md#busan-mechanism)).
@@ -367,4 +373,153 @@ ls -l BLD_BCON_v55_gcc/BCON_v55.exe
 
 정상 결과: 두 스크립트 모두 종료 코드 0, 로그에 오류 없음. 실행파일 `ICON_v55.exe`(16,541,160 bytes), `BCON_v55.exe`(16,545,328 bytes), 빌드 폴더에 `ICON_v55.cfg`·`BCON_v55.cfg` 생성.
 
-ICON·BCON 실행(부산 27KM는 CAMS 자료, 09·03·01KM는 상위 도메인 CCTM 결과)은 CASE 실행 문서 [02](02_Busan_CMAQ_Case_Run_Guide.md)에서 다룬다.
+ICON·BCON 실행(부산 27KM는 CAMS 자료, 09·03·01KM는 상위 도메인 CCTM 결과)은 CASE 실행 문서 [02](02_Busan_CMAQ_Case_Run_Guide.md)에서 다룬다. 부산 CASE 4개 도메인 실행 기록(2026-12-10~11, 모두 정상 종료)도 02에 있다.
+
+## 9. CASE 실행 도구와 공용 입력 준비 (새 시스템에서 한 번)
+
+이 장의 도구와 입력은 CASE(기간)마다 다시 만들지 않는다. 기간이 바뀌면 [02 문서](02_Busan_CMAQ_Case_Run_Guide.md)의 실행 단계만 반복한다.
+
+| 절 | 준비하는 것 | 다시 할 때 |
+|---|---|---|
+| 9.1 | ADS 계정·API 토큰, 파이썬 모듈, CAMS 다운로드 스크립트 | 새 시스템, 토큰 만료 |
+| 9.2 | CAMS → CMAQ ICON·BCON 변환 프로그램 | 새 시스템, 메커니즘 변경 |
+| 9.3 | 해양 파일(OPEN·SURF + 월별 DMS), 4개 도메인 × 12개월 | 새 시스템, **격자 변경** |
+
+스크립트 원본은 모두 [`files/`](files/)에 있고, MD5는 [`files/md5sum.txt`](files/md5sum.txt)에 있다. 서버에 받을 때 재현 기록에는 `REF`에 실제 커밋 SHA를 남긴다.
+
+<a id="cams-tools"></a>
+### 9.1 CAMS 자료 접근과 다운로드 스크립트
+
+27KM(가장 바깥 도메인)의 초기·경계조건은 ECMWF CAMS 전지구 예보 자료로 만든다. 자료와 변수 설명, 실행 방법은 [02 §1](02_Busan_CMAQ_Case_Run_Guide.md)에 있다.
+
+1. https://ads.atmosphere.copernicus.eu 에 가입·로그인한다.
+2. 데이터셋 페이지(CAMS global atmospheric composition forecasts)의 Download 탭 아래쪽에서 라이선스에 동의한다.
+3. 프로필의 API Token을 복사해 서버에 `~/.cdsapirc`를 만든다. **토큰은 본인만 다루고, 문서·화면 기록·GitHub에 남기지 않는다.**
+
+```bash
+cat > ~/.cdsapirc << 'EOF'
+url: https://ads.atmosphere.copernicus.eu/api
+key: <복사한 토큰>
+EOF
+chmod 600 ~/.cdsapirc
+```
+
+4. 파이썬 모듈을 사용자 계정에 설치한다(sudo 불필요).
+
+```bash
+python3 -m pip install --user cdsapi eccodes cfgrib xarray netCDF4 scipy
+python3 -c 'import cdsapi, eccodes, netCDF4, numpy, scipy; print("eccodes", eccodes.codes_get_api_version(), "netCDF4", netCDF4.__version__, "numpy", numpy.__version__, "scipy", scipy.__version__)'
+```
+
+정상 결과(2026-12-10, 192.168.1.138): `eccodes 2.43.0 netCDF4 1.7.2 numpy 2.0.2 scipy 1.13.1`.
+
+5. 다운로드 스크립트를 `SCRIPTS/`에 설치한다(`download_fnl.sh`와 같은 폴더).
+
+```bash
+(
+set -euo pipefail
+REF=main # 재현 기록에는 실제 커밋 SHA를 남긴다.
+mkdir -p /home/woogon/CMAQ_MODEL/SCRIPTS
+curl -fsSL -o /home/woogon/CMAQ_MODEL/SCRIPTS/download_cams.py "https://raw.githubusercontent.com/WgDoe/air-quality-modeling-system/$REF/docs/cmaq/files/download_cams.py"
+chmod +x /home/woogon/CMAQ_MODEL/SCRIPTS/download_cams.py
+python3 -m py_compile /home/woogon/CMAQ_MODEL/SCRIPTS/download_cams.py
+md5sum /home/woogon/CMAQ_MODEL/SCRIPTS/download_cams.py
+)
+```
+
+정상 결과: MD5 `74d8f19a3a6abeca02bf1c9e7fe402b6`.
+
+<a id="cams2cmaq-install"></a>
+### 9.2 CAMS → CMAQ ICON·BCON 변환 프로그램
+
+CMAQ에는 CAMS 자료를 ICON·BCON으로 바꾸는 공식 도구가 없다. 공식 ICON·BCON 프로그램은 CMAQ CCTM 결과(regrid)나 기본 연직 프로파일(profile)만 입력으로 받는다. 그래서 변환 프로그램 `cams2cmaq_icbc.py`를 만들어 쓴다. 변환 규칙(물질 대응, 보간, 단위)은 프로그램 머리말과 [02 §2](02_Busan_CMAQ_Case_Run_Guide.md#cams2cmaq)에, 자료가 없는 부분의 처리는 [03 문서](03_Busan_CMAQ_Limitations_and_Improvements.md)에 있다.
+
+```bash
+(
+set -euo pipefail
+REF=main # 재현 기록에는 실제 커밋 SHA를 남긴다.
+mkdir -p /home/woogon/CMAQ_MODEL/SCRIPTS/CAMS
+curl -fsSL -o /home/woogon/CMAQ_MODEL/SCRIPTS/CAMS/cams2cmaq_icbc.py "https://raw.githubusercontent.com/WgDoe/air-quality-modeling-system/$REF/docs/cmaq/files/cams2cmaq_icbc.py"
+chmod +x /home/woogon/CMAQ_MODEL/SCRIPTS/CAMS/cams2cmaq_icbc.py
+python3 -m py_compile /home/woogon/CMAQ_MODEL/SCRIPTS/CAMS/cams2cmaq_icbc.py
+md5sum /home/woogon/CMAQ_MODEL/SCRIPTS/CAMS/cams2cmaq_icbc.py
+ls -l /home/woogon/CMAQ_MODEL/src/CMAQ_REPO/PREP/bcon/src/profile/avprofile_cb6r3m_ae7_kmtbr_hemi2016_v53beta2_m3dry_col051_row068.csv
+)
+```
+
+정상 결과: MD5 `bfd505760ed2e4a4a53811d5c08b5d6a`, EPA 기본 프로파일 CSV가 있음(CAMS에 없는 가스에 쓴다).
+
+프로그램 안에 고정된 경로는 CAMS 자료 폴더(`DATA/CAMS/EASTASIA`)와 EPA 프로파일 경로 두 개다. 폴더 구조가 다른 시스템에서는 이 두 줄(`CAMS_DIR`, `PROFILE`)만 고친다. 메커니즘을 `cb6r5_ae7_aq`에서 바꾸면 물질 목록(`GAS`, `AERO`, `NR`)과 대응표를 다시 만들어야 한다.
+
+<a id="ocean-files"></a>
+### 9.3 해양 파일 (OPEN·SURF + 월별 DMS)
+
+`cb6r5_ae7_aq` CCTM은 해양 할로겐·해염·DMS 화학(`CTM_OCEAN_CHEM Y`, 공식 스크립트 기본값)에 해양 파일(`OCEAN_1`)을 쓴다. 파일에 `OPEN`(외해 비율), `SURF`(쇄파대 비율)와 `DMS`(해수 DMS 농도, nM)가 있어야 한다. **DMS가 없으면 CCTM이 `Could not read DMS`로 멈춘다**(기존 운영체계 파일에는 DMS가 없다). 엽록소(`CHLO`)는 `cb6r5m` 메커니즘에서만 필요하다.
+
+만드는 방법은 EPA 공식 도구(`src/CMAQ_REPO/PYTOOLS/dmschlo/CMAQ_DMS_ChlorA.ipynb`)와 같은 자료·규칙을 따른다.
+
+| 구분 | 내용 |
+|---|---|
+| OPEN·SURF·MASK | 기존 운영체계의 해양 파일 값을 그대로 쓴다. 원본 4개를 [`files/ocean/orig/`](files/ocean/orig/)에 보관했다(격자 이름 `ASIA_01`, 원점·격자 크기·격자 수·투영은 부산 CASE와 같음) |
+| DMS 원자료 | BODC/SOLAS 해수 DMS 월별 기후값(1° 격자, nM). EPA 도구가 받는 `dmsclimatology.zip`과 같다 |
+| 격자 배분 | CMAQ 격자의 네 꼭짓점(MCIP `GRIDDOT2D`의 `LATD`·`LOND`) 안 5×5 점의 평균(EPA 도구의 `remapycon`에 대응) |
+| 빈 칸 | 기후값이 없는 1° 칸(연안 등)은 가장 가까운 유효값으로 채운다(EPA 도구의 선택 옵션 `setmisstonn`과 같은 처리) |
+| 육지 | `OPEN + SURF = 0`인 격자는 DMS 0 |
+| 결과 | 원본의 `MASK`, `SURF`, `OPEN`과 파일 속성은 그대로 두고 변수 `DMS`만 추가 |
+
+DMS 원자료와 원본 해양 파일, 프로그램을 받는다.
+
+```bash
+(
+set -euo pipefail
+REF=main # 재현 기록에는 실제 커밋 SHA를 남긴다.
+RAW=https://raw.githubusercontent.com/WgDoe/air-quality-modeling-system/$REF/docs/cmaq/files
+O=/home/woogon/CMAQ_MODEL/CASES/BUSAN/TEST_20260901/CMAQ/OCEAN
+D=/home/woogon/CMAQ_MODEL/DATA/OCEAN_DMS
+
+mkdir -p $D && cd $D
+curl -fsSL --max-time 300 -o dmsclimatology.zip https://www.bodc.ac.uk/solas_integration/implementation_products/group1/dms/documents/dmsclimatology.zip
+md5sum dmsclimatology.zip
+python3 -c "import zipfile; zipfile.ZipFile('dmsclimatology.zip').extractall('.')"
+ls DMSclim_*.csv | wc -l
+
+mkdir -p $O/orig $O/scripts $O/27KM $O/09KM $O/03KM $O/01KM
+for g in 27KM 09KM 03KM 01KM; do curl -fsSL -o $O/orig/ocean_$g.nc $RAW/ocean/orig/ocean_$g.nc; done
+curl -fsSL -o $O/scripts/add_dms_to_ocean.py $RAW/add_dms_to_ocean.py
+chmod +x $O/scripts/add_dms_to_ocean.py
+md5sum $O/orig/*.nc $O/scripts/add_dms_to_ocean.py
+)
+```
+
+정상 결과:
+- `dmsclimatology.zip` MD5 `60bb795ec6990e09a0f61b60970cd3ab`, CSV 12개(`DMSclim_JAN.csv` ~ `DMSclim_DEC.csv`)
+- 원본 해양 파일 MD5: 27KM `731ddfaeb51a11aa3067f4daed65b56f`, 09KM `c41f5b8de4342fb3b4f7428d1dfa00dd`, 03KM `6f7c7f4ded018f485640705028f1d9e1`, 01KM `d036bbc221393e0874ebce564c5c2c04`
+- `add_dms_to_ocean.py` MD5 `270fd6b954166432c9fda58bcd5e0660`
+
+4개 도메인 × 12개월 파일을 만든다(1분 안팎).
+
+```bash
+C=/home/woogon/CMAQ_MODEL/CASES/BUSAN/TEST_20260901
+cd $C/CMAQ/OCEAN
+for G in 27KM 09KM 03KM 01KM; do
+  GD=$(ls $C/MCIP/$G/GRIDDOT2D* | head -1)
+  for M in JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC; do
+    python3 scripts/add_dms_to_ocean.py orig/ocean_$G.nc $GD $M $G/ocean_${G}_dms_$M.nc
+  done
+done
+ls */ocean_*_dms_*.nc | wc -l
+```
+
+정상 결과: 파일 48개, 각 줄 끝이 `zero-DMS ocean cells 0`(바다 격자 중 DMS가 0인 곳 없음). 2026-12-10 결과(바다 격자 평균, nM):
+
+| 도메인 | 바다 격자 | 1월 | 3월 | 5월 | 8월 | 9월 | 11월 |
+|---|---|---|---|---|---|---|---|
+| 27KM | 10,879 | 1.34 | 1.56 | 4.54 | 2.80 | 1.78 | 1.46 |
+| 09KM | 4,010 | 0.92 | 1.86 | 6.25 | 3.08 | 1.55 | 1.95 |
+| 03KM | 3,295 | 0.88 | 1.77 | 5.97 | 2.70 | 1.46 | 1.75 |
+| 01KM | 2,536 | 0.86 | 1.76 | 6.09 | 2.72 | 1.48 | 1.72 |
+
+겨울에 낮고 늦봄(5월)에 가장 높다. 27KM 8월 평균 2.80 nM은 예전 서버에서 같은 방법으로 만든 값과 같다. 만든 파일은 원본 `MASK`·`SURF`·`OPEN` 값이 원본과 같고, 변수 목록이 `MASK SURF OPEN DMS`(4개)다.
+
+- **기간과 무관하다.** 월별 기후값이라 연도와 상관없이 같은 달이면 같은 파일을 쓴다. CCTM 실행 스크립트가 날짜마다 그 달의 파일을 고른다([02 §4](02_Busan_CMAQ_Case_Run_Guide.md#cctm-script)).
+- **격자가 바뀔 때만 다시 만든다.** 지금은 `TEST_20260901` CASE 폴더 안에 있다. 다른 기간 CASE는 이 폴더를 복사하거나 링크해서 쓴다(공용 위치로 옮기는 것은 [03 문서](03_Busan_CMAQ_Limitations_and_Improvements.md) 개선 과제).

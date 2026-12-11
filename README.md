@@ -1,6 +1,6 @@
 # Air Quality Modeling System
 
-> **2026-12-11 구축 현황 갱신:** 2026-12-11 사용자 제공 v2 실행 기록 기준, `TEST_20260901` 27→09→03→01KM CCTM 4개 도메인 × 2일(47시간, 48개 시각 기록) 정상 종료(32/32 프로세서 로그, NaN 없음). 27KM은 CAMS 초기·경계조건, 하위는 공식 ICON·BCON regrid, 국내외 병합 배출·inline 점오염원·MEGAN 3.2·해양 DMS 입력 연계 시험 완료. 관측 비교, 실제 식생배출량 정량 진단, 스핀업 및 장기 운영 검증은 미완료. 상세 v2 실행 가이드와 신규 코드·NetCDF 원본의 저장소 반영은 별도 필요.
+> **2026-12-11 구축 현황 갱신:** 서버 실행 기록(2026-12-10~11) 기준, `TEST_20260901` 27→09→03→01KM CCTM 4개 도메인 × 2일(47시간, 48개 시각 기록) 정상 종료(32/32 프로세서 로그, NaN 없음). 27KM은 CAMS 초기·경계조건, 하위는 공식 ICON·BCON regrid, 국내외 병합 배출·inline 점오염원·MEGAN 3.2·해양 DMS 입력 연계 시험 완료. 관측 비교, 실제 식생배출량 정량 진단, 스핀업 및 장기 운영 검증은 미완료. 실행 절차는 [CMAQ 02](docs/cmaq/02_Busan_CMAQ_Case_Run_Guide.md), 설치·공용 입력은 [CMAQ 01 §9](docs/cmaq/01_CCTM_Installation_Guide.md#cams-tools), 자료 한계와 개선 과제는 [CMAQ 03](docs/cmaq/03_Busan_CMAQ_Limitations_and_Improvements.md), 실행 스크립트·원본 해양 파일은 [`docs/cmaq/files/`](docs/cmaq/files/)에 있다.
 
 ## 운영 문서 바로가기 — 설치와 Case 실행 분리 (2026-11-16)
 
@@ -10,7 +10,7 @@
 - **신규 시스템 설치·컴파일:** [설치 전용 목차](docs/operations/INSTALLATION_INDEX.md)
 - **기상장 생성:** [WRF/WPS Case](docs/operations/WRF_WPS_CASE_RUN.md) → [MCIP Case](docs/operations/MCIP_CASE_RUN.md)
 - **배출량 생성:** [CAPSS·HTAP·MEGAN Case 실행](docs/operations/EMISSIONS_CASE_RUN.md)
-- **CCTM 시험 실행 완료 및 ISAM 후속 단계:** [CMAQ CCTM·ISAM 실행 상태](docs/operations/CMAQ_CASE_STATUS.md)
+- **CMAQ 실행:** [부산 CMAQ CASE 실행 가이드](docs/cmaq/02_Busan_CMAQ_Case_Run_Guide.md) (4개 도메인 검증 완료, 2026-12-11), 남은 단계는 [CMAQ 실행 상태](docs/operations/CMAQ_CASE_STATUS.md)
 
 ---
 
@@ -32,7 +32,9 @@
 9. [국외 HTAP_v3.2 처리·재현 가이드](docs/smoke/05_HTAP_v32_Reproduction_Checklist.md) — 2020년 0.1° 자료, 남한 제외·탄소 처리·8개 묶음, 27·09·03KM 완료 및 01KM 제외 기준
 10. [부문 병합(Mrggrid) 가이드](docs/smoke/06_SMOKE_Busan_Sector_Merge_Guide.md) — 국내·국외 지면 배출 공식 SMOKE 병합, 4개 도메인 × 2일 완료, 예제 대비 수정 사항 정리
 11. [MEGAN 3.2 입력 전처리 가이드](docs/megan/01_MEGAN32_Input_Preprocessing_Guide.md) — 부산 4개 도메인의 CCTM 인라인 MEGAN 입력 생성·검증
-12. [CMAQ 5.5 CCTM 빌드·EPA 벤치마크 검증](docs/cmaq/01_CCTM_Installation_Guide.md) — `cb6r5_ae7_aq`·`m3dry` 빌드, 공식 벤치마크 2일 실행과 참조 결과 비교
+12. [CMAQ 5.5 CCTM 빌드·EPA 벤치마크 검증](docs/cmaq/01_CCTM_Installation_Guide.md) — `cb6r5_ae7_aq`·`m3dry` 빌드, 공식 벤치마크 2일 실행과 참조 결과 비교, ICON·BCON 빌드, CAMS 다운로드·변환 도구와 해양 파일 준비(§9)
+13. [부산 CMAQ CASE 실행 가이드](docs/cmaq/02_Busan_CMAQ_Case_Run_Guide.md) — CAMS → 27KM 초기·경계, 공식 스크립트 사본으로 27 → 09 → 03 → 01KM CCTM 실행·확인
+14. [CMAQ 자료 한계·개선 과제](docs/cmaq/03_Busan_CMAQ_Limitations_and_Improvements.md) — 자료가 없는 부분의 처리와 CMAQ 내부 처리, 개선 과제
 
 기존 CAPSS 2017 입력 준비 문서는 현행 목록에서 제외했다. 2023에도 필요한 공통 설정·검증 절차는 [부산 실행 가이드 §8](docs/smoke/04_SMOKE_Busan_Case_Run_Guide.md)에 통합했으며, 과거 원문은 Git 이력에서 확인할 수 있다.
 
@@ -77,9 +79,11 @@
 
 ### CMAQ
 
-**[00. CMAQ 문서 읽는 순서 및 재작업 시작점](docs/cmaq/00_README_First.md)** — 01 설치(CCTM 빌드·벤치마크) → 02 부산 CASE 실행(시험 완료; 상세 가이드 갱신 필요).
+**[00. CMAQ 문서 읽는 순서 및 재작업 시작점](docs/cmaq/00_README_First.md)** — 01 설치(CCTM 빌드·벤치마크·공용 입력) → 02 부산 CASE 실행 → 03 자료 한계·개선 과제.
 
-- [CMAQ 5.5 CCTM 구축 가이드 (빌드·벤치마크)](docs/cmaq/01_CCTM_Installation_Guide.md)
+- [CMAQ 5.5 CCTM 구축 가이드 (빌드·벤치마크·공용 입력)](docs/cmaq/01_CCTM_Installation_Guide.md)
+- [부산 CMAQ CASE 실행 가이드 (27·09·03·01KM)](docs/cmaq/02_Busan_CMAQ_Case_Run_Guide.md)
+- [부산 CMAQ 자료 한계·개선 과제](docs/cmaq/03_Busan_CMAQ_Limitations_and_Improvements.md)
 
 ### MEGAN
 
@@ -108,14 +112,14 @@ Master Plan §22의 구축 단계는 그대로 적용한다. §23의 산출물�
 | Phase 1 | Rocky Linux 및 기본 환경 | OS 설치, SFTP 등 기본 환경 설정 완료 | 필요 시 운영환경 유지관리 |
 | Phase 2 | GNU Compiler / OpenMPI / 공통 라이브러리 | GCC/GFortran 11.5.0, OpenMPI, HDF5, netCDF, I/O API 설치·테스트 완료 | 개별 모델과의 호환성 지속 확인 |
 | Phase 3 | WRF 4.5.1 / WPS 4.5 | 반복 사례 `TEST_20260901_REPEAT`에서 WPS, `real.exe`, WRF dmpar 4코어 실행 완료 | 실제 대기질 사례의 입력·출력 QA |
-| Phase 4 | MCIP 5.5 | `TEST_20260901` d01~d04 변환 및 격자 일치 확인 완료 | CCTM 기상 입력 및 수직층 정합성 검증 |
-| Phase 5 | SMOKE 5.3 | 공식 예제, 국내 CAPSS 2023 4부문·4도메인, 국외 HTAP_v3.2(27·09·03KM), [공식 병합](docs/smoke/06_SMOKE_Busan_Sector_Merge_Guide.md) 4도메인 × 2일 완료(부문 합계 일치) | CMAQ CCTM 입력 연결·시험 완료 |
-| Phase 6 | CMAQ CCTM | `cb6r5_ae7_aq` 빌드·[EPA 12NE3 벤치마크 2일 정상 종료·gcc 참조 비교](docs/cmaq/01_CCTM_Installation_Guide.md#7-벤치마크-결과-비교-epa-gcc-참조-결과) 완료, 메커니즘 확정([03 §7.3](docs/smoke/03_SMOKE_Emission_Improvement_Plan.md#busan-mechanism), 2026-11-25). ICON·BCON 빌드(2026-12-08), 부산 27KM용 CAMS 자료 다운로드 완료(2026-12-09, [CMAQ 02](docs/cmaq/02_Busan_CMAQ_Case_Run_Guide.md)), 부산 사례 4개 도메인 47시간 시험 실행 완료 | 운영 LDF 검증 완료(2026-11-16); 인라인 MEGAN CCTM 연결·시험 실행 완료; 정량 진단 필요 |
+| Phase 4 | MCIP 5.5 | `TEST_20260901` d01~d04 변환 및 격자 일치 확인 완료 | CCTM 시험 연계 완료; 기상 성능 및 상세 QA |
+| Phase 5 | SMOKE 5.3 | 공식 예제, 국내 CAPSS 2023 4부문·4도메인, 국외 HTAP_v3.2(27·09·03KM), [공식 병합](docs/smoke/06_SMOKE_Busan_Sector_Merge_Guide.md) 4도메인 × 2일 완료(부문 합계 일치) | CCTM 시험 연계 완료; 정량적 배출량 평가 |
+| Phase 6 | CMAQ CCTM | `cb6r5_ae7_aq` 빌드·[EPA 12NE3 벤치마크 2일 정상 종료·gcc 참조 비교](docs/cmaq/01_CCTM_Installation_Guide.md#7-벤치마크-결과-비교-epa-gcc-참조-결과) 완료, 메커니즘 확정([03 §7.3](docs/smoke/03_SMOKE_Emission_Improvement_Plan.md#busan-mechanism), 2026-11-25). ICON·BCON 빌드(2026-12-08), 부산 27KM용 CAMS 자료 다운로드 완료(2026-12-09, [CMAQ 02](docs/cmaq/02_Busan_CMAQ_Case_Run_Guide.md)), 부산 4개 도메인 47시간 시험 실행 완료(2026-12-10~11) | 스핀업·관측 비교 및 식생배출량 정량 검증 |
 | Phase 7 | CMAQ-ISAM | 미수행 | benchmark 및 배출원 기여도 분석 |
 
 WRF 반복 검증에서는 `rsl.error.0000`의 `SUCCESS COMPLETE WRF` 메시지와 d01~d04의 요청 종료시각(`2026-09-02_00:00:00`) 도달을 확인했다. MCIP는 네 영역 모두 `NORMAL TERMINATION`으로 종료되었고, GRIDDESC(27KM/09KM/03KM/01KM)가 기존 운영체계 격자와 일치했다.
 
-**SMOKE 공식 예제 검증 완료(2026-10-19).** 면오염원·점오염원·도로이동·BEIS4 및 최종 병합 완료 기록은 사용자 제공 문서에 근거한다. 부산 사례의 **기존 CAPSS 2017 기준선**은 `TEST_20260901/EMIS/` 폴더·공통 입력 5종 및 국내 면 FF10·공간/시간/종분배·실행 스크립트 준비까지 사용자 기록상 완료했으나 이는 2017 기준선의 과거 작업 기록이다. 현재 국내 CAPSS 2023은 4부문·4도메인 실행 완료(사용자 기록 기준)이며 CMAQ 연계 시험 실행은 완료했다(2026-12-11). [부산 사례 실행 가이드](docs/smoke/04_SMOKE_Busan_Case_Run_Guide.md)를 따른다. [설치·예제 가이드](docs/smoke/01_SMOKE_Installation_Guide.md), [procar2pt 수정 기록](docs/smoke/90_SMOKE_procar2pt_Fix.md)을 참고한다. 재설치에 쓰는 수정본 4개는 [`docs/smoke/files/`](docs/smoke/files/)에 보관했다.
+**SMOKE 공식 예제 검증 완료(2026-10-19).** 면오염원·점오염원·도로이동·BEIS4 및 최종 병합 완료 기록은 사용자 제공 문서에 근거한다. 부산 사례의 **기존 CAPSS 2017 기준선**은 `TEST_20260901/EMIS/` 폴더·공통 입력 5종 및 국내 면 FF10·공간/시간/종분배·실행 스크립트 준비까지 사용자 기록상 완료했으나 이는 2017 기준선의 과거 작업 기록이다. 현재 국내 CAPSS 2023은 4부문·4도메인 실행 완료(사용자 기록 기준)이며 CMAQ 연계 및 시험 실행은 완료되었다(2026-12-10~11). [부산 사례 실행 가이드](docs/smoke/04_SMOKE_Busan_Case_Run_Guide.md)를 따른다. [설치·예제 가이드](docs/smoke/01_SMOKE_Installation_Guide.md), [procar2pt 수정 기록](docs/smoke/90_SMOKE_procar2pt_Fix.md)을 참고한다. 재설치에 쓰는 수정본 4개는 [`docs/smoke/files/`](docs/smoke/files/)에 보관했다.
 
 재설치할 때 필요한 수정과 적용 순서는 다음과 같다. 수정본은 모두 [`docs/smoke/files/`](docs/smoke/files/)에 있다.
 
@@ -126,17 +130,17 @@ WRF 반복 검증에서는 `rsl.error.0000`의 `SUCCESS COMPLETE WRF` 메시지�
 | 예제 실행 전 | `directory_definitions.csh` | 예제·SMOKE 실행파일·I/O API 경로 지정 |
 | 최종 병합 전 | `sectorlist_2022he_cb6_22m_withbeis_withrwc` | 교육 서버 경로를 실제 예제 경로로 변경 |
 
-적용 위치와 원본·수정본 md5는 [설치 가이드 §6·§10.3](docs/smoke/01_SMOKE_Installation_Guide.md)에 있다. 예제의 `afdust_adj` 보조 실행파일은 EPA 제공 Intel 빌드를 사용했으므로 전체 GNU 빌드 검증 완료를 의미하지 않는다. 해당 보조 프로그램의 GNU 빌드·대체 방법 확인은 남아 있다. 부산 [06 공식 병합](docs/smoke/06_SMOKE_Busan_Sector_Merge_Guide.md)은 완료했고, CMAQ 입력 연결 및 시험 실행을 완료했다(2026-12-11).
+적용 위치와 원본·수정본 md5는 [설치 가이드 §6·§10.3](docs/smoke/01_SMOKE_Installation_Guide.md)에 있다. 예제의 `afdust_adj` 보조 실행파일은 EPA 제공 Intel 빌드를 사용했으므로 전체 GNU 빌드 검증 완료를 의미하지 않는다. 해당 보조 프로그램의 GNU 빌드·대체 방법 확인은 남아 있다. 부산 [06 공식 병합](docs/smoke/06_SMOKE_Busan_Sector_Merge_Guide.md)은 완료했고, CMAQ 입력 연결 및 시험 실행도 완료했다(2026-12-10~11). 상세 QA는 후속 과제이다.
 
-**검증 범위:** 완료 표시는 사용자 제공 실행 화면·로그와 기존 문서에 기록된 종료 메시지·시간·격자 확인 결과에 근거한다. 이번 GitHub 문서 수정 과정에서 Linux 서버의 원본 로그·netCDF 파일을 직접 열거나 모델을 재실행하지 않았다. CMAQ CCTM 실행, 입력 결측값·물리량 QA, 기존 15층 배출량·IC/BC와 새로운 34층 기상의 정합성은 아직 검증되지 않았다.
+**검증 범위:** 완료 표시는 사용자 제공 실행 화면·로그와 기존 문서에 기록된 종료 메시지·시간·격자 확인 결과에 근거한다. 이번 GitHub 문서 수정 과정에서 Linux 서버의 원본 로그·netCDF 파일을 직접 열거나 모델을 재실행하지 않았다. CMAQ CCTM은 부산 4개 도메인 시험 실행까지 확인했다(2026-12-10~11, 34층 기상·배출·IC/BC 연결, [CMAQ 02](docs/cmaq/02_Busan_CMAQ_Case_Run_Guide.md)). 입력 결측값·물리량의 상세 QA와 관측 비교는 아직 하지 않았다.
 
 SMOKE 하위 문서는 재작업 시 읽는 순서를 드러내기 위해 `00_` 안내 → `01_` 설치 → `02_` 기존 체계 분석 → `03_` 배출량 개선 → `04_` 실제 실행으로 번호를 붙였다. `90_`은 오류 수정용 참고자료다. 공통 라이브러리 문서의 기존 `01_common_libraries_installation.md`는 `Common_Libraries_Installation_Guide.md`로 변경했다. 기본계획의 `00_`와 향후 산출물 번호는 계획 문서 체계로 유지한다.
 
 현재 확인된 버전은 HDF5 1.14.6, netCDF-C 4.9.3, netCDF-Fortran 4.6.2, I/O API 3.2-20200828이다. I/O API 산출물은 `/home/woogon/CMAQ_MODEL/libs/ioapi-3.2-20200828/Linux2_x86_64gfort10`, include 파일은 같은 소스 루트의 `ioapi/fixed_src`에 있다.
 
-**2026-11-11 생물성 배출량 결정:** 기존 운영체계는 27·9km MEGAN v2.04, 3·1km BEIS 3.12로 처리했음을 확인했다. 새 체계는 SMOKE 생물성 부문 없이 **CMAQ 5.5 CCTM 인라인 MEGAN 3.2를 4개 도메인에 공통 적용**하고, 토양 NO는 YL95를 쓴다(현재 WRF 지표모델 Noah). 근거·CCTM 설정·후속 결정 사항은 [03 배출량 개선 계획 §9](docs/smoke/03_SMOKE_Emission_Improvement_Plan.md#busan-inline-megan)에 있다. 부산 4개 도메인의 CT3·EFMAP·LDF를 생성했다. 수정된 LDF는 2026-11-16 사용자 제공 서버 로그에서 4개 도메인 × 4변수의 EFP CSV/NetCDF 일치 및 0~1 범위를 확인했고, 운영 폴더 LDF와 사례 LDF의 MD5·`cmp` 일치도 확인했다. **운영 LDF 확인은 완료되었으며 CCTM 연결·시험 실행 완료; 실제 식생배출량 정량 검증은 남아 있다.** 절차는 [MEGAN 3.2 입력 전처리 가이드](docs/megan/01_MEGAN32_Input_Preprocessing_Guide.md)에서 확인할 수 있다.
+**2026-11-11 생물성 배출량 결정:** 기존 운영체계는 27·9km MEGAN v2.04, 3·1km BEIS 3.12로 처리했음을 확인했다. 새 체계는 SMOKE 생물성 부문 없이 **CMAQ 5.5 CCTM 인라인 MEGAN 3.2를 4개 도메인에 공통 적용**하고, 토양 NO는 YL95를 쓴다(현재 WRF 지표모델 Noah). 근거·CCTM 설정·후속 결정 사항은 [03 배출량 개선 계획 §9](docs/smoke/03_SMOKE_Emission_Improvement_Plan.md#busan-inline-megan)에 있다. 부산 4개 도메인의 CT3·EFMAP·LDF를 생성했다. 수정된 LDF는 2026-11-16 사용자 제공 서버 로그에서 4개 도메인 × 4변수의 EFP CSV/NetCDF 일치 및 0~1 범위를 확인했고, 운영 폴더 LDF와 사례 LDF의 MD5·`cmp` 일치도 확인했다. **운영 LDF 확인 및 CCTM 시험 실행은 완료되었으며 실제 식생배출량의 정량 검증은 남아 있다.** 절차는 [MEGAN 3.2 입력 전처리 가이드](docs/megan/01_MEGAN32_Input_Preprocessing_Guide.md)에서 확인할 수 있다.
 
-**2026-11-11 국외배출량 최종 갱신:** [05 국외 HTAP_v3.2 처리 가이드](docs/smoke/05_HTAP_v32_Reproduction_Checklist.md)에 원자료 준비부터 입력 생성·SMOKE 소스 패치·재컴파일·8개 부문 실행·검증까지 통합했다. 27·09·03KM 각 8개 묶음 완료, 01KM은 시험상 배출 0으로 제외한다. 다른 시스템에서는 05 §8.4의 출력파일 존재 및 전체 배출종 0 여부를 재확인한다. 국내 처리는 [04 국내 가이드](docs/smoke/04_SMOKE_Busan_Case_Run_Guide.md), `smkinven.f` 패치는 [91 수정 이력](docs/smoke/91_SMOKE_smkinven_Fix.md)을 따른다. 부산 [06 공식 병합](docs/smoke/06_SMOKE_Busan_Sector_Merge_Guide.md)은 2026-11-24~25에 4개 도메인 × 2일 완료했다. CCTM 연결과 시험 모의 완료(2026-12-11)..
+**2026-11-11 국외배출량 최종 갱신:** [05 국외 HTAP_v3.2 처리 가이드](docs/smoke/05_HTAP_v32_Reproduction_Checklist.md)에 원자료 준비부터 입력 생성·SMOKE 소스 패치·재컴파일·8개 부문 실행·검증까지 통합했다. 27·09·03KM 각 8개 묶음 완료, 01KM은 시험상 배출 0으로 제외한다. 다른 시스템에서는 05 §8.4의 출력파일 존재 및 전체 배출종 0 여부를 재확인한다. 국내 처리는 [04 국내 가이드](docs/smoke/04_SMOKE_Busan_Case_Run_Guide.md), `smkinven.f` 패치는 [91 수정 이력](docs/smoke/91_SMOKE_smkinven_Fix.md)을 따른다. 부산 [06 공식 병합](docs/smoke/06_SMOKE_Busan_Sector_Merge_Guide.md)은 2026-11-24~25에 4개 도메인 × 2일 완료했다. CCTM 연결과 시험 모의는 완료되었다(2026-12-10~11).
 
 **2026-10-30 CAPSS 2023 실행 갱신:** 국내 CAPSS 2023 점·면·이동·바다 4개 부문 × 27·09·03·01KM 완료(사용자 제공 2026-10-23~29 Linux 실행 기록 기준). 점 인벤토리 보고서 합계와 면·이동·바다 NOx 격자 합계 일치. 국외 HTAP_v3.2는 2026-11-11 현재 27·09·03KM에서 각 8개 묶음 완료, 01KM은 영역 내 국외 배출량 0으로 제외(사용자 시험 기록 기준). 최신 병합 상태는 [06 공식 병합](docs/smoke/06_SMOKE_Busan_Sector_Merge_Guide.md)을 따른다. [04 부산 실행 가이드](docs/smoke/04_SMOKE_Busan_Case_Run_Guide.md) §7.1의 genagmat.f 패치를 적용하며 기존 sizgmat.f 패치는 폐기한다. 입력·설치 스크립트는 [2023capss/](docs/smoke/files/busan/2023capss/)에 보관한다. 신규 환경의 전체 재현 검증은 별도이다.
 
@@ -146,11 +150,11 @@ SMOKE 하위 문서는 재작업 시 읽는 순서를 드러내기 위해 `00_` 
 
 | 구성요소 | 버전 | 상태 |
 |---|---|---|
-| CMAQ | 5.5 (`CMAQv5.5.0.3_11Jul2025`) | 기준 태그 5.5.0.3으로 CCTM 빌드 및 [EPA 벤치마크 참조 비교](docs/cmaq/01_CCTM_Installation_Guide.md) 완료. ICON·BCON 빌드 완료(2026-12-08), 부산 사례 4개 도메인 47시간 시험 실행 완료 |
+| CMAQ | 5.5 (`CMAQv5.5.0.3_11Jul2025`) | 기준 태그 5.5.0.3으로 CCTM 빌드 및 [EPA 벤치마크 참조 비교](docs/cmaq/01_CCTM_Installation_Guide.md) 완료. ICON·BCON 빌드 완료(2026-12-08), 부산 4개 도메인 47시간 시험 실행 완료(2026-12-10~11) |
 | MCIP | 5.5 (CMAQ 저장소 `PREP/mcip`) | **Phase 4 완료.** `TEST_20260901` d01~d04 정상 변환, 이전 운영체계 GRIDDESC와 격자 일치. 제공 기록의 설치 커밋은 `9bd3734`이며 `PREP/mcip` 소스는 5.5.0.3·5.5.0.4 태그와 동일함을 확인. CCTM은 5.5.0.3 태그로 빌드·검증 완료([MCIP 가이드 §3, §5.2](docs/mcip/MCIP_Installation_Guide.md)) |
 | WRF / WPS | 4.5.1 / 4.5 | **Phase 3 완료.** `TEST_20260901_REPEAT`에서 WPS, `real.exe`, WRF dmpar 4코어 정상 완료. `SUCCESS COMPLETE WRF` 및 d01~d04 종료시각 `2026-09-02_00:00:00` 확인 |
 | I/O API | 3.2-20200828 | 설치 완료 |
-| SMOKE | 5.3 (`SMOKEv5.3_June2026`) | 설치·컴파일 및 공식 SMOKE-ExampleCase-v3 검증 완료(2026-10-19, 사용자 제공 문서 기준). 최종 병합 31개·굴뚝/inline 파일 1,032개 생성 기록. 부산 국내 CAPSS 2023 4부문·4도메인 완료(사용자 기록 기준), 국외 HTAP_v3.2 27·09·03KM 완료. 부산 공식 병합 4개 도메인 × 2일 완료, CCTM 연계 미검증. 생물성은 SMOKE 대신 CMAQ 인라인 MEGAN 3.2 |
+| SMOKE | 5.3 (`SMOKEv5.3_June2026`) | 설치·컴파일 및 공식 SMOKE-ExampleCase-v3 검증 완료(2026-10-19, 사용자 제공 문서 기준). 최종 병합 31개·굴뚝/inline 파일 1,032개 생성 기록. 부산 국내 CAPSS 2023 4부문·4도메인 완료(사용자 기록 기준), 국외 HTAP_v3.2 27·09·03KM 완료. 부산 공식 병합 4개 도메인 × 2일 완료, CCTM 시험 연계 완료. 생물성은 SMOKE 대신 CMAQ 인라인 MEGAN 3.2 |
 
 ### 구축 디렉터리와 자료·사례 사용 경로 (2026-10-08 문서 정리)
 
