@@ -15,7 +15,7 @@
 | 새 프로그램 | WRF 4.5.1·MCIP 5.5 사례 실행, SMOKE 5.3 설치·공식 예제 전 부문 검증 완료 | WRF/MCIP·SMOKE 설치 가이드 |
 | 기존 체계 분석 | SMOKE 2.7 운영체계(2020년 버전, CAPSS 2017)의 입력 구조를 기준선으로 확보 | 기존 운영체계 분석 문서 |
 | 새 체계 실행 틀 | 부산 사례 `CASES/BUSAN/TEST_20260901/EMIS/` 폴더·기상 링크·예제 스크립트 준비 완료. 기존 공통 입력은 2017 기준으로 작성된 내용의 2023 적용 여부 확인 필요 | [부산 사례 실행 가이드](04_SMOKE_Busan_Case_Run_Guide.md) §5~§9 |
-| 배출량 자료 교체 | 국내 4부문·4도메인 완료, 국외 HTAP_v3.2 27·09·03KM 완료·01KM 제외(사용자 실행기록 기준). [06 공식 병합](06_SMOKE_Busan_Sector_Merge_Guide.md) 4개 도메인 × 2일 완료(부문 합계 일치). CCTM 연결 미실행. 생물성은 CMAQ 인라인 MEGAN 3.2로 결정(§9), CCTM 단계에서 처리 | [04 국내](04_SMOKE_Busan_Case_Run_Guide.md) §9, [05 국외](05_HTAP_v32_Reproduction_Checklist.md) §9 |
+| 배출량 자료 교체 | 국내 4부문·4도메인 완료, 국외 HTAP_v3.2 27·09·03KM 완료·01KM 제외(사용자 실행기록 기준). [06 공식 병합](06_SMOKE_Busan_Sector_Merge_Guide.md) 4개 도메인 × 2일 완료(부문 합계 일치). CCTM 연결·시험 실행 완료(2026-12-11). 생물성은 CMAQ 인라인 MEGAN 3.2로 결정(§9), CCTM 단계에서 처리 | [04 국내](04_SMOKE_Busan_Case_Run_Guide.md) §9, [05 국외](05_HTAP_v32_Reproduction_Checklist.md) §9 |
 
 기존 2017 시나리오(`2017capss_cb6`)의 면 입력 준비와 미실행 절차는 **현행 실행 문서에서 제외**했다. 기존 체계의 분석·비교 결과는 [SMOKE 2.7 분석](02_Legacy_SMOKE27_Emission_Processing.md)과 이 계획서 §4에 유지하며, 예전 작업 문서 원문은 Git 커밋 이력에서 확인할 수 있다. 새 체계는 배출 시나리오 `2023capss_cb6` 하나로 진행한다. 다만 2017 작업에서 확인한 규칙(단위, 연료 번호, UTC 프로파일, 코드표 형식 등)은 그대로 이어서 쓴다(§4).
 
@@ -33,7 +33,7 @@
 | 점오염원 굴뚝 | 결측 온도가 32°F(0°C)로 처리됨 | 원자료 결측을 같은 SCC·연료 실측 중앙값으로 보완 | 개선 | 완료 |
 | 지역 코드표 | 2017 일련번호 체계(11100~11352) | 2023 행정구역코드 앞 5자리, 바다 `90100` | 교체 | 완료 |
 | 공휴일 | 2021년 이후 월 오류 | 2026년 새로 작성 | 개선 | 완료 |
-| 생물성 | 27·9km MEGAN v2.04, 3·1km BEIS 3.12 (SMOKE 2.7) | **CMAQ 5.5 CCTM 인라인 MEGAN 3.2**, 4개 도메인 공통, 토양 NO는 YL95. SMOKE에서 처리하지 않음 | 교체 | 결정 완료(§9). 4개 도메인 입력 생성 및 수정 변환기 시험 완료. 운영 LDF 일치 확인 완료. CCTM 시험 미실행 |
+| 생물성 | 27·9km MEGAN v2.04, 3·1km BEIS 3.12 (SMOKE 2.7) | **CMAQ 5.5 CCTM 인라인 MEGAN 3.2**, 4개 도메인 공통, 토양 NO는 YL95. SMOKE에서 처리하지 않음 | 교체 | 결정 완료(§9). 4개 도메인 입력 생성 및 수정 변환기 시험 완료. 운영 LDF 일치 확인 완료. CCTM 시험 실행 완료(2026-12-11) |
 | 병합 | Mrggrid (AREA+POINT+BIO) | SMOKE 5.3 병합(국내+국외 인위 배출) → CMAQ 5.5 입력 (메커니즘·배출 물질 대응 확인). 생물성은 CCTM 안에서 더해짐 | 교체 | 병합 |
 
 ## 3. 보유 자료
@@ -327,7 +327,7 @@ SPECIATE 5.3을 현재 공개 최신판으로 간주하지 않는다. EPA는 [SP
 
 ## 9. 생물성(식생) 배출량 처리 방식 결정 (2026-11-11)
 
-> **상태:** 방식 결정 완료. MEGAN 입력 생성 및 수정 LDF 변환 시험을 완료했다. 운영 LDF와 사례 수정본의 일치 확인은 완료되었으며, CCTM 인라인 MEGAN 연결과 실행 검증이 남아 있다. [MEGAN 3.2 입력 전처리 가이드](../megan/01_MEGAN32_Input_Preprocessing_Guide.md) 참고. 아래 기존 체계 내용은 사용자 제공 자료를 작성 환경에서 직접 열어 확인한 범위이며, 기존 모델을 재실행하지 않았다.
+> **상태:** 방식 결정 완료. MEGAN 입력 생성 및 수정 LDF 변환 시험을 완료했다. 운영 LDF와 사례 수정본의 일치 확인은 완료되었으며, CCTM 인라인 MEGAN 연결·시험 실행 완료(2026-12-11); 식생배출량 정량 진단은 남아 있다. [MEGAN 3.2 입력 전처리 가이드](../megan/01_MEGAN32_Input_Preprocessing_Guide.md) 참고. 아래 기존 체계 내용은 사용자 제공 자료를 작성 환경에서 직접 열어 확인한 범위이며, 기존 모델을 재실행하지 않았다.
 
 <a id="legacy-biogenic"></a>
 
@@ -359,7 +359,7 @@ SPECIATE 5.3을 현재 공개 최신판으로 간주하지 않는다. EPA는 [SP
 
 **보류한 대안:** WRF를 PX 지표모델(`sf_surface_physics = 7`)과 짝 설정으로 바꾸고 BDSNP를 쓰는 방안은 기상 체계 전체를 바꾸는 결정이므로, 기상 설정 개선 검토 시 별도로 판단한다.
 
-### 9.3 CCTM 실행 시 설정 (예정, 미실행)
+### 9.3 CCTM 실행 시 설정 (시험 실행 완료, 2026-12-11)
 
 실행 변수는 CMAQ 기준 태그 `CMAQv5.5.0.3_11Jul2025` (`e10d0a0`)의 [소스](https://github.com/USEPA/CMAQ/blob/e10d0a0/CCTM/src/util/util/RUNTIME_VARS.F#L831)와 [CB6R5 예제 스크립트](https://github.com/USEPA/CMAQ/blob/e10d0a0/CCTM/scripts/run_cctm_Bench_2018_12NE3_CB6R5.csh#L174)를 따른다. 부산 실행 로그에서 적용된 설정을 확인한다.
 
@@ -382,7 +382,7 @@ SPECIATE 5.3을 현재 공개 최신판으로 간주하지 않는다. EPA는 [SP
 
 2026-11-15 서버 확인 기준으로 MEGAN 3.2 전처리기는 프로젝트 루트의 `MEGAN/`, 공용 식생·배출계수 원자료는 `DATA/EMIS/MEGAN/`에 있다. 부산 사례에서는 `CASES/BUSAN/TEST_20260901/EMIS/MEGAN/`에 실행 스크립트, 도메인별 설정과 전처리 결과를 두고, 로그는 사례의 `LOG/`에 저장한다. 상세 경로와 기존 경로의 호환 링크는 [Master Plan §4.2](../planning/00_CMAQ_Project_Master_Plan.md#42-현재-구축-디렉터리와-자료-분리-원칙)를 따른다.
 
-부산 4개 도메인의 CT3·EFMAP·LDF를 생성했다. 수정한 변환기로 별도 시험에서 4개 도메인의 LDF가 원본 EFP CSV와 일치함을 확인했다. 운영 LDF와 사례 수정본의 일치 확인은 완료되었으며, CCTM 인라인 MEGAN 연결과 실행 검증이 남아 있다. 입력 원자료, 생태유형 결측 처리, 도메인별 스크립트, 변환기 열 매핑 수정과 CSV 대조 절차는 [MEGAN 3.2 입력 전처리 가이드](../megan/01_MEGAN32_Input_Preprocessing_Guide.md)에서 확인한다.
+부산 4개 도메인의 CT3·EFMAP·LDF를 생성했다. 수정한 변환기로 별도 시험에서 4개 도메인의 LDF가 원본 EFP CSV와 일치함을 확인했다. 운영 LDF와 사례 수정본의 일치 확인은 완료되었으며, CCTM 인라인 MEGAN 연결·시험 실행 완료(2026-12-11); 식생배출량 정량 진단은 남아 있다. 입력 원자료, 생태유형 결측 처리, 도메인별 스크립트, 변환기 열 매핑 수정과 CSV 대조 절차는 [MEGAN 3.2 입력 전처리 가이드](../megan/01_MEGAN32_Input_Preprocessing_Guide.md)에서 확인한다.
 
 생성 후 각 파일의 투영·원점·격자 간격·행열을 해당 MCIP `GRIDDESC`와 대조한다. Noah 기반 MCIP의 토양수분·토양온도·토양 유형·강수·LAI를 해당 CCTM 빌드가 읽는지 확인한다. 화학 메커니즘을 확정한 뒤 SMOKE 배출종·단위·DESID와 MEGAN의 메커니즘별 `.EXT` 매핑을 대조한다. 도메인별 이틀 연속 시험에서 초기화, 전날 `MEGAN_SOILOUT`을 사용한 재시작, 이소프렌과 토양 NO 배출 진단을 확인하고 로그·파일 목록을 기록한다.
 
@@ -391,7 +391,7 @@ SPECIATE 5.3을 현재 공개 최신판으로 간주하지 않는다. EPA는 [SP
 | 항목 | 내용 | 시점 |
 |---|---|---|
 | 화학 메커니즘 확정 | **`cb6r5_ae7_aq` 확정(2026-11-25, §7.3)**. MEGAN 출력 물질도 이 메커니즘에 맞춰 대응됨 | 완료 |
-| MEGAN 입력 자료 | 전처리기 버전과 식생·배출계수 원자료는 MEGAN 가이드 §3.2에 기록. LAI는 MCIP 사용 | 운영 LDF 일치 확인 완료(2026-11-16). CCTM 실행 미검증 |
+| MEGAN 입력 자료 | 전처리기 버전과 식생·배출계수 원자료는 MEGAN 가이드 §3.2에 기록. LAI는 MCIP 사용 | 운영 LDF 일치 확인 완료(2026-11-16). CCTM 시험 실행 완료; 정량 진단 필요 |
 | LAI 자료 | 부산 기준은 MCIP LAI(`USE_MEGAN_LAI=N`) | 첫 CCTM 로그에서 확인 |
 | MCIP 토양 변수 | Noah 기준 `METCRO2D`의 토양수분·온도·유형 필드와 CCTM 읽기 확인. WRF의 `ISLTYP`는 MCIP에서 `SLTYP`로 출력 | CCTM 기준 설정 시 |
 | 기타 자연배출 | 해염(`CTM_OCEAN_CHEM`, OCEAN 파일), 번개 NOx(`CTM_LTNG_NO` 기본 `Y`, 매개변수 파일의 영역 적합성), 산불. 바람 날림 먼지(`CTM_WB_DUST`)는 `PX_VERSION=Y`가 필요하므로 현재 WRF(Noah)로는 사용하지 않음 | CCTM 기준 설정 시 |
