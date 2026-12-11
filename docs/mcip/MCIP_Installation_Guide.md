@@ -383,7 +383,7 @@ ldd mcip.exe | grep "not found"
 | CMAQ 프로젝트 폴더 | 5.5 | `CMAQv5.5` | - | 생성·`config_cmaq.csh` gcc 설정 완료 |
 | MCIP | 5.5 | `CMAQv5.5/PREP/mcip/src` | `mcip.exe` | 컴파일 완료, TEST_20260901 d01~d04 정상 실행·격자 검증 완료 |
 
-Phase 4 MCIP의 설치·실행과 CMAQ 격자 검증은 완료로 기록한다(2026-10-09). 이후 Phase 5 SMOKE 5.3은 **설치·컴파일 및 공식 ExampleCase-v3 검증 완료(2026-10-19, 사용자 제공 문서 기준)**이며, 부산 CAPSS 2023과 HTAP_v3.2 처리 및 [공식 부문 병합](../smoke/06_SMOKE_Busan_Sector_Merge_Guide.md)을 완료했다. 부산 CCTM 입력 연계는 미검증이다. Phase 6 CCTM 컴파일·벤치마크는 [CCTM 구축 가이드](../cmaq/01_CCTM_Installation_Guide.md)에 기록했다(2026-11-25 갱신). ICON·BCON 컴파일은 미완료다.
+Phase 4 MCIP의 설치·실행과 CMAQ 격자 검증은 완료로 기록한다(2026-10-09). 이후 Phase 5 SMOKE 5.3은 **설치·컴파일 및 공식 ExampleCase-v3 검증 완료(2026-10-19, 사용자 제공 문서 기준)**이며, 부산 CAPSS 2023과 HTAP_v3.2 처리 및 [공식 부문 병합](../smoke/06_SMOKE_Busan_Sector_Merge_Guide.md)을 완료했다. 부산 CCTM 입력 연계 및 4개 도메인 시험 실행 완료(2026-12-11, 34층). Phase 6 CCTM 컴파일·벤치마크는 [CCTM 구축 가이드](../cmaq/01_CCTM_Installation_Guide.md)에 기록했다(2026-11-25 갱신). ICON·BCON 컴파일(2026-12-08) 및 부산 사례 적용 완료(2026-12-10~11).
 
 부산 사례에서 SMOKE에 연결할 때는 예제의 `12LISTOS` 기상자료를 재사용하지 않고 해당 CASE의 MCIP 결과·GRIDDESC를 사용한다. 격자명·투영·원점·셀 크기·셀 수, 기상 기간·시간 간격 및 점오염원 처리에 필요한 연직층을 함께 대조한다. 미국 공식 예제 검증 완료가 부산 MCIP–SMOKE–CMAQ 연결 검증 완료를 뜻하지 않는다. 설치 수정본 4개는 [SMOKE 수정 파일](../smoke/files/)에 보관했으며, 예제 보조 실행파일의 GNU 빌드·대체 확인 사항은 [기본계획 §10.2](../planning/00_CMAQ_Project_Master_Plan.md#102-초기-구축)를 따른다.
 
@@ -892,7 +892,7 @@ MCIP/27KM/
 
 #### 10.6.1. 이번 CASE의 완료 판정
 
-사용자 제공 기록에 따르면 `TEST_20260901`의 d01~d04 MCIP 로그에서 모두 `NORMAL TERMINATION`을 확인했다. 생성된 GRIDDESC 4개의 원점·격자 크기·셀 수가 이전 운영체계 GRIDDESC와 일치했다. 4km 미만 격자(03KM, 01KM)의 원점도 이전 값과 같았다. 이 근거로 Phase 4의 MCIP 정상 변환·수평 격자 확인 완료를 기록한다. 실제 출력의 `TFLAG`·결측값·물리량 QA와 CCTM 입력 검증은 미완료이다.
+사용자 제공 기록에 따르면 `TEST_20260901`의 d01~d04 MCIP 로그에서 모두 `NORMAL TERMINATION`을 확인했다. 생성된 GRIDDESC 4개의 원점·격자 크기·셀 수가 이전 운영체계 GRIDDESC와 일치했다. 4km 미만 격자(03KM, 01KM)의 원점도 이전 값과 같았다. 이 근거로 Phase 4의 MCIP 정상 변환·수평 격자 확인 완료를 기록한다. 2026-12-11 부산 CCTM 시험에서 입력 연계·시간 및 격자·34층 정합성을 확인했다. 기상 물리량의 별도 QA는 미완료이다.
 
 ### 10.7. 새 CASE에 적용
 
