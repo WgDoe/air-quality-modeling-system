@@ -25,7 +25,7 @@
 05 국외 HTAP_v3.2 가이드 (27·09·03KM 각 8개 묶음 완료; 01KM 제외)
 ```
 
-현재 상태(2026-11-25): **국내 5~8장 4개 부문 × 4개 도메인 완료. 국외 HTAP_v3.2 27·09·03KM 각 8개 묶음 완료, 01KM 제외**(사용자 제공 실행 기록). [06 공식 병합](06_SMOKE_Busan_Sector_Merge_Guide.md) 4개 도메인 × 2일 완료(부문 합계 일치). CCTM 연결 미실행. 생물성은 SMOKE에서 처리하지 않고 CMAQ 인라인 MEGAN 3.2로 계산한다([03 §9](03_SMOKE_Emission_Improvement_Plan.md#busan-inline-megan)).
+현재 상태(2026-11-25): **국내 5~8장 4개 부문 × 4개 도메인 완료. 국외 HTAP_v3.2 27·09·03KM 각 8개 묶음 완료, 01KM 제외**(사용자 제공 실행 기록). [06 공식 병합](06_SMOKE_Busan_Sector_Merge_Guide.md) 4개 도메인 × 2일 완료(부문 합계 일치). CCTM 연결·4개 도메인 시험 실행 완료(2026-12-11). 생물성은 SMOKE에서 처리하지 않고 CMAQ 인라인 MEGAN 3.2로 계산한다([03 §9](03_SMOKE_Emission_Improvement_Plan.md#busan-inline-megan)).
 
 ## 2. 구축 환경
 
