@@ -1,6 +1,6 @@
 # CMAQ 운영 문서: 설치와 Case 실행 분리
 
-> 문서 기준: 2026-12-11. **이 페이지는 기존 검증 문서로 이동하는 운영 목차**이다. 실제 프로그램 명령과 파일 내용은 각 원문을 우선한다. 문서 구조 개편 자체는 모델 재실행이나 검증을 뜻하지 않는다.
+> 문서 기준: 2026-12-11, OBSGRID·PX 추가 기록 2026-12-16. **이 페이지는 기존 검증 문서로 이동하는 운영 목차**이다. 실제 프로그램 명령과 파일 내용은 각 원문을 우선한다. 문서 구조 개편 자체는 모델 재실행이나 검증을 뜻하지 않는다.
 
 **SMOKE·CMAQ 공식 스크립트 기반 반복 실행 원칙:** [공식 스크립트 CASE 재현 가이드](OFFICIAL_SCRIPT_CASE_WORKFLOW.md) — 기존 Python 병합 결과와 공식 SMOKE 병합은 구분합니다. CMAQ CCTM·ICON·BCON은 공식 스크립트의 CASE 사본으로 실행하며, 확정된 명령은 [CMAQ 02](../cmaq/02_Busan_CMAQ_Case_Run_Guide.md)에 있습니다(27KM CAMS 변환만 공식 도구가 없어 별도 프로그램).
 
@@ -9,7 +9,8 @@
 | 목적 | 읽을 문서 | 실행 시점 |
 |---|---|---|
 | 새 Linux 장비에 재구축 | [설치·컴파일 안내](INSTALLATION_INDEX.md) | 최초 구축, 버전·라이브러리·패치 변경 시 |
-| 기상 Case 변경 | [WRF/WPS 반복 실행](WRF_WPS_CASE_RUN.md) | 새 기간·격자·기상 설정 |
+| 기상 Case 변경 | [WRF/WPS/OBSGRID 반복 실행](WRF_WPS_CASE_RUN.md) | 새 기간·격자·기상 설정 |
+| 2026년 연간 PX CASE | [OBSGRID·PX 실제 CASE 가이드 §17](../wrf/WRF_WPS_Installation_Guide.md#px-case-run) | 관측 준비·WPS·OBSGRID; PX WRF 설정 확정·검증 전 |
 | CMAQ 기상장 생성 | [MCIP 반복 실행](MCIP_CASE_RUN.md) | WRF 출력·기간·영역 변화 |
 | 국내/국외/식생 배출량 | [배출량 반복 실행](EMISSIONS_CASE_RUN.md) | 배출 인벤토리·기간·영역·시나리오 변경 |
 | CCTM 수행 | [부산 CMAQ CASE 실행 가이드](../cmaq/02_Busan_CMAQ_Case_Run_Guide.md) | 기간·기상·배출·IC/BC 변경 (4개 도메인 실행 검증 완료, 2026-12-11). ISAM은 [CMAQ 실행 상태](CMAQ_CASE_STATUS.md) |
@@ -21,6 +22,7 @@
 | 구성 요소 | 상태 | 근거 |
 |---|---|---|
 | WRF 4.5.1 / WPS 4.5 | 부산 4도메인 반복 실행 완료 기록 | [WRF/WPS §13–14](../wrf/WRF_WPS_Installation_Guide.md#14-자료-준비-및-사례-실행-busan--test_20260901) |
+| OBSGRID / PX (12-16 기록) | 설치·1월 지상관측 176/176·WPS 704개 완료; d01 OBSGRID 실행 중; PX WRF 및 날림먼지 예정 | [WRF §16](../wrf/WRF_WPS_Installation_Guide.md#obsgrid-install), [§17](../wrf/WRF_WPS_Installation_Guide.md#px-case-run) |
 | MCIP 5.5 | 27·09·03·01KM 변환 및 격자 일치 확인 기록 | [MCIP §9–10](../mcip/MCIP_Installation_Guide.md) |
 | SMOKE 5.3 | 공식 예제 성공; CAPSS 2023 점·면·이동·바다 × 4도메인 완료(기존 사용자 실행 기록) | [SMOKE 04 §9](../smoke/04_SMOKE_Busan_Case_Run_Guide.md) |
 | 국외 HTAP_v3.2 | 2020 연간 flux, 27·09·03KM에서 각 8묶음 실행 완료(기존 사용자 기록); 01KM 제외 | [SMOKE 05](../smoke/05_HTAP_v32_Reproduction_Checklist.md) |
@@ -35,14 +37,14 @@
 
 1. **변경 입력 확인**: 기간(UTC), WRF domain/grid, 기상자료, 배출원·기준연도, 시간·화학종 프로파일, MEGAN 입력, CCTM 화학기작·IC/BC·태그를 기록한다.
 2. **입력 의존성 확인**: 기존 산출물의 날짜·영역·수직층·화학종·파일 내용이 새 Case와 동일하면 재사용할 수 있다. 단순 파일 존재만으로 재사용 판정하지 않는다.
-3. **최초 영향 단계부터 재실행**: 기상변경은 필요한 WPS/WRF → MCIP, 그 기상자료에 의존하는 SMOKE/MEGAN 처리 → CCTM; 배출량만 변경한 경우 해당 부문 전처리 → 병합 → CCTM. 태깅·IC/BC 변경 시 관련 CCTM/ISAM 입력을 다시 만든다.
+3. **최초 영향 단계부터 재실행**: 기상변경은 필요한 WPS/OBSGRID/WRF → MCIP, 그 기상자료에 의존하는 SMOKE/MEGAN 처리 → CCTM; 배출량만 변경한 경우 해당 부문 전처리 → 병합 → CCTM. 태깅·IC/BC 변경 시 관련 CCTM/ISAM 입력을 다시 만든다.
 4. **이전 결과 격리**: 실행 전 기존 결과·로그를 백업해 새 실행과 섞이지 않게 한다. 원문에서 삭제 명령을 실행하기 전 반드시 Case 경로 확인.
 5. **완료 검사**: 정상 종료 메시지, 요청 시각 범위, GRID/ROWS/COLS/LAYS, 배출 종 및 단위, 합계·음수/결측·중복 계상 여부를 검증한다.
 
 | 무엇을 바꿨나 | 가장 앞서 확인할 실행 단계 | 참고 |
 |---|---|---|
 | 분석 날짜만 바뀜 | 필요한 FNL/WPS/WRF 데이터 확보부터; 기존 기상파일이 해당 기간을 완전히 포함하면 재사용 검토 | 기간만 바뀌었다고 무조건 WRF 재실행하지 않음 |
-| WRF 물리 설정·입력기상 변경 | WRF, 필요 시 WPS → MCIP → 기상 의존 배출 전처리 → CCTM | physics 옵션에 따라 추가 runtime 테이블 필요 |
+| WRF 물리 설정·입력기상 변경 | WRF, 필요 시 WPS·OBSGRID → MCIP → 기상 의존 배출 전처리 → CCTM | physics 옵션에 따라 추가 runtime 테이블 필요 |
 | 도메인·격자 변경 | WPS geogrid부터 재검토 → WRF/MCIP → 공간할당·MEGAN 입력 → CCTM | 모든 GRIDDESC 일치 확인 |
 | CAPSS 원자료·배출계수 변경 | 국내 입력 생성/SMOKE 해당 부문부터 → 병합(06 §6) | 다른 부문은 입력 불변이면 유지 |
 | 종분배 프로파일 변경 | 해당 부문 SMOKE 전체 재실행 → 병합 | 예: 2026-11-25 국내 `SOAALK` tracer 추가 후 국내 4부문 × 4도메인 재실행(04 부록 A) |

@@ -1,4 +1,15 @@
-# WPS/WRF Case 반복 실행 가이드 (설치 이후)
+# WPS/WRF/OBSGRID Case 반복 실행 가이드 (설치 이후)
+
+> **2026년 연간 성능 비교용 CASE:** [WRF 통합 가이드 §17](../wrf/WRF_WPS_Installation_Guide.md#px-case-run)을 우선한다. 지상관측자료 다운로드·자르기 → WPS → OBSGRID d01~d04 → real.exe → WRF(PX) → MCIP 순서이며, 최초 OBSGRID 설치는 [§16](../wrf/WRF_WPS_Installation_Guide.md#obsgrid-install) 참조. 2026-12-16 기록상 1월 관측·WPS 완료, d01 OBSGRID 실행 중, PX WRF 이후는 미검증이다.
+
+| PX CASE별 변경값 | 확인 위치 |
+|---|---|
+| FNL·지상관측 시작/종료 UTC, 스핀업과 KST 평가기간 | §17.1, §17.5.1~2 |
+| WPS 출력 경로, 4도메인 `namelist.wps` | §17.5.2 |
+| 도메인별 `namelist.oa`, 기간·간격·관측 링크 | §17.5.3 |
+| `metoa_em`, `wrfsfdda`, PX·ACM2·FDDA·restart 설정 | §17.3.2, §17.5.4 (확정 전) |
+
+이하 기존 Noah 검증 CASE의 반복 실행 안내는 비교·재현용으로 보존한다.
 
 > **검증된 원문 명령을 재사용하는 실행 목차**. 설치·컴파일은 [설치 목차](INSTALLATION_INDEX.md), 실제 코드 블록은 [WRF/WPS 구축 가이드 §14](../wrf/WRF_WPS_Installation_Guide.md#14-자료-준비-및-사례-실행-busan--test_20260901)에서 확인한다.
 
