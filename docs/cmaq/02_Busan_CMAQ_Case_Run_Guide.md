@@ -1,6 +1,6 @@
 # 부산 CMAQ CASE 실행 가이드 (TEST_20260901, 4개 도메인 완료)
 
-> **2026-12-17 표준 운영 결정:** 신규 CASE에는 [OBSGRID→WRF(PX)→MCIP](../wrf/WRF_WPS_Installation_Guide.md#case-run)를 적용하고 CCTM의 `PX_VERSION Y`, `NOAH_VERSION N`, `CTM_WB_DUST Y`를 표준 목표로 한다. `BDSNP_MEGAN N` 및 YL95 토양 NO는 유지한다. 아래 2026-09 Noah 시험의 스크립트·옵션과 성공 이력은 재현용이며 그대로 표준 CASE에 적용하지 않는다. PX 기반 MCIP 입력의 호환성, 날림먼지 관련 입력·배출량·농도·경계 유입 중복 여부 및 정상 종료를 검증한 뒤 표준 실행 스크립트를 확정한다.
+> **2026-12-17 표준 운영 결정:** 신규 CASE에는 [OBSGRID→WRF(PX)→MCIP](../wrf/WRF_WPS_Installation_Guide.md#case-run)를 적용하고 CCTM의 `PX_VERSION Y`, `NOAH_VERSION N`, `CTM_WB_DUST Y`를 표준 목표로 한다. `BDSNP_MEGAN N` 및 YL95 토양 NO는 유지한다. 아래 2026-09 Noah 시험의 스크립트·옵션과 성공 이력은 재현용이며 그대로 표준 CASE에 적용하지 않는다. PX 기반 MCIP 입력의 호환성, 날림먼지 관련 입력·배출량·농도·경계 유입 중복 여부 및 정상 종료를 검증한 뒤 표준 실행 스크립트를 확정한다. 현재 `files/mk_cctm.py`는 Noah 시험 설정(`PX_VERSION N`, `NOAH_VERSION Y`)으로 고정되어 있고 `CTM_WB_DUST`는 공식값 `N` 그대로이므로, PX CASE 전에 PX·Noah를 고르는 선택 항목을 추가하고 다시 검증한다. 이 표준은 FNL 과거 재현 CASE용이며, GFS 예보 체계는 Noah 설정을 유지한다([WRF §1.3](../wrf/WRF_WPS_Installation_Guide.md#scope-forecast)).
 
 > **문서 순서:** 00 목차 → 01 설치 → **02 부산 CASE 실행(이 문서)** → 03 자료 한계·개선 과제. [CMAQ 문서 목차](00_README_First.md)를 확인하세요.
 >
