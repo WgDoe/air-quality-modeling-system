@@ -70,7 +70,7 @@ PX는 계산 중에 모델의 2m 기온·습도를 **지표 분석장**과 비�
 | 과거 재현 CASE (연간 평가 등) | FNL (ds083.2) + 지상 관측 (ds461.0) | **PX + OBSGRID** (지표 분석 너징·PX 토양 조정) — 이 문서의 표준 | `CTM_WB_DUST Y` (검증 예정) |
 | 예보 체계 | GFS 예보장 | **기존 Noah 유지** ([부록 B](#legacy-noah-case) 설정 기준) | `N` (Noah에서는 사용하지 않음) |
 
-- 예보 기간에는 관측이 없어 OBSGRID의 지표 분석장(`wrfsfdda`)을 만들 수 없고, PX 토양 조정도 쓸 수 없다. PX는 EPA 설명상 과거 재현용으로 설계되었다.
+- 미래 예보 시각의 실제 관측은 사전에 확보할 수 없으므로, 과거 재현 CASE와 동일한 관측 기반 `wrfsfdda` 및 PX 토양 조정 절차를 그대로 적용할 수 없다. 예보용 PX 적용 가능성 자체를 배제하는 것은 아니며 별도 초기화·연속 운전 및 검증이 필요하다.
 - 예보 체계에서 PX를 쓰려면 토양 상태 연속 운전 방법 등을 따로 검토해야 하며, 결정 전까지 기존 Noah 설정을 유지한다.
 
 ---
@@ -1744,7 +1744,7 @@ d01 확인 기록 (2026-12-16 17:48~18:53, 약 65분; 사용자 제공 기록):
 
 ### 19.1 입력 및 namelist 확정
 
-§16.3의 PX/ACM2 물리옵션과 FDDA 값을 적용한 [`202601/namelist.input`](files/obsgrid/202601/namelist.input)(md5 `d84d1462a9054877527da53fe0d6bf74`)을 `CASES/BUSAN/202601/WRF/`에 둔다. 기존 Noah namelist.input을 그대로 쓰지 않는다. 다른 달은 날짜(`start_*`, `end_*`, `run_days`, `run_hours`)만 바꾼다. 시작·종료 UTC, run_*, 수직층, 입력 토양층(num_metgrid_soil_levels)과 PX 모델 토양층(num_soil_layers=2)을 구분한다. 각 도메인의 metoa_em 176개 및 wrfsfdda(175개 구간)를 확인한다.
+§16.3의 PX/ACM2 물리옵션과 FDDA 값을 적용한 [`202601/namelist.input`](files/obsgrid/202601/namelist.input)(md5 `d84d1462a9054877527da53fe0d6bf74`)을 `CASES/BUSAN/202601/WRF/`에 둔다. 기존 Noah namelist.input을 그대로 쓰지 않는다. 다른 달에 재사용할 때는 날짜(`start_*`, `end_*`, `run_days`, `run_hours`)와 실제 모의 길이를 먼저 수정하고, `gfdda_end_h`·`sgfdda_end_h`가 전체 너징 기간을 포함하는지, WPS/OBSGRID의 기간·자료 개수·시간 간격·restart 설정이 일치하는지 확인한다. 176개/175개는 1월 사례의 값이며 다른 달에는 실제 기간으로 다시 산정한다. 시작·종료 UTC, run_*, 수직층, 입력 토양층(num_metgrid_soil_levels)과 PX 모델 토양층(num_soil_layers=2)을 구분한다. 각 도메인의 metoa_em 176개 및 wrfsfdda(175개 구간)를 확인한다.
 
 real.exe는 `&time_control`의 `auxinput1_inname = "metoa_em.d<domain>.<date>"`로 OBSGRID 산출물을 직접 읽는다(2026-12-17 확인: `metoa_em` 704개를 WRF 폴더에 링크해 실행). 원본 `met_em`으로 대체하지 않는다. WRF는 `wrfsfdda_d0X`를 읽는다.
 

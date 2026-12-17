@@ -12,4 +12,4 @@
 | 6 | WRF(PX), 정상 종료·Times·restart 검증 | [§20](../wrf/WRF_WPS_Installation_Guide.md#wrf-run) |
 | 7 | MCIP 및 기상 의존 배출량, CMAQ 날림먼지 연계 | [§21](../wrf/WRF_WPS_Installation_Guide.md#21-mcip-연계-및-자료-관리) |
 
-CASE마다 날짜·스핀업·UTC/KST·격자·경로·자료 목록·실제 namelist 및 로그를 확인한다. OBSGRID의 진단 출력 기본값은 .FALSE.이며 필요한 경우 .TRUE.로 확인한다. PX `namelist.input`은 [1월 CASE 사용본](../wrf/files/obsgrid/202601/namelist.input)을 기준으로 날짜만 바꾼다. wrf.exe 정상 종료가 확인되기 전까지 PX 설정은 검증 중으로 본다. 이전 Noah 시험은 [부록 B](../wrf/WRF_WPS_Installation_Guide.md#legacy-noah-case)에 보존한다.
+CASE마다 날짜·스핀업·UTC/KST·격자·경로·자료 목록·실제 namelist 및 로그를 확인한다. OBSGRID의 진단 출력 기본값은 .FALSE.이며 필요한 경우 .TRUE.로 확인한다. PX `namelist.input`은 [1월 CASE 사용본](../wrf/files/obsgrid/202601/namelist.input)을 기준으로 날짜·모의 길이·FDDA 시간창·restart 및 입력자료 기간·개수를 함께 확인하고 필요한 값을 수정한다. wrf.exe 정상 종료가 확인되기 전까지 PX 설정은 검증 중으로 본다. 이전 Noah 시험은 [부록 B](../wrf/WRF_WPS_Installation_Guide.md#legacy-noah-case)에 보존한다.
