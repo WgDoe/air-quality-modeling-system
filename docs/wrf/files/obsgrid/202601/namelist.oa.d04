@@ -43,7 +43,7 @@
 /
 
 &record5
- print_obs_files             = .TRUE.
+ print_obs_files             = .FALSE.
  print_found_obs             = .FALSE.
  print_header                = .FALSE.
  print_analysis              = .FALSE.

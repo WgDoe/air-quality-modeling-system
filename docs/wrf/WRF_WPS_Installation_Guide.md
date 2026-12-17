@@ -1,6 +1,6 @@
 # CMAQ 모델링 시스템 WRF/WPS/OBSGRID 구축 가이드
 
-> **2026-12-16 사용자 제공 실행 기록 반영:** 기존 WRF/WPS(Noah) 검증 절차는 §1~15에 보존하고, 2026년 연간 성능 비교용 OBSGRID·PX 전환 절차를 §16~17에 통합한다. 기존 신규 시스템의 시험 CASE와 실제 운영 CMAQ 4.7.1은 서로 구분한다. OBSGRID 설치, 지상관측자료 176/176 시각 준비, WPS 704개 met_em 생성은 완료 기록이 있고, d01 OBSGRID는 실행 중으로 기록되었다. PX WRF 및 날림먼지 적용은 아직 검증되지 않았다.
+> **2026-12-17 사용자 제공 실행 기록 반영:** 기존 WRF/WPS(Noah) 검증 절차는 §1~15에 보존하고, 2026년 연간 성능 비교용 OBSGRID·PX 전환 절차를 §16~17에 통합한다. 기존 신규 시스템의 시험 CASE와 실제 운영 CMAQ 4.7.1은 서로 구분한다. OBSGRID 설치, 지상관측자료 176/176 시각 준비, WPS 704개 met_em 생성, d01 OBSGRID(2026-12-16)는 완료 기록이 있고, d02~d04 OBSGRID는 예정이다. PX WRF 및 날림먼지 적용은 아직 검증되지 않았다.
 
 - 최초 구축: WRF/WPS §1~13 → [OBSGRID 설치·컴파일 §16](#obsgrid-install)
 - 2026년 월별 CASE: [OBSGRID·PX 실행 §17](#px-case-run) (real.exe/WRF PX 설정 확정 및 검증 전)
@@ -2094,12 +2094,12 @@ ls -l window_obs.exe
 
 2026년 1년 CMAQ 5.5 결과를 만들어 기존 운영 CMAQ 4.7.1 대비 정확도를 평가한다. `TEST_20260901`은 신규 CMAQ 5.5의 Noah 기반 시험 사례이며, 기존 운영 CMAQ 4.7.1과 구분한다. 한 달 단위로 1월부터 차례로 실행하며, 첫 CASE는 `CASES/BUSAN/202601`(2025-12-20 00 UTC ~ 2026-02-01 18 UTC, UTC 1월 1일 기준 스핀업 12일 포함)이다.
 
-| 단계 | 상태 (2026-12-16 기준) | 근거 |
+| 단계 | 상태 (2026-12-17 기준) | 근거 |
 |---|---|---|
 | OBSGRID·window_obs 설치 | **완료** | [§16](#obsgrid-install) |
 | 지상 관측자료 다운로드·자르기 (§17.5.1) | **완료** — 176/176 시각, 실패 0건 | `DATA/MET/OBS/SFC_LITTLE_R/logs/` |
 | WPS ungrib·metgrid (§17.5.2) | **완료** — `met_em` 704개 (176 시각 × 4 도메인) | `202601/WPS/ungrib.log`, `metgrid.log` |
-| OBSGRID d01 (§17.5.3) | **실행 중** (2026-12-16 시작) | `202601/OBSGRID/obsgrid_d01.log` |
+| OBSGRID d01 (§17.5.3) | **완료** — `metoa_em` 176개, `wrfsfdda_d01` (2026-12-16, 약 65분) | `202601/OBSGRID/obsgrid_d01.log` |
 | OBSGRID d02~d04 | 예정 | — |
 | real.exe·wrf.exe (PX) | 예정 — namelist 확정 전 (§17.3.2는 계획안) | — |
 | CMAQ 날림먼지 | 예정 | — |
@@ -2176,7 +2176,7 @@ PX는 계산 중에 모델의 2m 기온·습도를 **지표 분석장**과 비�
 | 지상 관측 다운로드·자르기 | 약 3.5시간 (시각당 약 80초), 보관 약 1 GB |
 | ungrib | 약 2분, 중간 파일 8.5 GB (metgrid 후 삭제) |
 | metgrid | 약 50분, `met_em` 4.9 GB |
-| OBSGRID d01 | 약 1시간 예상 (시각당 약 20~25초, 코어 1개 사용) |
+| OBSGRID d01 | 약 65분 (시각당 약 22초, 코어 1개 사용), `metoa_em` 5.8 GB, `wrfsfdda` 337 MB |
 
 ### 17.4. 폴더 구조
 
@@ -2208,10 +2208,10 @@ PX는 계산 중에 모델의 2m 기온·습도를 **지표 분석장**과 비�
 |---|---|---|
 | [`download_sfcobs.sh`](files/obsgrid/download_sfcobs.sh) | `SCRIPTS/download_sfcobs.sh` | `4a67b9e2379d652122e09951a68877ce` |
 | [`202601/namelist.wps`](files/obsgrid/202601/namelist.wps) | `CASES/BUSAN/202601/WPS/namelist.wps` | `eaf660039cbe4f16562874e217fe4169` |
-| [`202601/namelist.oa.d01`](files/obsgrid/202601/namelist.oa.d01) | `CASES/BUSAN/202601/OBSGRID/` | `277fb12fbffc4d5eb3b2294572a94881` |
-| [`202601/namelist.oa.d02`](files/obsgrid/202601/namelist.oa.d02) | 〃 | `494ae7b325b07c50797dd15e94e2b342` |
-| [`202601/namelist.oa.d03`](files/obsgrid/202601/namelist.oa.d03) | 〃 | `05770069d9de2cb84c51100a8f5c622e` |
-| [`202601/namelist.oa.d04`](files/obsgrid/202601/namelist.oa.d04) | 〃 | `d63be8ac57a4d9c4abc05fa829c8cb3f` |
+| [`202601/namelist.oa.d01`](files/obsgrid/202601/namelist.oa.d01) | `CASES/BUSAN/202601/OBSGRID/` | `32e5f645581485c640a76cdf619fb849` |
+| [`202601/namelist.oa.d02`](files/obsgrid/202601/namelist.oa.d02) | 〃 | `547eb9fe22260f0fc8e60fb3c63b5a56` |
+| [`202601/namelist.oa.d03`](files/obsgrid/202601/namelist.oa.d03) | 〃 | `485886837a48f827ea24254d12a40db3` |
+| [`202601/namelist.oa.d04`](files/obsgrid/202601/namelist.oa.d04) | 〃 | `e53c7ff625aef50b9362c9df8827f545` |
 
 오래 걸리는 단계(관측 다운로드, metgrid, OBSGRID)는 `tmux` 안에서 실행한다. 접속이 끊겨도 작업이 계속된다.
 
@@ -2372,8 +2372,11 @@ OBSGRID는 한 번에 도메인 하나만 처리한다. [`202601/namelist.oa.d01
 | `f4d` | .TRUE. | .TRUE. | `wrfsfdda` 생성 (PX 토양 조정에 필요) |
 | `intf4d` | 10800 | **21600** | 관측 파일이 6시간 간격 |
 | `grid_id` | 1 | 1 / 2 / 3 / 4 | 도메인별 실행 |
+| `print_obs_files` | .TRUE. | **.FALSE.** | 품질검사 진단 파일을 쓰지 않음 (아래 참고) |
 
 품질검사 기준과 분석 방법(`Cressman`, `radius_influence=0`)은 예제 기본값을 유지했다. 예제 파일에서 설정 묶음(`/`) 밖에 적힌 비활성 참고 줄은 뺐다.
+
+> **참고: 품질검사 진단 파일(`print_obs_files`)** `.TRUE.`이면 시각마다 `qc_obs_raw.d0X.*`, `qc_obs_used.d0X.*`, `qc_obs_used_earth_relative.d0X.*`를 쓴다. d01 1개 도메인에서만 약 22.6 GB(각 15 / 3.8 / 3.8 GB)가 생겼다. 관측 검사 내용을 사람이 확인할 때만 쓰는 파일이며 WRF 입력이 아니다. 사용자 제공 소스 검토 기록에 따르면 `src/driver.F90`, `src/proc_oa.F90`에서 이 설정은 파일 출력 여부만 정하고 분석(`metoa_em`, `wrfsfdda`)에는 영향을 주지 않는다. 2026-12-16 d01은 `.TRUE.`로 실행한 뒤 진단 파일을 지웠고, d02부터는 `.FALSE.`로 실행한다. 향후 진단이 필요한 CASE에서는 `.TRUE.`로 변경해 확인하고 실제 실행 설정과 로그를 보존한다.
 
 ```bash
 cd /home/woogon/CMAQ_MODEL/CASES/BUSAN/202601/OBSGRID
@@ -2402,7 +2405,17 @@ ls metoa_em.d01.* 2>/dev/null | wc -l
 tail -2 obsgrid_d01.log
 ```
 
-예상 결과(검증 후 갱신): 도메인마다 `metoa_em.d0X.*` 176개와 `wrfsfdda_d0X` 1개. 이 밖에 품질검사 결과 파일과 `OBS_DOMAIN*`(관측 너징용, 미사용)이 생긴다.
+정상 결과 확인 기준: 로그 끝에 `Successful completion of obsgrid`, 도메인마다 `metoa_em.d0X.*` 176개와 `wrfsfdda_d0X` 1개(175개 구간: 시각 176개 사이). 이 밖에 `plotobs_out.d0X.*`와 `OBS_DOMAIN*`(관측 너징용, 미사용)이 생긴다. d02~d04의 실제 결과는 실행 후 확인한다.
+
+d01 확인 기록 (2026-12-16 17:48~18:53, 약 65분; 사용자 제공 기록):
+
+| 항목 | 결과 |
+|---|---|
+| 종료 메시지 | `Successful completion of obsgrid` |
+| `metoa_em.d01.*` | 176개 (2025-12-20_00 ~ 2026-02-01_18), 5.8 GB |
+| `wrfsfdda_d01` | 337 MB, `Time` 175 |
+| 지표 분석 변수 | `T2`, `TH2`, `U10`, `V10`, `RH`, `Q2` (`*_NDG_OLD`/`*_NDG_NEW`) |
+| 진단 파일 (`print_obs_files=.TRUE.`) | 약 22.6 GB → 삭제 (§17.5.3.2 참고) |
 
 > **참고: 실행 시간** OBSGRID는 코어 1개만 쓴다. d01은 시각당 약 20~25초였다. 2월 CASE부터는 도메인별 작업 폴더를 나눠 d01~d04를 동시에 실행하는 자동화를 검토한다.
 

@@ -1,6 +1,6 @@
 # Air Quality Modeling System
 
-> **2026-12-16 WRF 기상체계 개선 기록:** 2026년 연간 CMAQ 5.5 결과를 기존 운영 CMAQ 4.7.1과 비교하기 위해 OBSGRID·PX 기반 기상장과 CMAQ 날림먼지 적용을 추진한다. OBSGRID·window_obs 설치, 1월 지상관측 176/176 시각 및 WPS met_em 704개 생성 완료(사용자 제공 기록), d01 OBSGRID 실행 중. PX WRF와 날림먼지 적용은 예정이며, [WRF 통합 가이드 §16](docs/wrf/WRF_WPS_Installation_Guide.md#obsgrid-install) 및 [§17](docs/wrf/WRF_WPS_Installation_Guide.md#px-case-run)을 따른다.
+> **2026-12-17 WRF 기상체계 개선 기록:** 2026년 연간 CMAQ 5.5 결과를 기존 운영 CMAQ 4.7.1과 비교하기 위해 OBSGRID·PX 기반 기상장과 CMAQ 날림먼지 적용을 추진한다. OBSGRID·window_obs 설치, 1월 지상관측 176/176 시각 및 WPS met_em 704개 생성, d01 OBSGRID 완료(사용자 제공 기록), d02~d04 OBSGRID 예정. PX WRF와 날림먼지 적용은 예정이며, [WRF 통합 가이드 §16](docs/wrf/WRF_WPS_Installation_Guide.md#obsgrid-install) 및 [§17](docs/wrf/WRF_WPS_Installation_Guide.md#px-case-run)을 따른다.
 
 > **2026-12-11 구축 현황 갱신:** 서버 실행 기록(2026-12-10~11) 기준, `TEST_20260901` 27→09→03→01KM CCTM 4개 도메인 × 2일(47시간, 48개 시각 기록) 정상 종료(32/32 프로세서 로그, NaN 없음). 27KM은 CAMS 초기·경계조건, 하위는 공식 ICON·BCON regrid, 국내외 병합 배출·inline 점오염원·MEGAN 3.2·해양 DMS 입력 연계 시험 완료. 관측 비교, 실제 식생배출량 정량 진단, 스핀업 및 장기 운영 검증은 미완료. 실행 절차는 [CMAQ 02](docs/cmaq/02_Busan_CMAQ_Case_Run_Guide.md), 설치·공용 입력은 [CMAQ 01 §9](docs/cmaq/01_CCTM_Installation_Guide.md#cams-tools), 자료 한계와 개선 과제는 [CMAQ 03](docs/cmaq/03_Busan_CMAQ_Limitations_and_Improvements.md), 실행 스크립트·원본 해양 파일은 [`docs/cmaq/files/`](docs/cmaq/files/)에 있다.
 
@@ -115,7 +115,7 @@ Master Plan §22의 구축 단계는 그대로 적용한다. §23의 산출물�
 | Phase 1 | Rocky Linux 및 기본 환경 | OS 설치, SFTP 등 기본 환경 설정 완료 | 필요 시 운영환경 유지관리 |
 | Phase 2 | GNU Compiler / OpenMPI / 공통 라이브러리 | GCC/GFortran 11.5.0, OpenMPI, HDF5, netCDF, I/O API 설치·테스트 완료 | 개별 모델과의 호환성 지속 확인 |
 | Phase 3 | WRF 4.5.1 / WPS 4.5 | 반복 사례 `TEST_20260901_REPEAT`에서 WPS, `real.exe`, WRF dmpar 4코어 실행 완료 | 실제 대기질 사례의 입력·출력 QA |
-| Phase 3 후속 개선 (12-16 기록) | OBSGRID / PX | OBSGRID 설치 및 1월 관측·WPS 입력 준비 완료, d01 OBSGRID 실행 중 | d02~d04, PX WRF, MCIP, 날림먼지 적용 검증 |
+| Phase 3 후속 개선 (12-17 기록) | OBSGRID / PX | OBSGRID 설치, 1월 관측·WPS 입력 준비, d01 OBSGRID 완료 | d02~d04, PX WRF, MCIP, 날림먼지 적용 검증 |
 | Phase 4 | MCIP 5.5 | `TEST_20260901` d01~d04 변환 및 격자 일치 확인 완료 | CCTM 시험 연계 완료; 기상 성능 및 상세 QA |
 | Phase 5 | SMOKE 5.3 | 공식 예제, 국내 CAPSS 2023 4부문·4도메인, 국외 HTAP_v3.2(27·09·03KM), [공식 병합](docs/smoke/06_SMOKE_Busan_Sector_Merge_Guide.md) 4도메인 × 2일 완료(부문 합계 일치) | CCTM 시험 연계 완료; 정량적 배출량 평가 |
 | Phase 6 | CMAQ CCTM | `cb6r5_ae7_aq` 빌드·[EPA 12NE3 벤치마크 2일 정상 종료·gcc 참조 비교](docs/cmaq/01_CCTM_Installation_Guide.md#7-벤치마크-결과-비교-epa-gcc-참조-결과) 완료, 메커니즘 확정([03 §7.3](docs/smoke/03_SMOKE_Emission_Improvement_Plan.md#busan-mechanism), 2026-11-25). ICON·BCON 빌드(2026-12-08), 부산 27KM용 CAMS 자료 다운로드 완료(2026-12-09, [CMAQ 02](docs/cmaq/02_Busan_CMAQ_Case_Run_Guide.md)), 부산 4개 도메인 47시간 시험 실행 완료(2026-12-10~11) | 스핀업·관측 비교 및 식생배출량 정량 검증 |

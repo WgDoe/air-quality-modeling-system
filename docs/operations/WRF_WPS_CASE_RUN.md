@@ -1,6 +1,6 @@
 # WPS/WRF/OBSGRID Case 반복 실행 가이드 (설치 이후)
 
-> **2026년 연간 성능 비교용 CASE:** [WRF 통합 가이드 §17](../wrf/WRF_WPS_Installation_Guide.md#px-case-run)을 우선한다. 지상관측자료 다운로드·자르기 → WPS → OBSGRID d01~d04 → real.exe → WRF(PX) → MCIP 순서이며, 최초 OBSGRID 설치는 [§16](../wrf/WRF_WPS_Installation_Guide.md#obsgrid-install) 참조. 2026-12-16 기록상 1월 관측·WPS 완료, d01 OBSGRID 실행 중, PX WRF 이후는 미검증이다.
+> **2026년 연간 성능 비교용 CASE:** [WRF 통합 가이드 §17](../wrf/WRF_WPS_Installation_Guide.md#px-case-run)을 우선한다. 지상관측자료 다운로드·자르기 → WPS → OBSGRID d01~d04 → real.exe → WRF(PX) → MCIP 순서이며, 최초 OBSGRID 설치는 [§16](../wrf/WRF_WPS_Installation_Guide.md#obsgrid-install) 참조. 2026-12-17 기록상 1월 관측·WPS·d01 OBSGRID 완료, d02~d04 OBSGRID 예정, PX WRF 이후는 미검증이다.
 
 | PX CASE별 변경값 | 확인 위치 |
 |---|---|
