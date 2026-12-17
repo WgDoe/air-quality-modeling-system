@@ -1,6 +1,6 @@
 # CMAQ 표준 기상 모델링 시스템 구축 및 운영 가이드 (WRF/WPS/OBSGRID/PX)
 
-> **표준 구성 결정 — 2026-12-17:** 개발 중인 CMAQ 5.5 시스템은 OBSGRID와 PX 지표모델을 필수 기상 처리 단계로 채택하고, CMAQ 날림먼지(windblown dust)를 표준으로 포함한다. 기존 Noah 시험은 과거 재현 기록으로만 보존한다. 표준 채택과 실행 검증은 별개이다. 현재 OBSGRID·window_obs 설치, 1월 관측 176/176 및 WPS met_em 704개, d01 OBSGRID 완료 기록이 있으며 d02~d04, PX WRF, MCIP 및 날림먼지 연계는 검증 예정이다.
+> **표준 구성 결정 — 2026-12-17:** 개발 중인 CMAQ 5.5 시스템은 OBSGRID와 PX 지표모델을 필수 기상 처리 단계로 채택하고, CMAQ 날림먼지(windblown dust)를 표준으로 포함한다. 기존 Noah 시험은 과거 재현 기록으로만 보존한다. 표준 채택과 실행 검증은 별개이다. 2026-12-17 기준 OBSGRID·window_obs 설치, 1월 관측 176/176, WPS met_em 704개, OBSGRID d01~d04, PX real.exe 정상 종료 기록이 있고, PX wrf.exe는 실행 중이다. MCIP 및 날림먼지 연계는 검증 예정이다. 이 표준은 FNL을 쓰는 과거 재현 CASE에 적용하며, GFS 예보장을 쓰는 예보 체계는 기존 Noah 설정을 유지한다([§1.3](#scope-forecast)).
 
 | 작업 | 본문 |
 |---|---|
@@ -60,6 +60,18 @@ PX는 계산 중에 모델의 2m 기온·습도를 **지표 분석장**과 비�
 - 기대: 황사의 도착 시점·공간 분포 재현, 황사일 PM10 상승 반영
 - 한계: 동아시아에서 CMAQ 기본 먼지 모듈은 농도를 과소 모의하는 경향이 보고되어 있다(Dong et al., 2016; Kong et al., 2024, 2025). 3~4월 결과로 평가한 뒤 필요하면 배출 보정·건성침착 개선을 검토한다.
 - 토양 NO는 YL95를 유지한다. PX로 BDSNP 사용이 가능해지지만, 동시에 바꾸면 효과를 구분할 수 없어 다음 단계로 미룬다.
+
+<a id="scope-forecast"></a>
+
+### 1.3 적용 범위: 과거 재현과 예보 (2026-12-11 결정)
+
+| 구분 | 기상 입력 | 지표모델·자료동화 | CMAQ 날림먼지 |
+|---|---|---|---|
+| 과거 재현 CASE (연간 평가 등) | FNL (ds083.2) + 지상 관측 (ds461.0) | **PX + OBSGRID** (지표 분석 너징·PX 토양 조정) — 이 문서의 표준 | `CTM_WB_DUST Y` (검증 예정) |
+| 예보 체계 | GFS 예보장 | **기존 Noah 유지** ([부록 B](#legacy-noah-case) 설정 기준) | `N` (Noah에서는 사용하지 않음) |
+
+- 예보 기간에는 관측이 없어 OBSGRID의 지표 분석장(`wrfsfdda`)을 만들 수 없고, PX 토양 조정도 쓸 수 없다. PX는 EPA 설명상 과거 재현용으로 설계되었다.
+- 예보 체계에서 PX를 쓰려면 토양 상태 연속 운전 방법 등을 따로 검토해야 하며, 결정 전까지 기존 Noah 설정을 유지한다.
 
 ---
 
@@ -1448,11 +1460,12 @@ cd /home/woogon/CMAQ_MODEL/SCRIPTS
 | 지상 관측자료 다운로드·자르기 (§15.3) | **완료** — 176/176 시각, 실패 0건 | `DATA/MET/OBS/SFC_LITTLE_R/logs/` |
 | WPS ungrib·metgrid (§17) | **완료** — `met_em` 704개 (176 시각 × 4 도메인) | `202601/WPS/ungrib.log`, `metgrid.log` |
 | OBSGRID d01 (§18) | **완료** — `metoa_em` 176개, `wrfsfdda_d01` (2026-12-16, 약 65분) | `202601/OBSGRID/obsgrid_d01.log` |
-| OBSGRID d02~d04 | 예정 | — |
-| real.exe·wrf.exe (PX) | 예정 — namelist 확정 전 (§16.3는 계획안) | — |
-| CMAQ 날림먼지 | 예정 | — |
+| OBSGRID d02~d04 (§18) | **완료** — 도메인마다 `metoa_em` 176개, `wrfsfdda` 1개 (2026-12-17 11:04~11:23) | `202601/OBSGRID/obsgrid_d0[2-4].log` |
+| real.exe (PX, §19) | **완료** — `SUCCESS COMPLETE REAL_EM INIT` (2026-12-17 13:06~13:11) | `202601/WRF/real_logs/` |
+| wrf.exe (PX, §20) | **실행 중** — 2026-12-17 약 14:00 시작 | `202601/WRF/rsl.error.0000` |
+| MCIP·CMAQ 날림먼지 | 예정 | — |
 
-이 표의 '예정' 항목은 실행·검증되지 않았다. 확인되면 이 문서에 결과를 추가한다.
+이 표의 '실행 중'·'예정' 항목은 아직 검증되지 않았다. 확인되면 이 문서에 결과를 추가한다.
 
 ### 16.2. 폴더 구조
 
@@ -1493,22 +1506,23 @@ cd /home/woogon/CMAQ_MODEL/SCRIPTS
 |---|---|---|---|
 | 입력 자료 | FNL | FNL + **NCEP ADP 지상 관측(ds461.0)** | 적용 |
 | metgrid 출력 위치 | `CASE/WRF/` | **`CASE/OBSGRID/`** | 적용 |
-| real.exe 입력 | `met_em` | **`metoa_em`** (OBSGRID 결과) | 예정 |
-| 지표모델 `sf_surface_physics` | 2 (Noah) | **7 (PX)** | 예정 |
-| 지표층 `sf_sfclay_physics` | 1 | **7 (PX 지표층)** | 예정 |
-| 경계층 `bl_pbl_physics` | 1 (YSU) | **7 (ACM2)** | 예정 |
-| 토양층 `num_soil_layers` | 4 | **2** | 예정 |
-| PX 토양 조정 | 없음 | **`pxlsm_soil_nudge=1`** (`wrfsfdda` 사용) | 예정 |
-| 지표 분석 너징 | 없음 | **`grid_sfdda=1`** (`wrfsfdda` 사용) | 예정 |
-| 적운 `cu_physics` | 1, 1, 1, 1 | **1, 1, 0, 0** (3·1km 끔) | 예정 |
-| 3차원 분석 너징 `grid_fdda` | 1, 1, 1, 1 | **1, 1, 0, 0** (안쪽 도메인 끔) | 예정 |
-| 경계층 안 너징 | d01만 제외, d02~d04는 경계층 안까지 | 너징하는 d01·d02 모두 경계층 안 기온·습도 제외 | 예정 |
+| real.exe 입력 | `met_em` | **`metoa_em`** (OBSGRID 결과) | 적용 (real.exe 완료, wrf.exe 실행 중) |
+| 지표모델 `sf_surface_physics` | 2 (Noah) | **7 (PX)** | 적용 (real.exe 완료, wrf.exe 실행 중) |
+| 지표층 `sf_sfclay_physics` | 1 | **7 (PX 지표층)** | 적용 (real.exe 완료, wrf.exe 실행 중) |
+| 경계층 `bl_pbl_physics` | 1 (YSU) | **7 (ACM2)** | 적용 (real.exe 완료, wrf.exe 실행 중) |
+| 토양층 `num_soil_layers` | 4 | **2** | 적용 (real.exe 완료, wrf.exe 실행 중) |
+| PX 토양 조정 | 없음 | **`pxlsm_soil_nudge=1`** (4개 도메인, `wrfsfdda` 사용) | 적용 (real.exe 완료, wrf.exe 실행 중) |
+| 지표 분석 너징 | 없음 | **`grid_sfdda=1, 1, 0, 0`** (`wrfsfdda` 사용) | 적용 (real.exe 완료, wrf.exe 실행 중) |
+| 적운 `cu_physics` | 1, 1, 1, 1 | **1, 1, 0, 0** (3·1km 끔) | 적용 (real.exe 완료, wrf.exe 실행 중) |
+| 3차원 분석 너징 `grid_fdda` | 1, 1, 1, 1 | **1, 1, 0, 0** (안쪽 도메인 끔) | 적용 (real.exe 완료, wrf.exe 실행 중) |
+| 경계층 안 너징 | d01만 제외, d02~d04는 경계층 안까지 | 너징하는 d01·d02 모두 경계층 안 기온·습도 제외 | 적용 (real.exe 완료, wrf.exe 실행 중) |
 | CMAQ 날림먼지 `CTM_WB_DUST` | N | **Y** | 표준 채택, 실행 검증 예정 |
 
 - **3·1km 적운 끔:** 격자가 작으면 모델이 대류를 직접 계산한다. 적운 모수화까지 켜면 같은 대류를 두 번 계산해 강수가 틀어지고, CMAQ 습성침착·구름 화학·일사량에 영향을 준다.
 - **안쪽 도메인 너징 조정:** FNL(약 1°)은 매끈한 장이라 1·3km가 만드는 해륙풍·산곡풍·도시 효과를 뭉개 버린다. 부산은 해륙풍이 오존·PM 분포에 중요하다.
 - PX·적운·너징을 함께 바꾸므로 기상 개선이 어느 변경 덕분인지는 구분되지 않는다. 이번 목적은 기존 체계와 새 체계의 비교이므로 함께 바꾼다.
-- `&physics`, `&fdda`의 최종 값은 real.exe 실행 전에 WRF 4.5.1 기준으로 확인해 확정하고, 실행 결과와 함께 이 표를 갱신한다.
+- 실제 사용한 `namelist.input`은 [`202601/namelist.input`](files/obsgrid/202601/namelist.input)(md5 `d84d1462a9054877527da53fe0d6bf74`)이다. 주요 추가값: `auxinput1_inname = "metoa_em.d<domain>.<date>"`, `pxlsm_smois_init = 1`, `pxlsm_modis_veg = 1`, `gfdda_interval_m`·`sgfdda_interval_m = 360`(6시간 분석에 맞춤), `gfdda_end_h`·`sgfdda_end_h = 1080`(모의 1050시간 포함), `restart_interval = 4320`(3일).
+- `grid_sfdda`는 d03·d04에서 0이지만, `pxlsm_soil_nudge = 1`이라 d03·d04도 `wrfsfdda`를 읽는다(wrf.exe 로그 `Input data is acceptable to use: wrfsfdda_d03`·`_d04` 확인).
 
 #### 16.3.3 비용
 
@@ -1531,6 +1545,7 @@ cd /home/woogon/CMAQ_MODEL/SCRIPTS
 | [`202601/namelist.oa.d02`](files/obsgrid/202601/namelist.oa.d02) | 〃 | `547eb9fe22260f0fc8e60fb3c63b5a56` |
 | [`202601/namelist.oa.d03`](files/obsgrid/202601/namelist.oa.d03) | 〃 | `485886837a48f827ea24254d12a40db3` |
 | [`202601/namelist.oa.d04`](files/obsgrid/202601/namelist.oa.d04) | 〃 | `e53c7ff625aef50b9362c9df8827f545` |
+| [`202601/namelist.input`](files/obsgrid/202601/namelist.input) | `CASES/BUSAN/202601/WRF/namelist.input` | `d84d1462a9054877527da53fe0d6bf74` |
 
 오래 걸리는 단계(관측 다운로드, metgrid, OBSGRID)는 `tmux` 안에서 실행한다. 접속이 끊겨도 작업이 계속된다.
 
@@ -1696,7 +1711,18 @@ ls metoa_em.d01.* 2>/dev/null | wc -l
 tail -2 obsgrid_d01.log
 ```
 
-정상 결과 확인 기준: 로그 끝에 `Successful completion of obsgrid`, 도메인마다 `metoa_em.d0X.*` 176개와 `wrfsfdda_d0X` 1개(175개 구간: 시각 176개 사이). 이 밖에 `plotobs_out.d0X.*`와 `OBS_DOMAIN*`(관측 너징용, 미사용)이 생긴다. d02~d04의 실제 결과는 실행 후 확인한다.
+정상 결과 확인 기준: 로그 끝에 `Successful completion of obsgrid`, 도메인마다 `metoa_em.d0X.*` 176개와 `wrfsfdda_d0X` 1개(175개 구간: 시각 176개 사이). 이 밖에 `plotobs_out.d0X.*`와 `OBS_DOMAIN*`(관측 너징용, 미사용)이 생긴다.
+
+d02~d04 확인 기록 (2026-12-17, `print_obs_files=.FALSE.`, 서버 확인):
+
+| 도메인 | 실행 시간 (`metoa_em` 첫 파일 ~ 마지막 파일) | `metoa_em` | `wrfsfdda` | 종료 메시지 |
+|---|---|---|---|---|
+| d02 | 11:04 ~ 11:18 (약 13분) | 176개, 2.0 GB | 115 MB, `Time` 175 | `Successful completion of obsgrid` |
+| d03 | 11:18 ~ 11:22 (약 4분) | 176개, 2.0 GB | 112 MB, `Time` 175 | 〃 |
+| d04 | 11:22 ~ 11:23 (약 1.5분) | 176개, 1.6 GB | 93 MB, `Time` 175 | 〃 |
+
+- 사용한 `namelist.oa.d02~d04`의 md5는 §16.4 표와 같다.
+- d01(약 65분)보다 훨씬 빠른 것은 진단 파일을 쓰지 않았고(`print_obs_files=.FALSE.`) 영역이 작기 때문으로 보인다.
 
 d01 확인 기록 (2026-12-16 17:48~18:53, 약 65분; 사용자 제공 기록):
 
@@ -1712,18 +1738,22 @@ d01 확인 기록 (2026-12-16 17:48~18:53, 약 65분; 사용자 제공 기록):
 
 ---
 
-## 19. real.exe 실행 (표준 PX 입력; 검증 전)
+<a id="real-run"></a>
+
+## 19. real.exe 실행 (표준 PX 입력; 2026-12-17 완료)
 
 ### 19.1 입력 및 namelist 확정
 
-§16.3의 PX/ACM2 물리옵션과 FDDA 계획값을 WRF 4.5.1 기준으로 확인한다. 기존 Noah namelist.input 전체를 검증된 PX 설정으로 간주하지 않는다. 현재 완성된 PX namelist.input은 제공되지 않았으며, 확정본을 확보한 뒤 이 장과 GitHub에 추가한다. 시작·종료 UTC, run_*, 수직층, 입력 토양층(num_metgrid_soil_levels)과 PX 모델 토양층(num_soil_layers=2)을 구분한다. 각 도메인의 metoa_em 176개 및 wrfsfdda(175개 구간)를 확인한다.
+§16.3의 PX/ACM2 물리옵션과 FDDA 값을 적용한 [`202601/namelist.input`](files/obsgrid/202601/namelist.input)(md5 `d84d1462a9054877527da53fe0d6bf74`)을 `CASES/BUSAN/202601/WRF/`에 둔다. 기존 Noah namelist.input을 그대로 쓰지 않는다. 다른 달은 날짜(`start_*`, `end_*`, `run_days`, `run_hours`)만 바꾼다. 시작·종료 UTC, run_*, 수직층, 입력 토양층(num_metgrid_soil_levels)과 PX 모델 토양층(num_soil_layers=2)을 구분한다. 각 도메인의 metoa_em 176개 및 wrfsfdda(175개 구간)를 확인한다.
 
-real.exe가 OBSGRID 산출물 `metoa_em`을 읽도록 구성하고 WRF는 `wrfsfdda_d0X`를 읽도록 한다. 실제 파일명 또는 `auxinput1_inname` 설정은 WRF 4.5.1에서 확인한 뒤 확정한다. 원본 met_em으로 조용히 대체하지 않는다. 아래 링크·실행 명령은 **검증 전 준비 예시**이며, 입력 이름·runtime 파일·namelist를 확정하기 전 실행하지 않는다.
+real.exe는 `&time_control`의 `auxinput1_inname = "metoa_em.d<domain>.<date>"`로 OBSGRID 산출물을 직접 읽는다(2026-12-17 확인: `metoa_em` 704개를 WRF 폴더에 링크해 실행). 원본 `met_em`으로 대체하지 않는다. WRF는 `wrfsfdda_d0X`를 읽는다.
 
 ```bash
 cd /home/woogon/CMAQ_MODEL/CASES/BUSAN/202601/WRF
 ls -lh namelist.input
-ls ../OBSGRID/metoa_em.d0* | wc -l
+md5sum namelist.input
+ln -sf ../OBSGRID/metoa_em.d0* .
+ls metoa_em.d0* | wc -l
 for d in 01 02 03 04; do
   test -s "../OBSGRID/wrfsfdda_d$d" || { echo "STOP: wrfsfdda_d$d"; break; }
   ln -sfn "../OBSGRID/wrfsfdda_d$d" .
@@ -1735,9 +1765,9 @@ for f in LANDUSE.TBL VEGPARM.TBL SOILPARM.TBL GENPARM.TBL RRTM_DATA RRTM_DATA_DB
 done
 ```
 
-위 7개 runtime 자료는 Noah 시험에서 검증된 기본 목록이다. PX에서 필요한 추가 테이블 및 파일은 WRF 4.5.1 소스와 실제 실행 기록을 확인해 목록에 추가한다. WRF run/ 전체를 링크하지 않는다.
+위 7개 runtime 자료로 PX real.exe가 정상 종료했고 wrf.exe도 누락 파일 오류 없이 시작했다(2026-12-17). WRF run/ 전체를 링크하지 않는다. `metoa_em` 링크는 실행 기록 기준으로 `ln -sf ../OBSGRID/metoa_em.d0* .`이며 개수가 704개인지 확인한다.
 
-### 19.2 실행 및 검증 (입력 확정 후)
+### 19.2 실행 및 확인
 
 ```bash
 cd /home/woogon/CMAQ_MODEL/CASES/BUSAN/202601/WRF
@@ -1748,11 +1778,35 @@ grep "SUCCESS COMPLETE REAL" rsl.error.0000
 ls -lh wrfinput_d0? wrfbdy_d01 wrffdda_d0? wrfsfdda_d0?
 ```
 
-정상 종료, d01~d04 초기장, 외곽 경계장, 활성화된 3차원 너징 도메인(d01·d02 계획)의 wrffdda와 지표 분석장 존재 및 시간 정합성을 확인한다. 원본 로그를 보존하고 PX 입력 반영 여부를 검증한 뒤 WRF를 실행한다.
+정상 종료, d01~d04 초기장, 외곽 경계장, 3차원 너징 도메인(d01·d02)의 wrffdda와 지표 분석장 존재 및 시간 정합성을 확인한다. 원본 로그를 `real_logs/`에 보존한 뒤 WRF를 실행한다.
 
-## 20. WRF 실행 (PX/ACM2; 검증 전)
+2026-12-17 실행 기록 (13:06~13:11, 약 5분):
 
-43일 18시간 연속 실행 사례이다. restart 간격, FDDA 시간창, PX 토양 조정 및 월 경계 연속성을 확정한 후 진행한다. 다음은 기존 MPI 실행 방식을 표준 CASE 경로에 적용한 검증 전 명령 예시이다.
+| 항목 | 결과 |
+|---|---|
+| 종료 메시지 | `d01 2026-02-01_18:00:00 real_em: SUCCESS COMPLETE REAL_EM INIT` |
+| `wrfinput_d01~d04` | 26 / 8.4 / 8.6 / 6.8 MB, `SF_SURFACE_PHYSICS = 7`, 토양층 2개, `MODIFIED_IGBP_MODIS_NOAH` 21종 |
+| `wrfbdy_d01` | 605 MB, `Time` 175 |
+| `wrffdda_d01`, `wrffdda_d02` | 3.8 GB, 1.2 GB, `Time` 175 |
+| `wrflowinp_d01~d04` | SST 갱신용 (`sst_update = 1`) |
+| 로그 보존 | `202601/WRF/real_logs/rsl.*` |
+
+<a id="wrf-run"></a>
+
+## 20. WRF 실행 (PX/ACM2; 2026-12-17 실행 중)
+
+43일 18시간(1050시간) 연속 실행 사례이다. restart 파일은 3일마다(`restart_interval = 4320`) 남는다.
+
+2026-12-17 진행 기록 (실행 중, 결과 미확인):
+
+| 항목 | 내용 |
+|---|---|
+| 시작 | 약 14:00 (`mpirun -np 4`, 4코어 모두 사용) |
+| 속도 | 15:14 기준 모델 시간 2025-12-20 08:47 — 실제 1시간에 모델 약 7.2시간 |
+| 예상 소요 | 약 6일 (속도가 유지되면 2026-12-23 전후 종료) |
+| 시작 시 확인 | 4개 도메인 `wrfsfdda` 읽기, d01·d02 `wrffdda` 읽기 확인. `ghg_input available only for ...` 안내 1줄은 단파 복사 방안(Goddard, `ra_sw_physics = 2`)이 온실가스 입력을 지원하지 않는다는 뜻이며 실행에는 영향이 없다 |
+
+실행 중에는 4코어를 모두 쓰므로 다른 모델(CMAQ 등)을 동시에 돌리지 않는다. 종료 후 아래 확인 결과와 기상 점검 결과를 이 절에 추가한다.
 
 ```bash
 cd /home/woogon/CMAQ_MODEL/CASES/BUSAN/202601/WRF
@@ -1786,6 +1840,7 @@ ls -lh wrfout_d0*
 - 기상청 ASOS·AWS 상세 관측을 OBSGRID에 넣는 것은 개선 과제로 둔다(little_r 변환 프로그램 필요).
 - WRF 결과(`wrfout`)는 그 달 CCTM 정상 완료 및 기상 성능평가·재실행 필요 여부를 확인한 뒤 정리한다. `namelist`·`rsl` 로그와 평가에 필요한 기상자료는 보존한다.
 
+- **MCIP·CCTM 시작 시각 (권장, 결정 필요):** WRF가 2025-12-20 00 UTC에 시작하므로 MCIP와 CCTM을 **2025-12-21 00 UTC**부터 시작하면 CCTM 첫날이 00 UTC가 된다(`DAY1_HH 00`). 그러면 `TEST_20260901`에서 쓴 `bcon_add_00z.py` 보완 없이 공식 ICON·BCON 절차만으로 실행된다([CMAQ 03 I-2](../cmaq/03_Busan_CMAQ_Limitations_and_Improvements.md)). 이때 CMAQ 스핀업은 평가 시작(2025-12-31 15 UTC)까지 약 10.6일이다.
 - 표준 후속 단계는 [MCIP](../mcip/MCIP_Installation_Guide.md) → 기상 의존 배출량 검토 → [CMAQ 5.5](../cmaq/02_Busan_CMAQ_Case_Run_Guide.md) (`PX_VERSION Y`, `NOAH_VERSION N`, `CTM_WB_DUST Y` 목표)이다. PX 기반 MCIP 산출물 및 날림먼지 실행·배출량·황사일 재현성 검증 전에는 완료로 표기하지 않는다.
 - met_em 및 metoa_em은 WRF 정상 완료와 입력 검증, 재실행 필요 여부 확인 전에는 삭제하지 않는다. 월별 CASE의 실제 namelist, md5, 자료 기간, 정상 종료 로그를 보존한다.
 

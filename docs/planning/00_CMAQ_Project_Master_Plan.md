@@ -554,7 +554,7 @@ wrfout_d02_*
 
 현재 상태: **과거 Noah 기반 WRF/WPS 재현 검증 완료.** `TEST_20260901_REPEAT`에서 WPS→real.exe→WRF dmpar 4코어가 정상 종료했고 `SUCCESS COMPLETE WRF` 및 d01~d04 종료시각 `2026-09-02_00:00:00`을 확인했다. 이는 [WRF/WPS 가이드 부록 B](../wrf/WRF_WPS_Installation_Guide.md#legacy-noah-case)에 기록된 검증이며 공식 benchmark 완료를 뜻하지 않는다. Phase 4 MCIP 완료 입력은 별도 CASE `TEST_20260901`이다.
 
-표준 OBSGRID·window_obs 설치, 1월 관측 176/176 시각·WPS met_em 704개·d01 OBSGRID 완료 기록(2026-12-17 기준). d02~d04, PX WRF 및 날림먼지 연계 검증은 예정이다.
+표준 OBSGRID·window_obs 설치, 1월 관측 176/176 시각·WPS met_em 704개·OBSGRID d01~d04·PX real.exe 완료 기록(2026-12-17 기준). PX WRF는 실행 중이며 MCIP 및 날림먼지 연계 검증은 예정이다. 이 표준은 FNL 과거 재현 CASE용이며 GFS 예보 체계는 기존 Noah를 유지한다.
 
 설치 시 확인한 중요 사항(상세 기록: [WRF/WPS 설치 가이드](../wrf/WRF_WPS_Installation_Guide.md)):
 
@@ -1084,7 +1084,7 @@ ncdump -h filename.nc
 | official test | 미완료 |
 | 현재 동아시아·부산 4중 격자 사례 | 반복 사례 WRF 및 원본 사례 MCIP 완료(제공 기록 기준); CMAQ base run 시험 완료(2026-12-10~11) |
 
-표준 후속 검증: OBSGRID·window_obs 설치와 1월 관측·WPS·d01 OBSGRID 완료, d02~d04 및 PX WRF 검증 예정(2026-12-17). 과거 Noah 반복 검증 CASE는 FNL GRIB2 → FNL:* → met_em → real.exe → WRF 정상 종료까지 완료로 기록되었다. official test는 미완료이며 현재 동아시아·부산 4중 격자 사례 검증과 구분한다.
+표준 후속 검증: OBSGRID·window_obs 설치와 1월 관측·WPS·OBSGRID d01~d04·PX real.exe 완료, PX WRF 실행 중(2026-12-17). 과거 Noah 반복 검증 CASE는 FNL GRIB2 → FNL:* → met_em → real.exe → WRF 정상 종료까지 완료로 기록되었다. official test는 미완료이며 현재 동아시아·부산 4중 격자 사례 검증과 구분한다.
 
 ## Phase 4. MCIP
 

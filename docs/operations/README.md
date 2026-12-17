@@ -22,7 +22,7 @@
 | 구성 요소 | 상태 | 근거 |
 |---|---|---|
 | WRF 4.5.1 / WPS 4.5 | 부산 4도메인 반복 실행 완료 기록 | [과거 Noah 검증 부록 B](../wrf/WRF_WPS_Installation_Guide.md#14-자료-준비-및-사례-실행-busan--test_20260901) |
-| 표준 OBSGRID / PX (12-17 기록) | 설치·1월 지상관측 176/176·WPS 704개·d01 OBSGRID 완료; d02~d04 OBSGRID, PX WRF 및 날림먼지 예정 | [WRF §12](../wrf/WRF_WPS_Installation_Guide.md#obsgrid-install), [§15~21](../wrf/WRF_WPS_Installation_Guide.md#px-case-run) |
+| 표준 OBSGRID / PX (12-17 기록) | 설치·1월 지상관측 176/176·WPS 704개·OBSGRID d01~d04·PX real.exe 완료; PX WRF 실행 중(12-17), MCIP·날림먼지 예정. GFS 예보 체계는 Noah 유지 | [WRF §12](../wrf/WRF_WPS_Installation_Guide.md#obsgrid-install), [§15~21](../wrf/WRF_WPS_Installation_Guide.md#px-case-run) |
 | MCIP 5.5 | 27·09·03·01KM 변환 및 격자 일치 확인 기록 | [MCIP §9–10](../mcip/MCIP_Installation_Guide.md) |
 | SMOKE 5.3 | 공식 예제 성공; CAPSS 2023 점·면·이동·바다 × 4도메인 완료(기존 사용자 실행 기록) | [SMOKE 04 §9](../smoke/04_SMOKE_Busan_Case_Run_Guide.md) |
 | 국외 HTAP_v3.2 | 2020 연간 flux, 27·09·03KM에서 각 8묶음 실행 완료(기존 사용자 기록); 01KM 제외 | [SMOKE 05](../smoke/05_HTAP_v32_Reproduction_Checklist.md) |
