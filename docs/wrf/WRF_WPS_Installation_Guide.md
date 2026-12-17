@@ -758,7 +758,7 @@ ungrib.exe -> ungrib/src/ungrib.exe
 
 ### 12.1. 목적
 
-WRF 지표모델을 PX(Pleim-Xiu)로 바꾸면서 필요한 **OBSGRID**와 관측자료 자르기 도구 **window_obs**의 다운로드·컴파일 절차를 기록한다. PX를 도입하는 이유와 기존 설정과의 차이는 [§1.2 및 §16.3](#1-목적-및-표준-모델링-체계)에 정리했다.
+WRF 지표모델을 PX(Pleim-Xiu)로 바꾸면서 필요한 **OBSGRID**와 관측자료 자르기 도구 **window_obs**의 다운로드·컴파일 절차를 기록한다. PX를 도입하는 이유와 기존 설정과의 차이는 §1.2 및 §16.3에 정리했다.
 
 OBSGRID는 WPS의 metgrid 결과(`met_em`, FNL 첫 추정장)에 지상 관측자료를 객관분석으로 섞는 **전처리 프로그램**이다.
 
@@ -1059,7 +1059,7 @@ ls -l window_obs.exe
 - `diff`: 위경도 네 줄과 주석 한 줄(`! BUSAN EASTASIA 27KM domain ...`)만 다르다.
 - `window_obs.exe` (약 22 KB) 생성
 
-> **참고:** 파일 하나짜리 프로그램이라 configure가 필요 없다. 사용법은 입력 파일을 `fort.10` 이름으로 연결하고 실행하면 범위 안의 관측만 `fort.11`로 써 준다. 실제 CASE에서는 [§15.3](#153-지상-관측자료-다운로드자르기)의 `download_sfcobs.sh`가 자동으로 호출한다.
+> **참고:** 파일 하나짜리 프로그램이라 configure가 필요 없다. 사용법은 입력 파일을 `fort.10` 이름으로 연결하고 실행하면 범위 안의 관측만 `fort.11`로 써 준다. 실제 CASE에서는 [§15.3](#case-run)의 `download_sfcobs.sh`가 자동으로 호출한다.
 
 ### 13.4 확인 기록 (2026-12-15)
 
@@ -1841,7 +1841,7 @@ ls -lh wrfout_d0*
 - WRF 결과(`wrfout`)는 그 달 CCTM 정상 완료 및 기상 성능평가·재실행 필요 여부를 확인한 뒤 정리한다. `namelist`·`rsl` 로그와 평가에 필요한 기상자료는 보존한다.
 
 - **MCIP·CCTM 시작 시각 (권장, 결정 필요):** WRF가 2025-12-20 00 UTC에 시작하므로 MCIP와 CCTM을 **2025-12-21 00 UTC**부터 시작하면 CCTM 첫날이 00 UTC가 된다(`DAY1_HH 00`). 그러면 `TEST_20260901`에서 쓴 `bcon_add_00z.py` 보완 없이 공식 ICON·BCON 절차만으로 실행된다([CMAQ 03 I-2](../cmaq/03_Busan_CMAQ_Limitations_and_Improvements.md)). 이때 CMAQ 스핀업은 평가 시작(2025-12-31 15 UTC)까지 약 10.6일이다.
-- 표준 후속 단계는 [MCIP](../mcip/MCIP_Installation_Guide.md) → 기상 의존 배출량 검토 → [CMAQ 5.5](../cmaq/02_Busan_CMAQ_Case_Run_Guide.md) (`PX_VERSION Y`, `NOAH_VERSION N`, `CTM_WB_DUST Y` 목표)이다. PX 기반 MCIP 산출물 및 날림먼지 실행·배출량·황사일 재현성 검증 전에는 완료로 표기하지 않는다.
+- 표준 후속 단계는 [MCIP §10.9](../mcip/MCIP_Installation_Guide.md#px-mcip-case) → 기상 의존 배출량 검토 → [CMAQ 5.5 표준 CASE](../cmaq/02_Busan_CMAQ_Case_Run_Guide.md#standard-cmaq-case) (`PX_VERSION Y`, `NOAH_VERSION N`, `CTM_WB_DUST Y` 목표)이다. PX 기반 MCIP 산출물 및 날림먼지 실행·배출량·황사일 재현성 검증 전에는 완료로 표기하지 않는다.
 - met_em 및 metoa_em은 WRF 정상 완료와 입력 검증, 재실행 필요 여부 확인 전에는 삭제하지 않는다. 월별 CASE의 실제 namelist, md5, 자료 기간, 정상 종료 로그를 보존한다.
 
 ---

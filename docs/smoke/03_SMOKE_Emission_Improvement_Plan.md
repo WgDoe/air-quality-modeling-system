@@ -353,13 +353,13 @@ SPECIATE 5.3을 현재 공개 최신판으로 간주하지 않는다. EPA는 [SP
 |---|---|---|
 | 생물성 모델 | **CMAQ 5.5 CCTM 인라인 MEGAN 3.2** | CMAQ 5.4부터 CCTM에 내장되어 실행 중 계산. 전 지구 자료로 입력을 만들 수 있어 동아시아~부산 전 영역에 적용 가능. BEIS4가 쓰는 BELD 토지이용 자료는 미국 중심 |
 | 적용 도메인 | 27·09·03·01KM **4개 도메인 공통** | 기존처럼 도메인별로 모델을 나누면 중첩 경계에서 배출량 수준 차이가 생길 수 있음 |
-| 토양 NO | **YL95**(Yienger and Levy 1995, MEGAN 기본) | 현재 WRF 지표모델이 Noah(`sf_surface_physics = 2, 2, 2, 2`, [WRF/WPS 가이드](../wrf/WRF_WPS_Installation_Guide.md))이고, BDSNP는 PX 지표모델을 전제로 함. 기존 WRF 설정·검증 결과를 그대로 유지 |
+| 토양 NO | **YL95**(Yienger and Levy 1995, MEGAN 기본) | 과거 시험 및 GFS 예보는 Noah, FNL 재현 표준은 PX(`sf_surface_physics=7`). BDSNP는 기상체계 변경과 효과를 분리하기 위해 보류하고 YL95를 공통 유지([WRF §1.3](../wrf/WRF_WPS_Installation_Guide.md#scope-forecast)) |
 | SMOKE 생물성 부문 | **실행하지 않음** (`normbeis4`·`tmpbeis4` 미사용) | 생물성은 CCTM 안에서 더해지므로 SMOKE 병합은 국내+국외 인위 배출만 대상 |
 | 기존 입력 | MEGAN v2.04·BEIS3 입력은 **재사용하지 않음** | 결과 비교용 참고자료로만 보존 |
 
-**보류한 대안:** WRF를 PX 지표모델(`sf_surface_physics = 7`)과 짝 설정으로 바꾸고 BDSNP를 쓰는 방안은 기상 체계 전체를 바꾸는 결정이므로, 기상 설정 개선 검토 시 별도로 판단한다.
+**2026-12-17 표준 결정:** FNL 재현은 OBSGRID·PX/ACM2 및 CMAQ 날림먼지를 적용하고 GFS 예보는 기존 Noah를 유지한다. BDSNP만 별도 개선 과제로 보류한다. 과거 Noah 시험은 2026-12-11 완료, PX WRF 실행 중이며 PX 기반 MEGAN·날림먼지 연계는 검증 예정이다.
 
-### 9.3 CCTM 실행 시 설정 (시험 실행 완료, 2026-12-11)
+### 9.3 CCTM 실행 시 설정 (공통 표준 및 지표모델별 구분)
 
 실행 변수는 CMAQ 기준 태그 `CMAQv5.5.0.3_11Jul2025` (`e10d0a0`)의 [소스](https://github.com/USEPA/CMAQ/blob/e10d0a0/CCTM/src/util/util/RUNTIME_VARS.F#L831)와 [CB6R5 예제 스크립트](https://github.com/USEPA/CMAQ/blob/e10d0a0/CCTM/scripts/run_cctm_Bench_2018_12NE3_CB6R5.csh#L174)를 따른다. 부산 실행 로그에서 적용된 설정을 확인한다.
 
@@ -370,7 +370,8 @@ SPECIATE 5.3을 현재 공개 최신판으로 간주하지 않는다. EPA는 [SP
 | `BDSNP_MEGAN` | `N` | 토양 NO를 YL95로 계산(기본값) |
 | `MEGAN_CTS`, `MEGAN_EFS`, `MEGAN_LDF` | 도메인별 파일 경로 | MEGAN 전처리기로 생성하는 캐노피·배출계수·광의존 비율 파일 |
 | `USE_MEGAN_LAI` | `N`(기본) | 기본은 CMAQ의 다른 과정과 같은 LAI를 사용. 별도 LAI 사용 여부는 §9.5 |
-| `NOAH_VERSION` / `PX_VERSION` | `Y` / `N` | 기상 지표모델 표시. MCIP `METCRO2D`의 `SOIM1`, `SOIT1`, `SLTYP` 등 토양 필드 확인 |
+| `NOAH_VERSION` / `PX_VERSION` | FNL 재현 `N` / `Y`; GFS 예보 및 과거 시험 `Y` / `N` | 실제 WRF·MCIP 지표모델과 일치시킨다. `METCRO2D`의 `SOIM1`, `SOIT1`, `SLTYP` 등 확인 |
+| `CTM_WB_DUST` | FNL/PX 재현 `Y`; GFS/Noah 예보 `N` | 재현 표준 채택, PX 연계 실행 검증 예정. CAMS 경계 유입과 도메인 내 발생을 구분 |
 | `MEGAN_SOILOUT` / `MEGAN_SOILINP` | 도메인·날짜별 경로 | 같은 도메인의 전날 출력 파일을 다음 날 입력으로 사용 |
 | `IGNORE_SOILINP` | `N` (기본) | 정상 연속 실행에서는 `N` 유지. `Y`는 전날 상태 없이 재초기화할 때만 사용하고 실행 기록에 남김 |
 
@@ -384,7 +385,7 @@ SPECIATE 5.3을 현재 공개 최신판으로 간주하지 않는다. EPA는 [SP
 
 부산 4개 도메인의 CT3·EFMAP·LDF를 생성했다. 수정한 변환기로 별도 시험에서 4개 도메인의 LDF가 원본 EFP CSV와 일치함을 확인했다. 운영 LDF와 사례 수정본의 일치 확인은 완료되었으며, CCTM 인라인 MEGAN 연결·시험 실행 완료(2026-12-11); 식생배출량 정량 진단은 남아 있다. 입력 원자료, 생태유형 결측 처리, 도메인별 스크립트, 변환기 열 매핑 수정과 CSV 대조 절차는 [MEGAN 3.2 입력 전처리 가이드](../megan/01_MEGAN32_Input_Preprocessing_Guide.md)에서 확인한다.
 
-생성 후 각 파일의 투영·원점·격자 간격·행열을 해당 MCIP `GRIDDESC`와 대조한다. Noah 기반 MCIP의 토양수분·토양온도·토양 유형·강수·LAI를 해당 CCTM 빌드가 읽는지 확인한다. 화학 메커니즘을 확정한 뒤 SMOKE 배출종·단위·DESID와 MEGAN의 메커니즘별 `.EXT` 매핑을 대조한다. 도메인별 이틀 연속 시험에서 초기화, 전날 `MEGAN_SOILOUT`을 사용한 재시작, 이소프렌과 토양 NO 배출 진단을 확인하고 로그·파일 목록을 기록한다.
+생성 후 각 파일의 투영·원점·격자 간격·행열을 해당 MCIP `GRIDDESC`와 대조한다. 과거 Noah 기반 MCIP와 별도로 새 PX 기반 MCIP의 토양수분·토양온도·토양 유형·강수·LAI를 해당 CCTM 빌드가 읽는지 확인한다. 격자 고정 지도 CT3·EFMAP·LDF는 격자·식생·설정이 일치할 때 재사용을 검토하고, 기상 의존 자료 및 토양 상태는 새 CASE 기준으로 검증한다. 화학 메커니즘을 확정한 뒤 SMOKE 배출종·단위·DESID와 MEGAN의 메커니즘별 `.EXT` 매핑을 대조한다. 도메인별 이틀 연속 시험에서 초기화, 전날 `MEGAN_SOILOUT`을 사용한 재시작, 이소프렌과 토양 NO 배출 진단을 확인하고 로그·파일 목록을 기록한다.
 
 ### 9.5 후속 결정 사항
 
@@ -393,6 +394,6 @@ SPECIATE 5.3을 현재 공개 최신판으로 간주하지 않는다. EPA는 [SP
 | 화학 메커니즘 확정 | **`cb6r5_ae7_aq` 확정(2026-11-25, §7.3)**. MEGAN 출력 물질도 이 메커니즘에 맞춰 대응됨 | 완료 |
 | MEGAN 입력 자료 | 전처리기 버전과 식생·배출계수 원자료는 MEGAN 가이드 §3.2에 기록. LAI는 MCIP 사용 | 운영 LDF 일치 확인 완료(2026-11-16). CCTM 시험 실행 완료; 정량 진단 필요 |
 | LAI 자료 | 부산 기준은 MCIP LAI(`USE_MEGAN_LAI=N`) | 첫 CCTM 로그에서 확인 |
-| MCIP 토양 변수 | Noah 기준 `METCRO2D`의 토양수분·온도·유형 필드와 CCTM 읽기 확인. WRF의 `ISLTYP`는 MCIP에서 `SLTYP`로 출력 | CCTM 기준 설정 시 |
-| 기타 자연배출 | 해염(`CTM_OCEAN_CHEM`, OCEAN 파일), 번개 NOx(`CTM_LTNG_NO` 기본 `Y`, 매개변수 파일의 영역 적합성), 산불. 바람 날림 먼지(`CTM_WB_DUST`)는 `PX_VERSION=Y`가 필요하므로 현재 WRF(Noah)로는 사용하지 않음 | CCTM 기준 설정 시 |
-| PX 지표모델 + BDSNP | 보류 대안(§9.2) | 기상 설정 개선 검토 시 |
+| MCIP 토양 변수 | PX 재현 및 Noah 예보 각각의 `METCRO2D` 토양수분·온도·유형과 CCTM 읽기 확인. WRF `ISLTYP` → MCIP `SLTYP` 대응 확인 | PX MCIP 이후 검증 |
+| 기타 자연배출 | 해염 표준 적용(`CTM_OCEAN_CHEM`, OCEAN 파일). FNL/PX 재현 날림먼지 `Y`, GFS/Noah 예보 `N`. 번개 NOx는 과거 시험 `N` 유지 및 자료 확보 후 검토, 산불 별도 검토 | PX CCTM 전 입력 검증 |
+| BDSNP | PX는 표준 채택, BDSNP만 보류. YL95 유지 | 별도 민감도 검토 시 |

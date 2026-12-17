@@ -4,6 +4,8 @@
 
 ## 1. 목적
 
+> **2026-12-17 연계 기준:** FNL 과거 재현은 OBSGRID·PX 및 날림먼지 Y, GFS 예보는 Noah 및 날림먼지 N을 적용한다. MEGAN 3.2, YL95, BDSNP_MEGAN N은 공통 유지한다. 아래 TEST_20260901 실행은 과거 Noah 검증 기록이다. CT3·EFMAP·LDF는 시간 불변 지도이므로 새 CASE에서 격자·식생·설정 일치 시 재사용을 검토하고, 새 MCIP의 토양·LAI·기상 및 CCTM 읽기는 별도 검증한다. [SMOKE 표준 결정](../smoke/03_SMOKE_Emission_Improvement_Plan.md#busan-inline-megan), [MCIP PX 확인](../mcip/MCIP_Installation_Guide.md#px-mcip-case).
+
 부산 사례(`CASES/BUSAN/TEST_20260901`)의 생물성(식생) 배출량을 CMAQ 5.5 CCTM 인라인 MEGAN 3.2로 계산하기 위해, CCTM이 읽는 **시간 불변 입력 3종**을 4개 도메인(27·09·03·01KM)에 대해 만드는 절차를 다른 컴퓨터에서 처음부터 그대로 재현할 수 있도록 기록한다.
 
 | CCTM 환경변수 | 생성 파일 | 내용 |

@@ -10,7 +10,7 @@
 |---|---|---|
 | 새 Linux 장비에 재구축 | [설치·컴파일 안내](INSTALLATION_INDEX.md) | 최초 구축, 버전·라이브러리·패치 변경 시 |
 | 기상 Case 변경 | [WRF/WPS/OBSGRID 반복 실행](WRF_WPS_CASE_RUN.md) | 새 기간·격자·기상 설정 |
-| 표준 OBSGRID·PX CASE | [OBSGRID·PX 실제 CASE 가이드 §15~21](../wrf/WRF_WPS_Installation_Guide.md#px-case-run) | 관측 준비·WPS·OBSGRID; PX WRF 설정 확정·검증 전 |
+| 표준 OBSGRID·PX CASE | [OBSGRID·PX 실제 CASE 가이드 §15~21](../wrf/WRF_WPS_Installation_Guide.md#px-case-run) | 관측·WPS·OBSGRID·PX real.exe 완료; PX WRF 실행 중, 후속 MCIP·날림먼지 검증 예정 |
 | CMAQ 기상장 생성 | [MCIP 반복 실행](MCIP_CASE_RUN.md) | WRF 출력·기간·영역 변화 |
 | 국내/국외/식생 배출량 | [배출량 반복 실행](EMISSIONS_CASE_RUN.md) | 배출 인벤토리·기간·영역·시나리오 변경 |
 | CCTM 수행 | [부산 CMAQ CASE 실행 가이드](../cmaq/02_Busan_CMAQ_Case_Run_Guide.md) | 기간·기상·배출·IC/BC 변경 (4개 도메인 실행 검증 완료, 2026-12-11). ISAM은 [CMAQ 실행 상태](CMAQ_CASE_STATUS.md) |
@@ -21,7 +21,7 @@
 
 | 구성 요소 | 상태 | 근거 |
 |---|---|---|
-| WRF 4.5.1 / WPS 4.5 | 부산 4도메인 반복 실행 완료 기록 | [과거 Noah 검증 부록 B](../wrf/WRF_WPS_Installation_Guide.md#14-자료-준비-및-사례-실행-busan--test_20260901) |
+| WRF 4.5.1 / WPS 4.5 | 부산 4도메인 반복 실행 완료 기록 | [과거 Noah 검증 부록 B](../wrf/WRF_WPS_Installation_Guide.md#legacy-noah-case) |
 | 표준 OBSGRID / PX (12-17 기록) | 설치·1월 지상관측 176/176·WPS 704개·OBSGRID d01~d04·PX real.exe 완료; PX WRF 실행 중(12-17), MCIP·날림먼지 예정. GFS 예보 체계는 Noah 유지 | [WRF §12](../wrf/WRF_WPS_Installation_Guide.md#obsgrid-install), [§15~21](../wrf/WRF_WPS_Installation_Guide.md#px-case-run) |
 | MCIP 5.5 | 27·09·03·01KM 변환 및 격자 일치 확인 기록 | [MCIP §9–10](../mcip/MCIP_Installation_Guide.md) |
 | SMOKE 5.3 | 공식 예제 성공; CAPSS 2023 점·면·이동·바다 × 4도메인 완료(기존 사용자 실행 기록) | [SMOKE 04 §9](../smoke/04_SMOKE_Busan_Case_Run_Guide.md) |

@@ -1,12 +1,38 @@
-# 부산 CMAQ CASE 실행 가이드 (TEST_20260901, 4개 도메인 완료)
+# 부산 CMAQ 표준 CASE 운영 및 과거 시험 실행 가이드
 
-> **2026-12-17 표준 운영 결정:** 신규 CASE에는 [OBSGRID→WRF(PX)→MCIP](../wrf/WRF_WPS_Installation_Guide.md#case-run)를 적용하고 CCTM의 `PX_VERSION Y`, `NOAH_VERSION N`, `CTM_WB_DUST Y`를 표준 목표로 한다. `BDSNP_MEGAN N` 및 YL95 토양 NO는 유지한다. 아래 2026-09 Noah 시험의 스크립트·옵션과 성공 이력은 재현용이며 그대로 표준 CASE에 적용하지 않는다. PX 기반 MCIP 입력의 호환성, 날림먼지 관련 입력·배출량·농도·경계 유입 중복 여부 및 정상 종료를 검증한 뒤 표준 실행 스크립트를 확정한다. 현재 `files/mk_cctm.py`는 Noah 시험 설정(`PX_VERSION N`, `NOAH_VERSION Y`)으로 고정되어 있고 `CTM_WB_DUST`는 공식값 `N` 그대로이므로, PX CASE 전에 PX·Noah를 고르는 선택 항목을 추가하고 다시 검증한다. 이 표준은 FNL 과거 재현 CASE용이며, GFS 예보 체계는 Noah 설정을 유지한다([WRF §1.3](../wrf/WRF_WPS_Installation_Guide.md#scope-forecast)).
+> **2026-12-17 표준 운영 결정:** 신규 FNL 과거 재현 CASE에는 [OBSGRID→WRF(PX)→MCIP](../wrf/WRF_WPS_Installation_Guide.md#case-run)를 적용하고 CCTM의 `PX_VERSION Y`, `NOAH_VERSION N`, `CTM_WB_DUST Y`를 표준 목표로 한다. `BDSNP_MEGAN N` 및 YL95 토양 NO는 유지한다. 아래 2026-09 Noah 시험의 스크립트·옵션과 성공 이력은 재현용이며 그대로 표준 CASE에 적용하지 않는다. PX 기반 MCIP 입력의 호환성, 날림먼지 관련 입력·배출량·농도·경계 유입 중복 여부 및 정상 종료를 검증한 뒤 표준 실행 스크립트를 확정한다. 현재 `files/mk_cctm.py`는 Noah 시험 설정(`PX_VERSION N`, `NOAH_VERSION Y`)으로 고정되어 있고 `CTM_WB_DUST`는 공식값 `N` 그대로이므로, PX CASE 전에 PX·Noah를 고르는 선택 항목을 추가하고 다시 검증한다. 이 표준은 FNL 과거 재현 CASE용이며, GFS 예보 체계는 Noah 설정을 유지한다([WRF §1.3](../wrf/WRF_WPS_Installation_Guide.md#scope-forecast)).
 
 > **문서 순서:** 00 목차 → 01 설치 → **02 부산 CASE 실행(이 문서)** → 03 자료 한계·개선 과제. [CMAQ 문서 목차](00_README_First.md)를 확인하세요.
 >
 > **이 문서는 CASE 실행 문서다.** CASE(기간·지역)가 바뀔 때마다 반복한다. 새 시스템에서 한 번만 하는 준비(CCTM·ICON·BCON 빌드, ADS 계정과 CAMS 다운로드·변환 도구 설치, 해양 파일 생성)는 [01 문서](01_CCTM_Installation_Guide.md) 8·9장에 있다. 실제로 실행·확인한 명령과 결과만 기록했다(서버 192.168.1.138, 2026-12-08~11).
 
-## 0. 진행 순서와 현재 위치
+<a id="standard-cmaq-case"></a>
+
+## 표준 CASE 운영 (FNL 재현 / GFS 예보, 2026-12-17)
+
+아래 표는 운영 목표이며 FNL/PX CCTM은 아직 검증 전이다. 기존 TEST_20260901 시험용 스크립트·입력·MD5는 그대로 보존한다. 기존 Noah 시험은 GFS 예보 자체의 검증 완료를 뜻하지 않는다.
+
+| 항목 | FNL 과거 재현 표준 | GFS 예보 표준 |
+|---|---|---|
+| 기상 | FNL + 지상관측 → WPS/OBSGRID → WRF(PX/ACM2) | GFS → WPS → 기존 WRF(Noah) |
+| MCIP | PX WRF에서 생성, [PX 확인 절차](../mcip/MCIP_Installation_Guide.md#px-mcip-case) | Noah WRF에서 생성 |
+| PX_VERSION / NOAH_VERSION | Y / N | N / Y |
+| CTM_WB_DUST | Y (연계 검증 전) | N |
+| MEGAN 및 토양 NO | 인라인 MEGAN 3.2 / YL95, BDSNP_MEGAN N | 동일 |
+| IC/BC | 27KM CAMS, 하위 공식 ICON·BCON regrid | 같은 입력 생성 원칙, 예보 자료 가용성 별도 확인 |
+
+### 신규 CASE 실행 순서 및 중단 기준
+
+1. WRF 정상 종료 및 [MCIP](../operations/MCIP_CASE_RUN.md) 검증 후 CASE·GRID·층·시각·지표모델을 확정한다. 202601의 MCIP/CCTM 시작은 2025-12-21 00 UTC 권장안이며 아직 확정 전이다.
+2. MCIP 실제 TFLAG를 기준으로 START_DATE, END_DATE, MCIPSTAMP 및 DAY1_HH/STTIME/NSTEPS를 맞춘다. 00 UTC 시작이면 bcon_add_00z.py를 사용하지 않는다. CCTM의 일 단위 종료 및 필요한 경계 시각은 WRF/MCIP의 마지막 기록 안에 있어야 한다.
+3. 국내·국외 인위 배출, 점오염원 inline, MEGAN 고정 지도, 해양 월별 자료와 CAMS IC/BC를 새 기간·격자에 맞춘다. 2025년 12월 스핀업까지 포함하므로 SMOKE 날짜/공휴일 파일과 실제 배출 날짜 범위를 검증한다. MEGAN 고정 지도는 격자·식생·설정 일치 시 재사용을 검토한다.
+4. 설치 원본 CCTM 실행 스크립트 사본을 작성하고 모델별 옵션을 명시한다. **현재 mk_cctm.py는 과거 Noah 시험용이다. PX용으로 검증되지 않은 생성기/사본으로 CCTM을 실행하지 않는다.** PX/Noah 선택 기능과 공식 스크립트에 대한 정확한 옵션 치환·입력 파일 요구사항 확인은 실행 전 별도 작업이다.
+5. PX 기반 MCIP의 토양수분·온도·토양유형·토지이용·풍속 등 날림먼지 요구 필드와 CCTM 빌드 호환성을 확인한다. 설치 소스/스크립트에서 필요한 파일·변수·단위를 확인하고, 실제 생성 스크립트 diff 및 시작 로그로 PX/Noah/날림먼지 설정을 대조한다. 옵션 불일치 시 중단한다.
+6. 27KM부터 정상 종료 및 날림먼지 배출 진단을 확인한 뒤 하위 09→03→01KM을 연계한다. CAMS의 도메인 외부 유입과 도메인 내부 날림먼지 배출은 구분하여 중복 여부, 공간분포, 단위, 음수·결측 및 황사일 PM10 재현성을 점검한다. 실제 검증 전 완료로 표시하지 않는다.
+
+---
+
+## 0. 과거 Noah 시험 진행 순서와 확인 기록
 
 ```text
 [설치, 한 번]  01 §8.1 ICON·BCON 빌드 / §9.1 CAMS 도구 / §9.2 변환 프로그램 / §9.3 해양 파일
@@ -32,7 +58,7 @@
 9장  추가 확인사항 (입력 파일 선택, BCON 00시 보완, 생성기 고정값)
 ```
 
-**현재 상태(2026-12-11):** 1~7장 모두 실행·확인했다. 8장은 이번 CASE의 출력 크기 기록이고, 9장은 다른 기간·장기 계산으로 반복하기 전에 확인할 사항이다. 4개 도메인 × 2일이 모두 정상 종료했다(`PROGRAM COMPLETED SUCCESSFULLY`). 이번 CASE의 목적은 구축한 시스템이 끝까지 오류 없이 돌아가는지 확인하는 것이다. 스핀업이 없고 이틀뿐이라 관측값과의 정확도 평가는 하지 않았다. 자료가 없는 부분의 처리와 개선 과제는 [03 문서](03_Busan_CMAQ_Limitations_and_Improvements.md)에 있다.
+**과거 Noah 시험 상태(2026-12-11):** 1~7장 모두 실행·확인했다. 8장은 이번 CASE의 출력 크기 기록이고, 9장은 다른 기간·장기 계산으로 반복하기 전에 확인할 사항이다. 4개 도메인 × 2일이 모두 정상 종료했다(`PROGRAM COMPLETED SUCCESSFULLY`). 이번 CASE의 목적은 구축한 시스템이 끝까지 오류 없이 돌아가는지 확인하는 것이다. 스핀업이 없고 이틀뿐이라 관측값과의 정확도 평가는 하지 않았다. 자료가 없는 부분의 처리와 개선 과제는 [03 문서](03_Busan_CMAQ_Limitations_and_Improvements.md)에 있다.
 
 27KM(가장 바깥 도메인)의 초기·경계조건은 전지구 모델 자료(CAMS)로 만든다. 09·03·01KM의 경계는 바로 바깥 도메인의 CCTM 결과에서 만들므로 CAMS가 필요하지 않다. CAMS를 쓰는 이유는 동아시아 장거리 수송을 시간·위치별 실제 농도로 경계에 반영하기 위해서이며, CMAQ 기본 연직 프로파일(시공간 고정값)은 쓰지 않기로 했다(2026-12-08).
 
@@ -328,9 +354,9 @@ md5sum run_cctm_busan.csh run_icon_busan.csh run_bcon_busan.csh
 
 정상 결과: `written run_cctm_busan.csh`, `written run_icon_busan.csh run_bcon_busan.csh`, `syntax-ok`, 변경 줄 65 / 39 / 66, MD5 `c2d1ece30a8981e25c5c700e9df770ca` / `dbfa614bb051fe761fafa58e41783f9f` / `829babc4b67dcff0d26517ce9868befe`(이번 CASE 값일 때).
 
-### 4.4 CCTM 실행 스크립트에서 바꾼 것
+### 4.4 과거 Noah 시험에서 CCTM 실행 스크립트에서 바꾼 것
 
-| 구분 | 공식 벤치마크 | 부산 CASE |
+| 구분 | 공식 벤치마크 | 과거 TEST_20260901 (Noah) |
 |---|---|---|
 | 환경 | `compiler intel`, 상대경로 | `gcc`, `CMAQv5.5` 절대경로 |
 | 도메인 | `2018_12NE3`, 35층 | 환경변수 `GRID`(27KM·09KM·03KM·01KM, 기본 27KM), `GRIDDESC_<GRID>`, 34층 |

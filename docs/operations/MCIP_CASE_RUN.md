@@ -3,9 +3,15 @@
 > 설치/컴파일: [MCIP 기존 가이드 §5–9](../mcip/MCIP_Installation_Guide.md). 실제 실행 명령·스크립트 원문: [MCIP 기존 가이드 §10](../mcip/MCIP_Installation_Guide.md).
 
 ## 현재 기준 상태
+
+2026-12-17 기준 FNL 재현 표준은 OBSGRID·PX, GFS 예보는 기존 Noah이다. 아래 TEST_20260901은 과거 Noah 검증 기록이며, `202601` PX WRF는 실행 중이다. PX MCIP는 아직 미실행·미검증이다.
 MCIP 5.5, `TEST_20260901` d01~d04(27·09·03·01KM) 변환 및 기존 GRIDDESC와 격자 일치, 각 도메인 정상종료 기록. 2026-12-11 부산 CCTM 4개 도메인 시험에서 34개 연직층·기상 입력 연계 확인. 장기 기간의 물리량 QA는 별도 필요.
 
-## 기간만 변경하는 경우: 원문 §10.7 Case settings 5개
+## 표준 PX CASE 준비
+
+[MCIP §10.9](../mcip/MCIP_Installation_Guide.md#px-mcip-case)를 먼저 따른다. 1월 CASE의 MCIP·CCTM 시작은 2025-12-21 00 UTC 권장안이며 아직 결정 전이다. WRF 첫 기록과 동일한 시각으로 MCIP를 시작하지 않는다. 실제 wrfout Times, MCIP 시작·종료, DATE_TAG/MCIPSTAMP, 입력 파일 목록 및 PX 토양·토지이용·날림먼지 필요 필드를 확인한 뒤 CCTM에 전달한다.
+
+## 과거 Noah 시험 방식: 원문 §10.7 Case settings 5개
 
 `run_mcip_busan.csh`를 새 CASE로 복사한 뒤 아래 다섯 변수를 먼저 수정한다. 예시 날짜는 설명용이며 실제 새 CASE의 WRF 출력 날짜와 비교해야 한다.
 
@@ -36,4 +42,4 @@ MCIP 5.5, `TEST_20260901` d01~d04(27·09·03·01KM) 변환 및 기존 GRIDDESC�
 | 토지이용 | 해당 도메인의 `geo_em` 파일과 LANDUSEF |
 | 출력 | Case의 `MCIP/<GRID>`와 로그 경로 |
 
-WRF 변화가 없다면 MCIP의 설정/출력만 다시 생성할 수 있다. 반대로 WRF 기간·grid가 바뀌었는데 옛 MCIP 파일을 그대로 연결하지 않는다. 새 출력이 배출량 시간분배·점오염원 플룸상승·MEGAN에 미치는 영향도 확인한다.
+WRF 변화가 없다면 MCIP의 설정/출력만 다시 생성할 수 있다. 반대로 WRF 기간·grid가 바뀌었는데 옛 MCIP 파일을 그대로 연결하지 않는다. 새 출력이 배출량 시간분배·점오염원 플룸상승·MEGAN 및 PX 날림먼지에 미치는 영향도 확인한다. 01 UTC 예시는 과거 시험 방식이며 장기 표준은 00 UTC 시작을 우선 검토한다.

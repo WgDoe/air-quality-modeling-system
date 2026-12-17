@@ -1,6 +1,6 @@
 # SMOKE–CMAQ 공식 스크립트 기반 CASE 반복 실행 원칙 및 검증 기록
 
-> 작성: 2026-11-24 · 갱신: 2026-12-11 · 대상: BUSAN/TEST_20260901 · 상태: **공식 SMOKE 병합 검증 완료([06](../smoke/06_SMOKE_Busan_Sector_Merge_Guide.md)) / ICON·BCON·CCTM 공식 스크립트 사본 실행 검증 완료(2026-12-11, [CMAQ 02](../cmaq/02_Busan_CMAQ_Case_Run_Guide.md))**
+> 작성: 2026-11-24 · 갱신: 2026-12-17 · 대상: BUSAN/TEST_20260901 · 상태: **공식 SMOKE 병합 검증 완료([06](../smoke/06_SMOKE_Busan_Sector_Merge_Guide.md)) / ICON·BCON·CCTM 공식 스크립트 사본 실행 검증 완료(2026-12-11, [CMAQ 02](../cmaq/02_Busan_CMAQ_Case_Run_Guide.md))**
 >
 > 이 문서는 기존 [배출량 반복 실행](EMISSIONS_CASE_RUN.md), [CMAQ 실행 준비 상태](CMAQ_CASE_STATUS.md)를 보완한다. **공식 도구의 미실행 명령을 성공한 절차로 기록하지 않는다.** 신규 시스템에서의 설치·컴파일과 신규 CASE의 반복 실행은 분리한다.
 
@@ -12,13 +12,13 @@
 4. 로그, 실제 실행명령, 종료 코드, 산출물, QA 결과를 **CASE·도메인·날짜별** 보존한다. 기존 산출물을 덮어쓰지 않는다.
 5. GitHub에는 실행 스크립트의 재현 가능한 설정 및 명령, 문서, 소형 설정 파일만 보관한다. 원본 CAPSS/HTAP, 대형 NetCDF 배출량·농도파일, 계정 정보는 올리지 않는다. CMAQ benchmark 자료와 실행 기록은 이 CASE 문서에 추가하지 않는다.
 
-## 2. BUSAN CASE 기준값 — 현재 확인된 사실
+## 2. BUSAN CASE 기준값 — 과거 Noah 시험 확인 기록
 
 | 항목 | 값 또는 상태 |
 |---|---|
 | CASE | `/home/woogon/CMAQ_MODEL/CASES/BUSAN/TEST_20260901` |
 | 모의 시험기간 | 2026-08-31 **01:00 UTC** ~ 2026-09-02 00:00 UTC |
-| MCIP | 27/09/03/01KM, 각 48개 시각 기록; 00시부터의 MCIP 재실행은 현재 WRF 조건에서 수행하지 않기로 확정 |
+| MCIP | 27/09/03/01KM, 각 48개 시각 기록; 이 과거 시험에서는 00시부터 재실행하지 않음; 신규 장기 CASE는 선행 WRF를 활용한 00 UTC 시작 권장 |
 | SMOKE | CAPSS 2023: `kor_area`, `kor_mobile`, `kor_sea`, `kor_point` |
 | 국외 | HTAP v3.2 기반 8개 부문; 원자료의 대한민국 배출량 제거 확인 |
 | 지표면 통합 배출량 | 2026-08-31 및 09-01 × 4도메인, 8개 파일 생성 및 독립 수치 대조 **완료** |
@@ -26,7 +26,7 @@
 | 통합 화학종 | 27·09·03KM 63개(`UNK`·`VOC_INV` 포함, CMAQ 미사용), 01KM 60개(국외 제외). 국내 `SOAALK`는 2026-11-25 tracer 종분배 추가로 생성 |
 | 수치 QA | 공식 병합 8개 파일: 부문 합계와 상대차 5×10⁻⁸ 이하, 음수 0(`check_merge_totals.py`). 국내 SOAALK 반영 전 공식 병합은 Python 참조본과 공통 61종 상대차 5×10⁻⁸ 이하(06 부록 A) |
 | 국내 점오염원 | `inln_mole` + `stack_groups` 별도 입력; 지표면 파일과 직접 합치지 않음 |
-| 생물성 | SMOKE 병합에 추가하지 않고 CMAQ inline MEGAN 3.2 적용 계획 |
+| 생물성 | SMOKE 병합에 추가하지 않고 CMAQ inline MEGAN 3.2 연결·시험 완료; YL95 유지 |
 | IC/BC | 27KM: CAMS 변환(공식 도구 없음), 09·03·01KM: 공식 ICON·BCON regrid의 CASE 사본으로 생성·검증 완료(2026-12-10~11, [CMAQ 02 §2·§6.1](../cmaq/02_Busan_CMAQ_Case_Run_Guide.md)) |
 
 **검증 범위:** 이전 Python 합산본은 사용자 제공 `CMAQ_case_step11~14.txt`에, 공식 SMOKE 병합과 부문 합계 검증은 06 §7에 기록했다. CCTM 입력 연결 및 4개 도메인 시험 모의는 완료되었다(2026-12-10~11).
@@ -106,6 +106,7 @@ Cross-check with CCTM expected input:
 | 배출 시나리오 | CAPSS 기준연도, HTAP 버전, 국내·국외 제외 마스크 |
 | mechanism / DESID | 화학종 매핑, 가스·입자 단위, 중복·누락 화학종 |
 | inline emission | 점오염원 stack 수와 `inln_mole` 날짜, MEGAN 옵션 |
+| 기상 및 날림먼지 | FNL/PX 재현: PX_VERSION Y, NOAH_VERSION N, CTM_WB_DUST Y; GFS/Noah 예보는 반대. 실제 MCIP·CCTM 설정 및 입력 검증, BDSNP_MEGAN N 공통 |
 | 산출물 | 기존 출력 덮어쓰기 금지, 로그·QA·버전·Git 커밋 SHA |
 
 ## 6. 참고 원문

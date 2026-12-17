@@ -1,8 +1,12 @@
 # CMAQ CCTM / ISAM: 현재 Case 실행 상태
 
-> 기준: 2026-12-11. 부산 `TEST_20260901` 서버 실행 기록(2026-12-10~11)에 근거한다. 실행 절차와 명령은 [CMAQ 02](../cmaq/02_Busan_CMAQ_Case_Run_Guide.md), 설치·공용 입력은 [CMAQ 01 §9](../cmaq/01_CCTM_Installation_Guide.md#cams-tools), 자료 한계와 개선 과제는 [CMAQ 03](../cmaq/03_Busan_CMAQ_Limitations_and_Improvements.md)에 있다.
+> 기준: 2026-12-17. 과거 Noah 시험은 부산 `TEST_20260901` 서버 실행 기록(2026-12-10~11)에 근거한다. 실행 절차와 명령은 [CMAQ 02](../cmaq/02_Busan_CMAQ_Case_Run_Guide.md), 설치·공용 입력은 [CMAQ 01 §9](../cmaq/01_CCTM_Installation_Guide.md#cams-tools), 자료 한계와 개선 과제는 [CMAQ 03](../cmaq/03_Busan_CMAQ_Limitations_and_Improvements.md)에 있다.
 
-## 완료된 항목
+## 표준 FNL/PX 진행상황
+
+2026-12-17: OBSGRID d01~d04 및 PX real.exe 완료, PX WRF 실행 중. MCIP·CCTM 날림먼지 연계 미검증. FNL 재현은 PX·날림먼지 Y, GFS 예보는 Noah·날림먼지 N, MEGAN 3.2/YL95 공통 유지. [WRF 표준](../wrf/WRF_WPS_Installation_Guide.md#scope-forecast), [MCIP 후속 검증](MCIP_CASE_RUN.md).
+
+## 과거 Noah 시험 완료 항목
 
 - CMAQ 5.5 CCTM `cb6r5_ae7_aq`·`m3dry` 빌드, EPA 12NE3 공식 벤치마크 2일 정상 종료 및 gcc 참조 비교 완료([설치 가이드](../cmaq/01_CCTM_Installation_Guide.md)).
 - WRF/WPS, MCIP 4도메인 테스트 완료; 34개 연직층 및 입력 정합성 확인 기록.
@@ -14,7 +18,7 @@
 ## 남은 작업
 
 - 스핀업 포함 모델링, 관측 비교 및 실제 식생배출량·과학 옵션 정량 평가.
-- MCIP 00 UTC 시작 및 장기 연속 실행, 자료 보존·삭제 기준, 디스크 관리.
+- PX WRF 정상 종료, PX MCIP·날림먼지 연계, CCTM 생성기 지표모델별 설정 검증. MCIP 00 UTC 시작 및 장기 연속 실행, 자료 보존·삭제 기준, 디스크 관리.
 - CMAQ-ISAM 빌드·벤치마크·기여지역 및 배출원 태그 설정과 실제 적용.
 - 개선 과제 전체 목록과 우선순위: [CMAQ 03 §7](../cmaq/03_Busan_CMAQ_Limitations_and_Improvements.md).
 

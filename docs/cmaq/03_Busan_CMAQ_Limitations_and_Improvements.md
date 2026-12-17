@@ -1,6 +1,6 @@
 # 부산 CMAQ 실행: 자료가 없는 부분의 처리와 개선 과제
 
-> **2026-12-17 표준 운영 결정:** 이 문서의 날림먼지 미적용은 2026-09 Noah 시험의 한계이다. 신규 운영에서는 [OBSGRID·PX](../wrf/WRF_WPS_Installation_Guide.md#case-run) 및 CMAQ `CTM_WB_DUST=Y`를 필수 표준으로 채택했으며, PX WRF·MCIP·날림먼지 실제 실행은 검증 예정이다. 토양 NO는 YL95를 유지하고 BDSNP는 별도 개선 과제로 둔다.
+> **2026-12-17 표준 운영 결정:** 이 문서의 날림먼지 미적용은 2026-09 Noah 시험의 한계이다. 신규 FNL 과거 재현 운영에서는 [OBSGRID·PX](../wrf/WRF_WPS_Installation_Guide.md#case-run) 및 CMAQ `CTM_WB_DUST=Y`를 필수 표준으로 채택했으며, PX WRF·MCIP·날림먼지 실제 실행은 검증 예정이다. GFS 예보는 Noah 및 날림먼지 N을 유지한다. 토양 NO는 두 체계 모두 YL95를 유지하고 BDSNP는 별도 개선 과제로 둔다.
 
 > **문서 순서:** 00 목차 → 01 설치 → 02 부산 CASE 실행 → **03 자료 한계·개선 과제(이 문서)**. [CMAQ 문서 목차](00_README_First.md)를 확인하세요.
 >
