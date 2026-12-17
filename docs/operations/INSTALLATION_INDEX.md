@@ -7,8 +7,8 @@
 | 1 | [Rocky Linux](../linux/Rocky_Linux_Installation_Guide.md) | OS, 계정, 네트워크, 기본 도구 |
 | 2 | [GNU Compiler/OpenMPI](../compiler/GNU_Compiler_OpenMPI_Installation_Guide.md) | compiler, MPI |
 | 3 | [공통 라이브러리](../libraries/Common_Libraries_Installation_Guide.md) | zlib/HDF5/netCDF/I/O API |
-| 4 | [WRF/WPS §5–13](../wrf/WRF_WPS_Installation_Guide.md) | WRF 4.5.1 / WPS 4.5 설치·컴파일·검증 |
-| 4-1 | [OBSGRID §16](../wrf/WRF_WPS_Installation_Guide.md#obsgrid-install) | WRF/WPS 설치 후 관측 객관분석 도구 및 window_obs 수정·컴파일; 지상관측자료 준비·실행은 [§17](../wrf/WRF_WPS_Installation_Guide.md#px-case-run)에서 CASE마다 수행 |
+| 4 | [WRF/WPS §5–11](../wrf/WRF_WPS_Installation_Guide.md) | WRF 4.5.1 / WPS 4.5 설치·컴파일·검증 |
+| 4-1 | [OBSGRID §12~13](../wrf/WRF_WPS_Installation_Guide.md#obsgrid-install) | 필수 설치: 관측 객관분석 도구 및 window_obs 수정·컴파일; 지상관측자료 준비·실행은 [§15~21](../wrf/WRF_WPS_Installation_Guide.md#px-case-run)에서 CASE마다 수행 |
 | 5 | [MCIP §5–9](../mcip/MCIP_Installation_Guide.md) | CMAQ 프로젝트, config_cmaq.csh, MCIP 컴파일 |
 | 6 | [SMOKE 5.3 설치](../smoke/01_SMOKE_Installation_Guide.md) | 공식 예제·빌드 검증 |
 | 7 | [SMOKE Grdmat 최초 패치 §7.1](../smoke/04_SMOKE_Busan_Case_Run_Guide.md#busan-grdmat-patch) | 국내 입력 실행 전에 적용한 genagmat.f 수정 |

@@ -23,7 +23,7 @@
 - Linux 기반 모델링 서버/워크스테이션 구축
 - Fortran/C/C++ compiler 및 MPI 병렬환경 구축
 - netCDF, HDF5, I/O API 등 공통 라이브러리 구축
-- WRF/WPS 기반 기상모델링
+- WRF/WPS/OBSGRID 기반 기상모델링(PX/ACM2 표준, CMAQ 날림먼지 연계)
 - MCIP 기반 CMAQ용 기상자료 생산
 - SMOKE 기반 배출량 전처리
 - 국내 배출량(CAPSS 등) 처리
@@ -289,15 +289,18 @@ git clone -b CMAQv5.5.0.3_11Jul2025 https://github.com/USEPA/CMAQ.git CMAQ_REPO
 ├── src/                     # 원본 압축파일·라이브러리 소스·CMAQ_REPO
 ├── WRFV4.5.1/               # 컴파일된 WRF 본체
 ├── WPS-4.5/                 # 컴파일된 WPS 본체
+├── OBSGRID/                 # 표준 관측 객관분석 및 window_obs
 ├── CMAQv5.5/                # MCIP 빌드·실행 프로젝트 및 부산 시험용 CCTM 빌드
 ├── MEGAN/                   # MEGAN 3.2 전처리기, MEGEFP, txt2ioapi
 ├── DATA/
 │   ├── EMIS/MEGAN/          # 공용 식생·배출계수 원자료
 │   ├── WPS_GEOG/            # 정적 지형자료
 │   ├── MET/FNL/YYYY/MM/     # ds083.2 1도 GRIB2, 6시간 간격
+│   ├── MET/OBS/SFC_LITTLE_R/ # ds461.0 지상관측
 │   ├── CAMS/EASTASIA/YYYY/MM/  # CAMS 전지구 예보(27KM 경계·초기조건용) GRIB
 │   └── OCEAN_DMS/           # BODC/SOLAS 해수 DMS 월별 기후값(해양 파일 DMS용)
-├── CASES/BUSAN/TEST_20260901/
+├── CASES/BUSAN/202601/     # 표준 CASE: WPS/OBSGRID/WRF/MCIP/EMIS/CMAQ/POST/LOG
+├── CASES/BUSAN/TEST_20260901/ # 과거 Noah 시험
 │   ├── WPS/
 │   ├── WRF/
 │   ├── MCIP/
@@ -308,6 +311,7 @@ git clone -b CMAQv5.5.0.3_11Jul2025 https://github.com/USEPA/CMAQ.git CMAQ_REPO
 │   └── LOG/
 └── SCRIPTS/
     ├── download_fnl.sh
+    ├── download_sfcobs.sh
     ├── download_cams.py     # CAMS 다운로드 (원본: docs/cmaq/files/)
     └── CAMS/cams2cmaq_icbc.py  # CAMS → 27KM ICON·BCON 변환 (원본: docs/cmaq/files/)
 ```
@@ -326,13 +330,13 @@ git clone -b CMAQv5.5.0.3_11Jul2025 https://github.com/USEPA/CMAQ.git CMAQ_REPO
 OS 설치 및 일반 사용자 woogon 로그인 후 실행한다. 모델 설치·자료·CASE는 같은 루트 아래에서 역할을 분리한다.
 
 ```bash
-mkdir -p /home/woogon/CMAQ_MODEL/{libs,src,DATA/WPS_GEOG,DATA/MET/FNL,DATA/EMIS/MEGAN,SCRIPTS,logs/system,logs/ioapi,tests/compiler_mpi}
-mkdir -p /home/woogon/CMAQ_MODEL/CASES/BUSAN/TEST_20260901/{WPS,WRF,MCIP,EMIS/MEGAN,CMAQ,POST,LOG}
+mkdir -p /home/woogon/CMAQ_MODEL/{libs,src,DATA/WPS_GEOG,DATA/MET/FNL,DATA/MET/OBS/SFC_LITTLE_R,DATA/EMIS/MEGAN,SCRIPTS,logs/system,logs/ioapi,tests/compiler_mpi}
+mkdir -p /home/woogon/CMAQ_MODEL/CASES/BUSAN/202601/{WPS,OBSGRID,WRF,MCIP,EMIS/MEGAN,CMAQ,POST,LOG}
 find /home/woogon/CMAQ_MODEL -maxdepth 3 -type d | sort
 df -h /home/woogon/CMAQ_MODEL
 ```
 
-설치 폴더 WRFV4.5.1/WPS-4.5는 WRF 문서의 소스 압축 해제 단계에서 생성한다. 위 mkdir는 모델을 설치하거나 download_fnl.sh를 생성하지 않는다. libs/src만 있던 예전 구조와 DATA/CASES/SCRIPTS 운영 구조를 구분한다.
+설치 폴더 WRFV4.5.1/WPS-4.5/OBSGRID는 WRF 문서의 소스 압축 해제 단계에서 생성한다. 위 mkdir는 모델을 설치하거나 download_fnl.sh를 생성하지 않는다. libs/src만 있던 예전 구조와 DATA/CASES/SCRIPTS 운영 구조를 구분한다.
 
 ## 4.4 재구축 때 읽을 순서
 
@@ -341,10 +345,10 @@ df -h /home/woogon/CMAQ_MODEL
 | Linux 설치·네트워크·사전 도구 | [Linux 설치 가이드](../linux/Rocky_Linux_Installation_Guide.md) §3~17 |
 | Compiler 설치·SSH·MPI 소스 생성 및 실행 | [Compiler/MPI 가이드](../compiler/GNU_Compiler_OpenMPI_Installation_Guide.md) §3~10 |
 | HDF5/netCDF 원본 다운로드·빌드·I/O API | [공통 라이브러리](../libraries/Common_Libraries_Installation_Guide.md) §2.1~9 |
-| WRF/WPS 빌드와 전체 namelist·개별 실행 | [WRF/WPS 가이드](../wrf/WRF_WPS_Installation_Guide.md) §4~14 |
+| WRF/WPS/OBSGRID 빌드와 표준 CASE 실행 | [WRF/WPS 가이드](../wrf/WRF_WPS_Installation_Guide.md) §4~21 |
 | CMAQ 소스·설정·MCIP 빌드·격자·사례 실행 | [MCIP 가이드](../mcip/MCIP_Installation_Guide.md) §5~10 |
 
-이미 설치된 프로그램은 새 CASE에서 재사용한다. 기존 `txt2ioapi`로 만든 LDF는 가이드의 수정된 `setup_megan32.sh`로 변환기를 다시 빌드하고 교체한다. MCIP는 제공 기록 기준 완료이며 SMOKE는 설치·컴파일 및 공식 예제 검증을 완료했다(2026-10-19). 부산 CAPSS 2023은 4개 도메인, HTAP_v3.2는 27·09·03KM 처리 완료(사용자 실행 기록 기준). 01KM 국외 제외. [06 공식 병합](../smoke/06_SMOKE_Busan_Sector_Merge_Guide.md)과 운영 LDF 일치 확인은 완료됐다. CCTM·ISAM 실행과 자동화는 후속 단계이다. 실제로 성공한 명령이 확보되는 즉시 해당 기존 문서 체계에 기록한다. FNL 다운로드 스크립트 원문·파일 생성·시작/종료 UTC 인자·기간별 검사 명령은 [WRF/WPS §14.3.4](../wrf/WRF_WPS_Installation_Guide.md#fnl-download)에 통합했다.
+이미 설치된 프로그램은 새 CASE에서 재사용한다. 기존 `txt2ioapi`로 만든 LDF는 가이드의 수정된 `setup_megan32.sh`로 변환기를 다시 빌드하고 교체한다. MCIP는 제공 기록 기준 완료이며 SMOKE는 설치·컴파일 및 공식 예제 검증을 완료했다(2026-10-19). 부산 CAPSS 2023은 4개 도메인, HTAP_v3.2는 27·09·03KM 처리 완료(사용자 실행 기록 기준). 01KM 국외 제외. [06 공식 병합](../smoke/06_SMOKE_Busan_Sector_Merge_Guide.md)과 운영 LDF 일치 확인은 완료됐다. CCTM·ISAM 실행과 자동화는 후속 단계이다. 실제로 성공한 명령이 확보되는 즉시 해당 기존 문서 체계에 기록한다. FNL 다운로드 스크립트 원문·파일 생성·시작/종료 UTC 인자·기간별 검사 명령은 [WRF/WPS §15.2](../wrf/WRF_WPS_Installation_Guide.md#fnl-download)에 통합했다.
 
 # 5. Linux 기본 환경
 
@@ -482,7 +486,7 @@ CMAQ 및 SMOKE 모델링 체계의 핵심 입출력 라이브러리.
 
 ---
 
-# 8. WRF/WPS 구축 요구사항
+# 8. WRF/WPS/OBSGRID 표준 구축 요구사항
 
 ## 8.1 목적
 
@@ -495,7 +499,7 @@ CMAQ 및 SMOKE 모델링 체계의 핵심 입출력 라이브러리.
 - ERA5
 - 기존 운영시스템 자료
 
-최종 선택은 기존 시스템 설정과 연구 목적을 비교하여 결정한다.
+2026-12-17 표준 결정: FNL(ds083.2)과 NCEP ADP 지상관측(ds461.0, little_r)을 사용하고 OBSGRID 및 window_obs를 필수 구성으로 채택한다. 기타 기상 입력 후보는 변경 시 검토한다.
 
 ## 8.3 WPS 처리
 
@@ -503,13 +507,15 @@ CMAQ 및 SMOKE 모델링 체계의 핵심 입출력 라이브러리.
 geogrid.exe
 → ungrib.exe
 → metgrid.exe
+→ OBSGRID (지상관측 반영; metoa_em, wrfsfdda 생성)
 ```
 
 ## 8.4 WRF 처리
 
 ```text
-real.exe
-→ wrf.exe
+real.exe (metoa_em)
+→ wrf.exe (PX/ACM2, wrfsfdda 토양 조정)
+→ MCIP → CMAQ (CTM_WB_DUST=Y)
 ```
 
 결과:
@@ -544,9 +550,11 @@ wrfout_d02_*
 - WRF용 `NETCDF`는 별도 설치된 C/Fortran 라이브러리를 묶은 `libs/netCDF-WRF` 통합 링크 디렉터리로 구성 완료했다. 이번 CMAQ 프로젝트 설정도 §3.5.3의 통합 링크 경로를 사용한다.
 - WPS GRIB2 라이브러리 libpng 1.2.50, JasPer 1.900.1은 `libs/grib2`에 설치 완료했다. 현재 FNL GRIB2 입력을 사용한 ungrib·metgrid 성공이 확인되었다.
 - 빌드 스크립트용 `tcsh`(csh)를 설치하고 `perl`, `m4`를 확인했다.
-- CMAQ 연계를 고려하여 PX LSM, ACM2 PBL 등 CMAQ 권장 물리옵션 조합을 우선 검토한다.
+- 표준 구성은 WRF PX LSM·ACM2 PBL, OBSGRID 및 CMAQ 날림먼지이다. 세부 namelist와 연계 검증은 진행 중이며, [표준 가이드 §15~21](../wrf/WRF_WPS_Installation_Guide.md#case-run)을 따른다.
 
-현재 상태: **Phase 3 WRF/WPS 재현 검증 완료.** `TEST_20260901_REPEAT`에서 WPS→real.exe→WRF dmpar 4코어가 정상 종료했고 `SUCCESS COMPLETE WRF` 및 d01~d04 종료시각 `2026-09-02_00:00:00`을 확인했다. 이는 기존 [WRF/WPS 가이드 §14.6.1](../wrf/WRF_WPS_Installation_Guide.md)에 기록된 검증이며 공식 benchmark 완료를 뜻하지 않는다. Phase 4 MCIP 완료 입력은 별도 CASE `TEST_20260901`이다.
+현재 상태: **과거 Noah 기반 WRF/WPS 재현 검증 완료.** `TEST_20260901_REPEAT`에서 WPS→real.exe→WRF dmpar 4코어가 정상 종료했고 `SUCCESS COMPLETE WRF` 및 d01~d04 종료시각 `2026-09-02_00:00:00`을 확인했다. 이는 [WRF/WPS 가이드 부록 B](../wrf/WRF_WPS_Installation_Guide.md#legacy-noah-case)에 기록된 검증이며 공식 benchmark 완료를 뜻하지 않는다. Phase 4 MCIP 완료 입력은 별도 CASE `TEST_20260901`이다.
+
+표준 OBSGRID·window_obs 설치, 1월 관측 176/176 시각·WPS met_em 704개·d01 OBSGRID 완료 기록(2026-12-17 기준). d02~d04, PX WRF 및 날림먼지 연계 검증은 예정이다.
 
 설치 시 확인한 중요 사항(상세 기록: [WRF/WPS 설치 가이드](../wrf/WRF_WPS_Installation_Guide.md)):
 
@@ -715,7 +723,7 @@ REAS 원자료
 
 ## 13.1 식생배출
 
-**결정(2026-11-11):** 기존 운영방식(27·9km MEGAN v2.04, 3·1km BEIS 3.12)을 확인했고, 새 체계는 **CMAQ 5.5 CCTM 인라인 MEGAN 3.2를 4개 도메인에 공통 적용**한다. 토양 NO는 YL95를 쓰며(현재 WRF 지표모델 Noah), SMOKE에서는 생물성 부문을 처리하지 않는다. 근거·설정·후속 결정 사항은 [배출량 개선 계획 §9](../smoke/03_SMOKE_Emission_Improvement_Plan.md#busan-inline-megan)를 따른다. 부산 4개 도메인의 CT3·EFMAP·LDF를 생성했다. 수정한 변환기로 별도 시험에서 4개 도메인의 LDF가 원본 EFP CSV와 일치함을 확인했다. 운영 LDF와 사례 수정본의 일치 확인 및 인라인 MEGAN의 CCTM 연결·시험 실행은 완료되었다(2026-12-10~11). 실제 식생배출량의 정량적 적정성은 별도 검증이 필요하다. 전처리 경로와 절차는 §4.2 및 [MEGAN 3.2 입력 전처리 가이드](../megan/01_MEGAN32_Input_Preprocessing_Guide.md)에서 확인한다.
+**결정(2026-11-11):** 기존 운영방식(27·9km MEGAN v2.04, 3·1km BEIS 3.12)을 확인했고, 새 체계는 **CMAQ 5.5 CCTM 인라인 MEGAN 3.2를 4개 도메인에 공통 적용**한다. 토양 NO는 YL95를 쓰며(과거 시험 Noah, 표준 PX에서도 YL95 유지), SMOKE에서는 생물성 부문을 처리하지 않는다. 근거·설정·후속 결정 사항은 [배출량 개선 계획 §9](../smoke/03_SMOKE_Emission_Improvement_Plan.md#busan-inline-megan)를 따른다. 부산 4개 도메인의 CT3·EFMAP·LDF를 생성했다. 수정한 변환기로 별도 시험에서 4개 도메인의 LDF가 원본 EFP CSV와 일치함을 확인했다. 운영 LDF와 사례 수정본의 일치 확인 및 인라인 MEGAN의 CCTM 연결·시험 실행은 완료되었다(2026-12-10~11). 실제 식생배출량의 정량적 적정성은 별도 검증이 필요하다. 전처리 경로와 절차는 §4.2 및 [MEGAN 3.2 입력 전처리 가이드](../megan/01_MEGAN32_Input_Preprocessing_Guide.md)에서 확인한다.
 
 후보(검토 당시):
 
@@ -734,10 +742,9 @@ REAS 원자료
 
 ## 13.2 기타 자연배출
 
-필요 시 포함:
+표준 포함: Sea salt, Windblown dust (CMAQ `CTM_WB_DUST=Y`, PX 기반 MCIP 연계 검증 예정).
 
-- Sea salt
-- Windblown dust
+추가 필요 시 포함:
 - Wildfire / biomass burning
 - Lightning NOx
 - Marine gas
@@ -1063,7 +1070,7 @@ ncdump -h filename.nc
 - netCDF-Fortran
 - I/O API
 
-## Phase 3. WRF/WPS
+## Phase 3. WRF/WPS/OBSGRID/PX
 
 - 버전: WRF 4.5.1 / WPS 4.5 (§3.5)
 
@@ -1077,7 +1084,7 @@ ncdump -h filename.nc
 | official test | 미완료 |
 | 현재 동아시아·부산 4중 격자 사례 | 반복 사례 WRF 및 원본 사례 MCIP 완료(제공 기록 기준); CMAQ base run 시험 완료(2026-12-10~11) |
 
-반복 검증 CASE는 FNL GRIB2 → FNL:* → met_em → real.exe → WRF 정상 종료까지 완료로 기록되었다. official test는 미완료이며 현재 동아시아·부산 4중 격자 사례 검증과 구분한다.
+표준 후속 검증: OBSGRID·window_obs 설치와 1월 관측·WPS·d01 OBSGRID 완료, d02~d04 및 PX WRF 검증 예정(2026-12-17). 과거 Noah 반복 검증 CASE는 FNL GRIB2 → FNL:* → met_em → real.exe → WRF 정상 종료까지 완료로 기록되었다. official test는 미완료이며 현재 동아시아·부산 4중 격자 사례 검증과 구분한다.
 
 ## Phase 4. MCIP
 
@@ -1111,6 +1118,7 @@ CCTM `cb6r5_ae7_aq`·`m3dry` 빌드와 EPA 12NE3 벤치마크 2일 정상 종료
 - compile
 - official benchmark
 - 실제 domain base run
+- 표준 날림먼지 `CTM_WB_DUST=Y` 및 PX 기반 MCIP 입력 검증 (예정)
 
 ## Phase 7. ISAM
 
@@ -1143,7 +1151,7 @@ CCTM `cb6r5_ae7_aq`·`m3dry` 빌드와 EPA 12NE3 벤치마크 2일 정상 종료
 | `02_GNU_Compiler_MPI_Setup.md` | [GNU Compiler 및 OpenMPI 설치 가이드](../compiler/GNU_Compiler_OpenMPI_Installation_Guide.md) |
 | `03_NetCDF_HDF5_IOAPI_Setup.md` | [공통 라이브러리 구축 기록](../libraries/Common_Libraries_Installation_Guide.md) |
 | `04_WRF_WPS_Install.md` | [WRF/WPS 설치 가이드](../wrf/WRF_WPS_Installation_Guide.md) |
-| `05_WRF_Case_Run.md` | 별도 파일 대신 WRF/WPS 설치 가이드 §14에 통합 |
+| `05_WRF_Case_Run.md` | 별도 파일 대신 WRF/WPS 통합 가이드 §15~21에 통합 |
 | `06_MCIP_Install_Run.md` | [MCIP 구축 가이드](../mcip/MCIP_Installation_Guide.md) |
 
 계획 당시 전체 산출물 목록:
@@ -1367,7 +1375,7 @@ REAS는 버전별 자료기간, species, grid, format이 다를 수 있으므로
 
 본 프로젝트는 다음 조건을 만족할 때 기본 구축이 완료된 것으로 본다.
 
-1. Linux 시스템에서 WRF/WPS를 정상 compile 및 실행할 수 있다.
+1. Linux 시스템에서 WRF/WPS/OBSGRID를 정상 compile하고 PX 기상장 및 CMAQ 날림먼지 연계를 검증할 수 있다.
 2. WRF 결과를 MCIP로 정상 변환할 수 있다.
 3. SMOKE 5.3 설치·컴파일 및 공식 example case 검증은 완료(2026-10-19, 사용자 제공 문서 기준)이다. 부산 실제 배출량·CMAQ 연계 검증은 별도이며, 종료 상태·정상 종료 기록·날짜·격자·종·단위·수치 QA를 함께 확인한다.
 4. CMAQ official benchmark를 reference 수준으로 재현할 수 있다.

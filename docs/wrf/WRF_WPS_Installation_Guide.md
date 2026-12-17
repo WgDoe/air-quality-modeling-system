@@ -1,40 +1,67 @@
-# CMAQ 모델링 시스템 WRF/WPS/OBSGRID 구축 가이드
+# CMAQ 표준 기상 모델링 시스템 구축 및 운영 가이드 (WRF/WPS/OBSGRID/PX)
 
-> **2026-12-17 사용자 제공 실행 기록 반영:** 기존 WRF/WPS(Noah) 검증 절차는 §1~15에 보존하고, 2026년 연간 성능 비교용 OBSGRID·PX 전환 절차를 §16~17에 통합한다. 기존 신규 시스템의 시험 CASE와 실제 운영 CMAQ 4.7.1은 서로 구분한다. OBSGRID 설치, 지상관측자료 176/176 시각 준비, WPS 704개 met_em 생성, d01 OBSGRID(2026-12-16)는 완료 기록이 있고, d02~d04 OBSGRID는 예정이다. PX WRF 및 날림먼지 적용은 아직 검증되지 않았다.
+> **표준 구성 결정 — 2026-12-17:** 개발 중인 CMAQ 5.5 시스템은 OBSGRID와 PX 지표모델을 필수 기상 처리 단계로 채택하고, CMAQ 날림먼지(windblown dust)를 표준으로 포함한다. 기존 Noah 시험은 과거 재현 기록으로만 보존한다. 표준 채택과 실행 검증은 별개이다. 현재 OBSGRID·window_obs 설치, 1월 관측 176/176 및 WPS met_em 704개, d01 OBSGRID 완료 기록이 있으며 d02~d04, PX WRF, MCIP 및 날림먼지 연계는 검증 예정이다.
 
-- 최초 구축: WRF/WPS §1~13 → [OBSGRID 설치·컴파일 §16](#obsgrid-install)
-- 2026년 월별 CASE: [OBSGRID·PX 실행 §17](#px-case-run) (real.exe/WRF PX 설정 확정 및 검증 전)
-- 기존 Noah 검증 사례: [§14 입력파일 준비와 프로그램별 실행 순서](#case-run)
-- 반복 실행 및 설치 목차: [운영 문서](../operations/README.md)
+| 작업 | 본문 |
+|---|---|
+| 전체 흐름·환경 | §1~3 |
+| 최초 설치 | §4~11 WRF/WPS, [§12 OBSGRID](#obsgrid-install), §13 window_obs, §14 확인 |
+| 매월 입력자료 준비 | [§15 정적 자료·FNL·지상관측](#case-run) |
+| CASE 설정 | §16 |
+| 프로그램 실행 | §17 WPS → [§18 OBSGRID](#obsgrid-run) → §19 real.exe → §20 WRF(PX) |
+| 후속 연계 | §21 MCIP 및 CMAQ |
+| 과거 Noah 시험 | [부록 B](#legacy-noah-case) (표준 아님) |
 
-## 1. 목적
-Rocky Linux 기반 CMAQ 통합 대기질 모델링 시스템의 Phase 3(WRF/WPS/OBSGRID) 설치·자료 준비·사례 실행·오류 해결 절차를 하나의 문서로 기록한다.
+## 1. 목적 및 표준 모델링 체계
 
-이 문서는 실제 구축 과정에서 발생한 문제를 모두 해결한 뒤, **처음부터 오류 없이 따라 할 수 있는 순서**로 재구성한 것이다. 각 단계의 `> 참고` 상자에는 해당 조치가 필요한 이유와, 생략했을 때 나타나는 오류를 적었다. 실제 구축 중에 겪은 문제의 경위는 [부록 A](#부록-a-구축-중-발생한-문제-기록)에 따로 정리했다.
+Rocky Linux에서 CMAQ 5.5의 기상 입력을 재현 가능하게 생성하는 표준 설치·실행 가이드이다. 2026년 연간 결과를 기존 운영 CMAQ 4.7.1과 비교하며, 그 목적을 넘어 이후 신규 시스템의 기본 운영 절차로 적용한다.
 
-기존 WRF/WPS 설치 순서(이후 OBSGRID §16 추가):
+### 1.1 표준 처리 흐름
 
 ```text
-4장  공통 실행 규칙 확인
-  ↓
-5장  시스템 패키지 설치 (tcsh 등)
-  ↓
-6장  OpenMPI 환경 등록
-  ↓
-7장  netCDF 통합 링크 디렉터리 + HDF5 경로 등록
-  ↓
-8장  GRIB2 라이브러리 (libpng, JasPer)
-  ↓
-9장  설치 전 환경 최종 점검
-  ↓
-10장 WRF 4.5.1 (다운로드 → landread 교체 → configure → compile → 확인)
-  ↓
-11장 WPS 4.5   (다운로드 → configure → compile → 확인)
+정적 지형자료 → geogrid ─────┐
+FNL (ds083.2) → ungrib ──────┴→ metgrid → met_em ─┐
+지상관측 (ds461.0) → window_obs → little_r ───────┴→ OBSGRID
+                                   ├→ metoa_em → real.exe → wrfinput / wrfbdy
+                                   └→ wrfsfdda ──────────────┐
+                                                               ↓
+                                      WRF 4.5.1 (PX / ACM2) → wrfout
+                                                               ↓
+                                      MCIP 5.5 → CMAQ 5.5 (CTM_WB_DUST=Y)
 ```
 
-기존 Noah 설정의 상태(2026-10-09 실행 검증 기준): **Phase 3 WRF/WPS 완료.** 반복 검증 CASE `TEST_20260901_REPEAT`에서 geogrid→ungrib→metgrid, `real.exe`, WRF dmpar 4코어 계산이 모두 정상 완료되었다. `rsl.error.0000`에서 `d01 2026-09-02_00:00:00 wrf: SUCCESS COMPLETE WRF`를 확인했고 d01~d04가 모두 요청 종료시각 `2026-09-02_00:00:00`까지 도달했다. 설치는 아래 절차, 자료 준비·namelist·실행·출력 확인은 이 문서 §14를 따른다.
+설치 순서는 공통 환경 → WRF → WPS → OBSGRID → window_obs이다. CASE마다 설치하지 않고 입력자료·기간·설정·산출물을 검증한 뒤 다음 단계로 진행한다. 본문의 실행 예는 2026년 1월 부산 4개 도메인(27/9/3/1 km)이다. 확인되지 않은 명령·설정은 검증 전 예시로 표시한다.
 
-완료 상태는 기존 사용자 제공 종료 메시지와 시간 확인 기록에 근거한다. 이번 문서 검토에서는 서버 원본 로그·출력을 직접 열거나 WRF를 재실행하지 않았다. 반복 사례 정상 종료는 비트 단위 결과 동일성이나 공식 benchmark 검증을 뜻하지 않는다.
+### 1.2. PX 지표모델을 도입하는 이유
+
+#### 1.2.1 목적: 황사(지표면 먼지) 재현
+
+기존 운영체계는 황사가 와도 모델 PM 농도가 낮아 재현성이 매우 낮았다. 새 체계는 두 경로로 이를 보완한다.
+
+| 경로 | 내용 | 상태 |
+|---|---|---|
+| 도메인 밖에서 들어오는 먼지 | 27KM 경계조건을 CAMS로 만들면서 황사를 미세·조대 모드로 넣음 | 적용 완료 ([CMAQ 01 §9](../cmaq/01_CCTM_Installation_Guide.md#cams-tools)) |
+| 도메인 안 발원지의 먼지 | CMAQ 날림먼지(windblown dust) 모듈 사용 | **표준 구성으로 채택** — 실행 검증 예정 |
+
+27KM 도메인(북위 19.9~53.9°, 동경 91.7~160.3°) 안에 한반도로 오는 황사의 주요 발원지가 포함된다. MCIP GRIDCRO2D로 확인한 격자 수: 고비사막 약 560, 내몽골·오르도스 약 600, 황토고원 약 280, 만주·커얼친 약 200, 바단지린 약 150. 타클라마칸은 기존 자료에서 도메인 밖으로 판단했으며 외부 유입은 CAMS 경계조건을 활용한다. 정확한 발원지 포함 범위는 격자 마스크로 확인한다.
+
+#### 1.2.2 CMAQ 날림먼지 모듈이 PX를 전제로 하는 이유
+
+- EPA는 CMAQ 5.4부터 날림먼지에 필요한 토지이용 정보를 MCIP·WRF에서 가져오도록 바꾸었고, 날림먼지를 켤 때 WRF 4.1 이상과 PX 지표모델 사용을 강하게 권장한다.
+- 날림먼지 모듈은 PX 최상층 토양(1 cm) 수분을 기준으로 만들어졌다. Noah의 최상층은 10 cm로 더 두껍고 습해서, Noah와 함께 쓰면 먼지 배출이 거의 0으로 나올 수 있다고 EPA 개발진이 설명했다. 이 때문에 CMAQ 실행 스크립트에서는 PX가 아니면 이 옵션을 쓰지 않도록 막아 두었다.
+- 따라서 과거 시험 설정(Noah)에서는 날림먼지 옵션만 켜는 것이 의미가 없다.
+
+#### 1.2.3 PX와 함께 OBSGRID가 필요한 이유
+
+PX는 계산 중에 모델의 2m 기온·습도를 **지표 분석장**과 비교해, 차이가 나면 토양수분·토양 온도를 조금씩 고치는(soil nudging) 방식으로 설계되었다. 이 지표 분석장 파일(`wrfsfdda`)을 OBSGRID가 지상 관측으로 만든다. 토양 조정이 없으면 한 달을 이어 돌릴 때 토양수분이 실제에서 벗어날 수 있고, 토양수분은 먼지 배출 계산에 직접 들어간다.
+
+#### 1.2.4 기대와 한계
+
+- 기대: 황사의 도착 시점·공간 분포 재현, 황사일 PM10 상승 반영
+- 한계: 동아시아에서 CMAQ 기본 먼지 모듈은 농도를 과소 모의하는 경향이 보고되어 있다(Dong et al., 2016; Kong et al., 2024, 2025). 3~4월 결과로 평가한 뒤 필요하면 배출 보정·건성침착 개선을 검토한다.
+- 토양 NO는 YL95를 유지한다. PX로 BDSNP 사용이 가능해지지만, 동시에 바꾸면 효과를 구분할 수 없어 다음 단계로 미룬다.
+
+---
 
 ## 2. 구축 환경
 
@@ -63,12 +90,12 @@ Rocky Linux 기반 CMAQ 통합 대기질 모델링 시스템의 Phase 3(WRF/WPS/
 ├── src/                     # 원본 압축파일·라이브러리 소스·CMAQ_REPO
 ├── WRFV4.5.1/               # 컴파일된 WRF 본체
 ├── WPS-4.5/                 # 컴파일된 WPS 본체
-├── OBSGRID/                 # 관측 객관분석 및 window_obs 도구 (§16)
+├── OBSGRID/                 # 관측 객관분석 및 window_obs 도구 (§12)
 ├── CMAQv5.5/                # MCIP·CCTM 빌드·실행 프로젝트
 ├── DATA/
 │   ├── WPS_GEOG/            # 정적 지형자료
 │   ├── MET/FNL/YYYY/MM/     # ds083.2 1도 GRIB2, 6시간 간격
-│   └── MET/OBS/SFC_LITTLE_R/ # ds461.0 지상관측 (§17)
+│   └── MET/OBS/SFC_LITTLE_R/ # ds461.0 지상관측 (§15)
 ├── CASES/BUSAN/TEST_20260901/
 │   ├── WPS/
 │   ├── WRF/
@@ -77,7 +104,7 @@ Rocky Linux 기반 CMAQ 통합 대기질 모델링 시스템의 Phase 3(WRF/WPS/
 │   ├── CMAQ/
 │   ├── POST/
 │   └── LOG/
-├── CASES/BUSAN/202601/      # PX 전환 1월 CASE (§17.4)
+├── CASES/BUSAN/202601/      # 표준 PX 1월 CASE (§16.2)
 └── SCRIPTS/
     ├── download_fnl.sh
     └── download_sfcobs.sh
@@ -95,11 +122,11 @@ Rocky Linux 기반 CMAQ 통합 대기질 모델링 시스템의 Phase 3(WRF/WPS/
 |---|---|---|
 | WRF | 4.5.1 (태그 `v4.5.1`) | 결합형 WRF-CMAQv5.5의 공식 호환범위(WRF 4.4~4.5.1)의 상한 |
 | WPS | 4.5 (태그 `v4.5`) | WRF 4.5.x와 짝을 이루는 버전 |
-| OBSGRID | 커밋 `d31e8291e98e1a4ae7e2049af14e6942000121f2` | 버전 고정 및 설치 절차는 §16.3 참조 |
+| OBSGRID | 커밋 `d31e8291e98e1a4ae7e2049af14e6942000121f2` | 버전 고정 및 설치 절차는 §12.3 참조 |
 | libpng | 1.2.50 | WRF 공식 컴파일 튜토리얼 버전 |
 | JasPer | 1.900.1 | WRF 공식 컴파일 튜토리얼 버전 |
 
-- 분리 실행(WRF → MCIP → CMAQ)은 CMAQ 5.5의 MCIP로 처리한다.
+- 표준 분리 실행은 WPS → OBSGRID → WRF(PX) → MCIP → CMAQ 5.5(날림먼지 포함)이다.
 - 향후 결합 실행(WRF-CMAQ)으로 확장할 때 WRF를 재설치할 필요가 없다.
 - CMAS 포럼에는 WRF 4.5.2로 결합 모델을 빌드했을 때 benchmark가 중단되고, WRF 4.5.1로 재빌드하자 정상 실행된 사례가 보고되어 있다.
 
@@ -707,9 +734,339 @@ ungrib.exe -> ungrib/src/ungrib.exe
 
 ---
 
-## 12. 환경 설정 요약
+---
 
-### 12.1 `~/.bashrc`에 추가한 내용
+<a id="obsgrid-install"></a>
+
+## 12. OBSGRID 설치 및 컴파일
+
+> **보조파일 관리:** OBSGRID 소스 수정본과 CASE 설정 파일은 [`docs/wrf/files/obsgrid/`](files/obsgrid/)에서 관리한다. GitHub에서 해당 파일을 내려받은 뒤 아래 명령을 실행하며, 설치 시 md5를 확인한다. `AQM_SERVER`는 실제 접속 가능한 서버 주소로 바꿔 사용한다. 공개 저장소에는 내부 IP 주소를 기재하지 않는다.
+
+**CASE마다 하는 관측자료 다운로드·OBSGRID 실행은 [§15~21 표준 CASE 실행](#px-case-run)를 따른다.** 이 장은 새 시스템에 처음 설치할 때만 따라 한다.
+
+### 12.1. 목적
+
+WRF 지표모델을 PX(Pleim-Xiu)로 바꾸면서 필요한 **OBSGRID**와 관측자료 자르기 도구 **window_obs**의 다운로드·컴파일 절차를 기록한다. PX를 도입하는 이유와 기존 설정과의 차이는 [§1.2 및 §16.3](#1-목적-및-표준-모델링-체계)에 정리했다.
+
+OBSGRID는 WPS의 metgrid 결과(`met_em`, FNL 첫 추정장)에 지상 관측자료를 객관분석으로 섞는 **전처리 프로그램**이다.
+
+```text
+WPS (geogrid → ungrib → metgrid) → OBSGRID → real.exe → wrf.exe
+```
+
+| OBSGRID 생성 파일 | 쓰는 곳 | 용도 |
+|---|---|---|
+| `metoa_em.d0X.*` | real.exe (`met_em` 대신 입력) | 관측이 반영된 초기·경계 입력장 |
+| `wrfsfdda_d0X` | wrf.exe (`grid_sfdda=1`) | 지표 분석 너징, **PX 토양 조정(`pxlsm_soil_nudge=1`)** |
+| `OBS_DOMAIN*` | wrf.exe (`obs_nudge_opt=1`) | 관측 너징 — **현재 계획에서는 사용하지 않음** |
+
+이 문서는 실제 구축에서 발생한 문제를 해결한 뒤 **처음부터 오류 없이 따라 할 수 있는 순서**로 정리한 것이다. 각 단계의 `> 참고` 상자에 조치 이유와 생략 시 오류를 적었다. 실제 문제 경위는 [부록 A.2](#obsgrid-troubleshooting)에 있다.
+
+설치 순서:
+
+```text
+§12.4  (재설치할 때만) 기존 설치 정리
+  ↓
+§12.5  소스 다운로드 (커밋 고정 압축파일)
+  ↓
+§12.6  수정한 configure.defaults 올리기 (SFTP)
+  ↓
+§12.7  configure → §12.8 compile → §12.9 설치 확인
+  ↓
+§13 window_obs (관측자료 도메인 자르기 도구) 수정·컴파일
+```
+
+현재 상태(2026-12-15 실행 검증 기준): **설치 완료.** 새 시스템에서 사용자가 이 문서 순서대로 직접 재설치해 `obsgrid.exe`, `window_obs.exe` 생성과 netCDF 연결을 확인했다. `window_obs.exe`로 실제 관측 파일(2026-01-01 00 UTC) 자르기를 확인했다(§13.4). OBSGRID 실제 CASE 실행 결과는 [§18](#obsgrid-run)에 기록한다.
+
+### 12.2. 구축 환경
+
+- OS: Rocky Linux 9.8, x86_64, **시스템 언어 한국어**
+- 사용자: `woogon`, 서버 주소 `AQM_SERVER`(실제 주소로 바꾸어 사용) (호스트명 AQM)
+- 프로젝트 루트: `/home/woogon/CMAQ_MODEL`
+- CPU 코어: 4 / 메모리: 약 32 GB
+- GCC / GFortran: 11.5.0
+- netCDF: 이 문서 §7의 통합 링크 디렉터리 `libs/netCDF-WRF` (`~/.bashrc`에 `NETCDF` 등록됨)
+
+선행 문서:
+
+- [공통 라이브러리 구축 기록](../libraries/Common_Libraries_Installation_Guide.md)
+- [WRF/WPS 구축 가이드](../wrf/WRF_WPS_Installation_Guide.md) — WRF·WPS 설치와 `NETCDF` 환경변수 등록이 끝나 있어야 한다.
+
+설치 후 디렉터리 구조:
+
+```text
+/home/woogon/CMAQ_MODEL/
+├── src/
+│   └── OBSGRID-d31e829.tar.gz        # 원본 압축파일 (커밋 고정)
+├── OBSGRID/                           # 컴파일된 OBSGRID 본체
+│   ├── arch/configure.defaults        # 수정본 (§12.6)
+│   ├── arch/configure.defaults.orig   # 원본 보관
+│   ├── obsgrid.exe -> src/obsgrid.exe
+│   ├── compile.log
+│   └── util/
+│       ├── window_obs.F               # 수정본 (§13)
+│       ├── window_obs.F.orig          # 원본 보관
+│       └── window_obs.exe
+├── WRFV4.5.1/
+└── WPS-4.5/
+```
+
+### 12.3. 버전 확정
+
+| 구성요소 | 버전 | 근거 |
+|---|---|---|
+| OBSGRID | 공식 저장소 `wrf-model/OBSGRID` master, 커밋 `d31e8291e98e1a4ae7e2049af14e6942000121f2` (2018-10-12) | 공식 릴리스 태그가 없어 2026-12-14 시점 master 최종 커밋으로 고정 |
+
+> **참고:** OBSGRID 저장소에는 릴리스가 없고 2016년 이전 태그 2개만 있다. 재현성을 위해 위 커밋 번호의 압축파일을 받아 `src/`에 보관한다.
+
+이 문서와 함께 쓰는 파일(`docs/wrf/files/obsgrid/`):
+
+| 파일 | 서버 위치 | md5 |
+|---|---|---|
+| [`configure.defaults`](files/obsgrid/configure.defaults) | `OBSGRID/arch/configure.defaults` | `4435f460ddf17ea214d2ab15fa9e3750` |
+| [`window_obs.F`](files/obsgrid/window_obs.F) | `OBSGRID/util/window_obs.F` | `1d5a95ddb393e95ba0407e8086adf565` |
+
+---
+
+### 12.4. (재설치할 때만) 기존 설치 정리
+
+처음 설치하는 시스템이면 **이 장을 건너뛴다.**
+
+```bash
+cd /home/woogon/CMAQ_MODEL
+ls -d OBSGRID src/OBSGRID_REPO src/OBSGRID-* 2>/dev/null
+```
+
+위 명령에 나온 폴더·파일만 지운다. 다시 만들 수 있는 산출물이므로 백업하지 않는다.
+
+```bash
+cd /home/woogon/CMAQ_MODEL
+rm -rf OBSGRID src/OBSGRID_REPO src/OBSGRID-d31e829.tar.gz
+```
+
+> **참고:** `rm -rf`는 되돌릴 수 없다. 반드시 `cd /home/woogon/CMAQ_MODEL`로 이동한 뒤 위 줄을 그대로 복사해 실행한다.
+
+---
+
+### 12.5. 소스 다운로드
+
+#### 12.5.1 압축파일 받기
+
+```bash
+cd /home/woogon/CMAQ_MODEL/src
+wget -O OBSGRID-d31e829.tar.gz https://github.com/wrf-model/OBSGRID/archive/d31e8291e98e1a4ae7e2049af14e6942000121f2.tar.gz
+ls -lh OBSGRID-d31e829.tar.gz
+```
+
+정상 결과: 크기가 약 650K인 `OBSGRID-d31e829.tar.gz`가 보인다.
+
+#### 12.5.2 압축 풀기와 폴더 이름 정리
+
+```bash
+cd /home/woogon/CMAQ_MODEL
+tar -xzf src/OBSGRID-d31e829.tar.gz
+mv OBSGRID-d31e8291e98e1a4ae7e2049af14e6942000121f2 OBSGRID
+ls OBSGRID
+```
+
+정상 결과: `arch  clean  compile  configure  namelist.oa  src  util ...` 등이 보인다.
+
+> **참고:** 압축을 풀면 커밋 번호 전체가 붙은 폴더가 생긴다. [구축 기본계획](../planning/00_CMAQ_Project_Master_Plan.md) §4.2 구조에 맞춰 프로젝트 루트 아래 `OBSGRID`로 바꾼다.
+
+---
+
+### 12.6. 수정한 configure.defaults 올리기
+
+#### 12.6.1 원본 보관
+
+```bash
+cd /home/woogon/CMAQ_MODEL/OBSGRID/arch
+cp configure.defaults configure.defaults.orig
+md5sum configure.defaults.orig
+```
+
+정상 결과: `6431387d57a270f1ccfaa37541b3b0c1  configure.defaults.orig`
+
+#### 12.6.2 수정본 올리기 (SFTP)
+
+[`configure.defaults`](files/obsgrid/configure.defaults)를 Windows PC에 내려받은 뒤 아래 위치에 **덮어쓴다.** PowerShell에서는 서버 접속 창이 아닌 새 창에서 실행한다.
+
+```powershell
+scp $HOME\Downloads\configure.defaults woogon@AQM_SERVER:/home/woogon/CMAQ_MODEL/OBSGRID/arch/configure.defaults
+```
+
+#### 12.6.3 확인
+
+```bash
+cd /home/woogon/CMAQ_MODEL/OBSGRID/arch
+md5sum configure.defaults configure.defaults.orig
+diff configure.defaults.orig configure.defaults
+```
+
+정상 결과:
+
+- 수정본 `4435f460ddf17ea214d2ab15fa9e3750`, 원본 `6431387d57a270f1ccfaa37541b3b0c1`
+- `diff`: gfortran 설정 구간의 아래 세 줄만 다르다.
+
+```text
+45,46c45,46
+< FFLAGS		=	-ffree-form -O -fconvert=big-endian -frecord-marker=4
+< F77FLAGS	=	-ffixed-form -O -fconvert=big-endian -frecord-marker=4
+---
+> FFLAGS		=	-ffree-form -O -fconvert=big-endian -frecord-marker=4 -fallow-argument-mismatch
+> F77FLAGS	=	-ffixed-form -O -fconvert=big-endian -frecord-marker=4 -fallow-argument-mismatch
+51c51
+< CPP		=	/usr/bin/cpp -C -P -traditional
+---
+> CPP		=	/usr/bin/cpp -P -traditional
+```
+
+| 수정 | 이유 |
+|---|---|
+| `CPP`에서 `-C` 제거 | 최신 cpp는 `-C`가 있으면 결과 파일 맨 앞에 GNU C 라이브러리 저작권 주석(`/* Copyright ...`)을 넣어 모든 Fortran 소스가 실패한다. WPS의 gfortran 설정과 같은 `-P -traditional`로 맞춘다. |
+| `FFLAGS`, `F77FLAGS`에 `-fallow-argument-mismatch` 추가 | gfortran 10 이상은 같은 서브루틴을 다른 형태(스칼라/배열)의 인자로 부르면 오류로 처리한다. |
+
+> **참고: 왜 `configure.oa`가 아니라 `configure.defaults`를 고치나** `./configure`를 다시 실행하면 `configure.oa`가 새로 만들어져 직접 고친 내용이 사라진다. 원본 설정을 고쳐 두면 configure를 다시 해도 수정이 유지된다(이 문서 §4.3과 같은 원칙).
+
+---
+
+### 12.7. configure
+
+```bash
+cd /home/woogon/CMAQ_MODEL/OBSGRID
+source ~/.bashrc
+echo $NETCDF
+LC_ALL=C ./configure
+```
+
+- `echo $NETCDF` 결과가 `/home/woogon/CMAQ_MODEL/libs/netCDF-WRF`인지 먼저 확인한다.
+- 플랫폼 선택 화면에서 **`2`** (`PC Linux i486 i586 i686 x86_64, gfortran compiler`)를 입력한다.
+
+정상 결과: `Configuration successful. To build the OBSGRID, type: compile`
+
+확인:
+
+```bash
+grep -E "^(FC|FFLAGS|CPP)" configure.oa
+```
+
+`FFLAGS` 끝에 `-fallow-argument-mismatch`, `CPP`가 `/usr/bin/cpp -P -traditional`이면 §12.6 수정이 반영된 것이다.
+
+> **참고:** 번호 입력을 받는 명령이므로 `tee`를 붙이지 않는다(이 문서 §4.2와 같은 규칙).
+
+---
+
+### 12.8. compile
+
+```bash
+cd /home/woogon/CMAQ_MODEL/OBSGRID
+LC_ALL=C ./compile 2>&1 | tee compile.log
+```
+
+1분 이내에 끝난다.
+
+---
+
+### 12.9. 설치 확인
+
+#### 12.9.1 실행 파일과 오류
+
+```bash
+cd /home/woogon/CMAQ_MODEL/OBSGRID
+ls -l obsgrid.exe src/obsgrid.exe
+grep -E "Error" compile.log | sort | uniq -c
+```
+
+정상 결과:
+
+- `obsgrid.exe -> src/obsgrid.exe`, `src/obsgrid.exe` (약 440 KB)
+- 오류는 **아래 두 줄만** 나온다.
+
+```text
+      1 make: [Makefile:61: plot_level.exe] Error 1 (ignored)
+      1 make: [Makefile:64: plot_soundings.exe] Error 1 (ignored)
+```
+
+> **참고:** `plot_level.exe`, `plot_soundings.exe`는 NCAR Graphics(`-lncarg`)가 필요한 그림 확인용 도구로, 이 시스템에서는 만들지 않는다. 이 두 줄 외에 `Rank mismatch`나 `Invalid character in name`이 보이면 §12.6 수정이 반영되지 않은 것이다.
+
+#### 12.9.2 라이브러리 연결
+
+```bash
+cd /home/woogon/CMAQ_MODEL/OBSGRID
+ldd src/obsgrid.exe | grep -E "netcdf|not found"
+```
+
+정상 결과: `libnetcdf.so.22`, `libnetcdff.so.7`이 `libs/` 아래 경로로 연결되고 `not found`가 없다.
+
+---
+
+---
+
+## 13. window_obs 설치 (관측자료 영역 추출)
+
+### 13.1 필요한 이유
+
+지상 관측자료(NCEP ADP ds461.0, little_r)는 6시간마다 전 세계 관측이 담긴 약 145 MB 파일이다. 1월 CASE 기간(176개 시각)만 약 25 GB이므로, 받자마자 우리 27KM 도메인 범위로 잘라 보관한다. OBSGRID에 포함된 `util/window_obs.F`가 이 기능을 하지만 **범위가 소스 안에 미국(북위 20~60°, 서경 130~60°)으로 고정**되어 있어 수정해야 한다.
+
+| 항목 | 원본 | 수정 |
+|---|---|---|
+| 위도 | 20 ~ 60 | **15 ~ 60** |
+| 경도 | -130 ~ -60 | **85 ~ 165** |
+
+부산 EASTASIA 27KM 도메인(북위 19.9~53.9°, 동경 91.7~160.3°, MCIP GRIDCRO2D 기준)보다 사방 약 5° 넓게 잡았다. 도메인 가장자리 분석에 바깥 관측도 쓰이기 때문이다.
+
+### 13.2 원본 보관과 수정본 올리기
+
+```bash
+cd /home/woogon/CMAQ_MODEL/OBSGRID/util
+cp window_obs.F window_obs.F.orig
+md5sum window_obs.F.orig
+```
+
+정상 결과: `133edde2819ee44e6bebaead9e75ba6e  window_obs.F.orig`
+
+[`window_obs.F`](files/obsgrid/window_obs.F)를 아래 위치에 덮어쓴다(PowerShell 새 창).
+
+```powershell
+scp $HOME\Downloads\window_obs.F woogon@AQM_SERVER:/home/woogon/CMAQ_MODEL/OBSGRID/util/window_obs.F
+```
+
+### 13.3 확인과 컴파일
+
+```bash
+cd /home/woogon/CMAQ_MODEL/OBSGRID/util
+md5sum window_obs.F
+diff window_obs.F.orig window_obs.F
+gfortran -ffree-form -O window_obs.F -o window_obs.exe
+ls -l window_obs.exe
+```
+
+정상 결과:
+
+- md5: `1d5a95ddb393e95ba0407e8086adf565`
+- `diff`: 위경도 네 줄과 주석 한 줄(`! BUSAN EASTASIA 27KM domain ...`)만 다르다.
+- `window_obs.exe` (약 22 KB) 생성
+
+> **참고:** 파일 하나짜리 프로그램이라 configure가 필요 없다. 사용법은 입력 파일을 `fort.10` 이름으로 연결하고 실행하면 범위 안의 관측만 `fort.11`로 써 준다. 실제 CASE에서는 [§15.3](#153-지상-관측자료-다운로드자르기)의 `download_sfcobs.sh`가 자동으로 호출한다.
+
+### 13.4 확인 기록 (2026-12-15)
+
+`SURFACE_OBS:2026010100` 한 파일로 직접 시험한 결과:
+
+| 항목 | 전 세계 원본 | 자른 결과 |
+|---|---|---|
+| 파일 크기 | 143 MB | 6.0 MB |
+| 관측 지점 수 (`FM-` 줄) | 145,288 | 6,044 |
+| 위도 범위 | — | 15.03 ~ 59.93 |
+| 한반도(33~39°N, 124~131°E) 관측 | — | 674 |
+
+---
+
+---
+
+## 14. 환경 설정 요약
+
+### 14.1 `~/.bashrc`에 추가한 내용
 
 ```bash
 # OpenMPI (Rocky package, Environment Modules)
@@ -731,25 +1088,27 @@ export LD_LIBRARY_PATH=$CMAQ_LIBS/grib2/lib:$LD_LIBRARY_PATH
 
 > **참고:** `$CMAQ_LIBS`는 공통 라이브러리 단계에서 등록한 변수이므로, 위 설정은 그 아래에 있어야 한다.
 
-### 12.2 명령 실행 시에만 붙이는 설정
+### 14.2 명령 실행 시에만 붙이는 설정
 
 `.bashrc`에 등록하지 않고 해당 명령 앞에만 붙인다.
 
 | 설정 | 적용 명령 | 이유 |
 |---|---|---|
-| `LC_ALL=C` | WRF/WPS configure, compile | 한국어 로케일 출력 파싱 오류 방지 (4.1) |
+| `LC_ALL=C` | WRF/WPS/OBSGRID configure, compile | 한국어 로케일 출력 파싱 오류 방지 (4.1) |
 | `WRF_DIR=/home/woogon/CMAQ_MODEL/WRFV4.5.1` | WPS configure | WRF 폴더명이 WPS 기본 탐색 이름과 다름 (11.3) |
 | `MPI_LIB=` | WPS compile | OpenMPI module의 `MPI_LIB`가 링크 명령에 들어가는 것 방지 (11.5) |
 
-### 12.3 소스 수정 사항
+### 14.3 소스 수정 사항
 
 | 파일 | 조치 | 이유 |
 |---|---|---|
 | `WRFV4.5.1/share/landread.c` | `landread.c.dist`로 교체 (원본은 `landread.c.orig`) | Rocky 9의 rpc 헤더 부재, moving nest 미사용 (10.3) |
+| `OBSGRID/arch/configure.defaults` | gfortran 호환 플래그 및 CPP 수정 | §12.6 |
+| `OBSGRID/util/window_obs.F` | 동아시아 관측 범위로 수정 | §13 |
 
 ---
 
-## 13. 완료 현황
+### 14.4 설치 완료 현황
 
 | 구성요소 | 버전 | 위치 | 실행파일 | 상태 |
 |---|---|---|---|---|
@@ -758,15 +1117,815 @@ export LD_LIBRARY_PATH=$CMAQ_LIBS/grib2/lib:$LD_LIBRARY_PATH
 | netCDF 통합 링크 | 4.9.3 / 4.6.2 | `libs/netCDF-WRF` | - | 구성 완료 |
 | WRF | 4.5.1 | `WRFV4.5.1` | `wrf.exe`, `real.exe`, `ndown.exe`, `tc.exe` | 설치·컴파일·반복 사례 실행 검증 완료. `TEST_20260901_REPEAT` WPS·real.exe·WRF dmpar 4코어 정상 종료, `SUCCESS COMPLETE WRF` 및 d01~d04 종료시각 `2026-09-02_00:00:00` 확인 |
 | WPS | 4.5 | `WPS-4.5` | `geogrid.exe`, `ungrib.exe`, `metgrid.exe` | 설치·컴파일·반복 사례 실행 검증 완료. `TEST_20260901_REPEAT` WPS·real.exe·WRF dmpar 4코어 정상 종료, `SUCCESS COMPLETE WRF` 및 d01~d04 종료시각 `2026-09-02_00:00:00` 확인 | 
-| OBSGRID / window_obs | 고정 커밋 / 수정본 | `OBSGRID/` | `obsgrid.exe`, `window_obs.exe` | 설치 및 도메인 자르기 검증 완료(2026-12-15); 실제 CASE 진행상황 §17.1 |
+| OBSGRID / window_obs | 고정 커밋 / 수정본 | `OBSGRID/` | `obsgrid.exe`, `window_obs.exe` | 설치 및 도메인 자르기 검증 완료(2026-12-15); 실제 CASE 진행상황 §16.1 |
 
-Phase 3의 기존 Noah 반복 검증은 완료로 기록한다(§14.6.1). Phase 4 MCIP는 원본 CASE `TEST_20260901`의 d01~d04 변환 완료 기록이며 [MCIP 가이드](../mcip/MCIP_Installation_Guide.md) §10.6을 따른다. SMOKE 설치·컴파일 및 공식 예제 검증은 완료(2026-10-19, 사용자 제공 문서 기준)이다([SMOKE 가이드](../smoke/01_SMOKE_Installation_Guide.md)). 이후 부산 4개 도메인 CCTM 시험 실행이 완료되었다(2026-12-10~11, [CMAQ CASE 실행 가이드](../cmaq/02_Busan_CMAQ_Case_Run_Guide.md)). 2026년 연간 PX 기반 실행은 별도 검증 대상이다.
+Phase 3의 기존 Noah 반복 검증은 완료로 기록한다(부록 B (§14.6.1, 과거 절 번호)). Phase 4 MCIP는 원본 CASE `TEST_20260901`의 d01~d04 변환 완료 기록이며 [MCIP 가이드](../mcip/MCIP_Installation_Guide.md) §10.6을 따른다. SMOKE 설치·컴파일 및 공식 예제 검증은 완료(2026-10-19, 사용자 제공 문서 기준)이다([SMOKE 가이드](../smoke/01_SMOKE_Installation_Guide.md)). 이후 부산 4개 도메인 CCTM 시험 실행이 완료되었다(2026-12-10~11, [CMAQ CASE 실행 가이드](../cmaq/02_Busan_CMAQ_Case_Run_Guide.md)). 2026년 연간 PX 기반 실행은 별도 검증 대상이다.
+
+---
 
 <a id="case-run"></a>
+<a id="px-case-run"></a>
 
-> **기존 Noah 시험 사례:** 이 절은 2026년 9월 신규 시스템의 검증 이력을 재현하는 기준이다. 2026년 연간 비교용 PX CASE는 [§17](#px-case-run)을 우선한다.
+## 15. 모델 입력자료 준비 (표준 월별 CASE)
 
-## 14. 자료 준비 및 사례 실행: BUSAN / TEST_20260901
+### 15.1 CASE 디렉터리 및 환경 확인
+
+다음 명령은 새 1월 CASE 준비 예시이다. 기존 실행 중인 CASE의 산출물을 덮어쓰지 않는다. 기간·도메인을 바꿀 때 CASE 경로 및 모든 설정을 함께 변경한다.
+
+```bash
+source ~/.bashrc
+source /etc/profile.d/modules.sh
+module load mpi/openmpi-x86_64
+mkdir -p /home/woogon/CMAQ_MODEL/CASES/BUSAN/202601/{WPS,OBSGRID,WRF,MCIP,EMIS,CMAQ,POST,LOG}
+mkdir -p /home/woogon/CMAQ_MODEL/DATA/{WPS_GEOG,MET/FNL,MET/OBS/SFC_LITTLE_R}
+for exe in WPS-4.5/geogrid/src/geogrid.exe WPS-4.5/ungrib/src/ungrib.exe WPS-4.5/metgrid/src/metgrid.exe OBSGRID/src/obsgrid.exe WRFV4.5.1/main/real.exe WRFV4.5.1/main/wrf.exe; do
+  test -x "/home/woogon/CMAQ_MODEL/$exe" || echo "STOP: missing $exe"
+  ldd "/home/woogon/CMAQ_MODEL/$exe" | grep 'not found'
+done
+```
+
+실행파일 누락 또는 라이브러리 연결 오류가 있으면 설치 단계로 돌아간다.
+### 15.2 정적 지형자료 및 FNL 다운로드
+
+정적 자료는 [공식 WPS 지형자료 페이지](https://www2.mmm.ucar.edu/wrf/users/download/get_sources_wps_geog.html)에서 현재 GEOGRID.TBL이 요구하는 지형·토양·식생·MODIS 자료를 준비하고 WPS_GEOG에 압축 해제한다. 기존 서버에서는 준비된 자료를 재사용한다. 신규 geogrid는 MODIS 21 category를 표준으로 한다. `geog_data_res='default',...`는 로컬 GEOGRID.TBL의 LANDUSEF 항목이 21-category MODIS 자료를 선택하는지 확인한 뒤 사용한다. USGS 기반 기존 geo_em에 WRF의 num_land_cat만 21로 바꾸지 않는다.
+
+FNL은 [NCAR ds083.2 / d083002](https://gdex.ucar.edu/datasets/d083002/)의 1도 GRIB2 분석자료를 사용한다. 00/06/12/18 UTC 자료를 모의 시작부터 종료까지 빠짐없이 준비한다. 월 경계를 넘으면 모든 해당 월을 준비한다. 예시 파일명은 `fnl_20260831_00_00.grib2`이다.
+
+<a id="fnl-download"></a>
+
+**사용자 제공 download_fnl.sh 생성과 실행**
+
+아래 원문은 사용자가 제공한 스크립트이다. 새 시스템에서는 아래 블록을 EOF까지 붙여넣어 실제 파일을 생성한다. 기존 서버에 같은 파일이 있으면 생성 블록은 생략하고 실행 단계부터 따른다. Bash·GNU date·wget을 사용한다.
+
+```bash
+mkdir -p /home/woogon/CMAQ_MODEL/SCRIPTS
+cat > /home/woogon/CMAQ_MODEL/SCRIPTS/download_fnl.sh <<'EOF'
+#!/bin/bash
+
+# ============================================================
+# NCEP FNL (ds083.2) Download Script
+#
+# FNL:
+#   - 1 degree x 1 degree
+#   - 6-hour interval (00, 06, 12, 18 UTC)
+#   - GRIB2
+#
+# Usage:
+#   ./download_fnl.sh YYYYMMDD   YYYYMMDD     (whole days: start 00 UTC ~ end 18 UTC)
+#   ./download_fnl.sh YYYYMMDDHH YYYYMMDDHH   (exact analysis times)
+#
+# Example:
+#   ./download_fnl.sh 20261001 20261031       (2026-10-01 00 ~ 2026-10-31 18 UTC)
+#   ./download_fnl.sh 2025122000 2026020118
+#
+# Data directory:
+#   /home/woogon/CMAQ_MODEL/DATA/MET/FNL/YYYY/MM/
+# ============================================================
+
+set -e
+
+BASE_DIR="/home/woogon/CMAQ_MODEL/DATA/MET/FNL"
+
+BASE_URL="https://thredds.rda.ucar.edu/thredds/fileServer/files/g/d083002/grib2"
+
+START="$1"
+END="$2"
+
+
+# ------------------------------------------------------------
+# Check arguments
+# ------------------------------------------------------------
+
+if [ $# -ne 2 ]; then
+    echo
+    echo "Usage:"
+    echo "  $0 YYYYMMDD   YYYYMMDD     (whole days: 00 ~ 18 UTC)"
+    echo "  $0 YYYYMMDDHH YYYYMMDDHH   (exact times)"
+    echo
+    echo "Example:"
+    echo "  $0 20261001 20261031"
+    echo "  $0 2025122000 2026020118"
+    echo
+    exit 1
+fi
+
+
+# ------------------------------------------------------------
+# Check date format
+# ------------------------------------------------------------
+
+# 8자리(YYYYMMDD)는 시작일 00 UTC, 종료일 18 UTC로 바꾼다
+if [[ "$START" =~ ^[0-9]{8}$ ]]; then
+    START="${START}00"
+fi
+if [[ "$END" =~ ^[0-9]{8}$ ]]; then
+    END="${END}18"
+fi
+
+if [[ ! "$START" =~ ^[0-9]{10}$ ]] || [[ ! "$END" =~ ^[0-9]{10}$ ]]; then
+    echo "ERROR: Date format must be YYYYMMDD or YYYYMMDDHH"
+    exit 1
+fi
+
+# FNL 분석 시각(00/06/12/18 UTC)만 허용
+for T in "$START" "$END"; do
+    case "${T:8:2}" in
+        00|06|12|18) ;;
+        *) echo "ERROR: Hour must be 00, 06, 12 or 18 UTC: $T"; exit 1 ;;
+    esac
+done
+
+# 존재하지 않는 날짜 확인 (예: 20260231)
+date -u -d "${START:0:8}" +%s >/dev/null 2>&1 || { echo "ERROR: Invalid date: ${START:0:8}"; exit 1; }
+date -u -d "${END:0:8}"   +%s >/dev/null 2>&1 || { echo "ERROR: Invalid date: ${END:0:8}"; exit 1; }
+
+
+START_DATE="${START:0:8} ${START:8:2}:00 UTC"
+END_DATE="${END:0:8} ${END:8:2}:00 UTC"
+
+CURRENT=$(date -d "$START_DATE" +%s)
+END_SEC=$(date -d "$END_DATE" +%s)
+
+
+if [ "$CURRENT" -gt "$END_SEC" ]; then
+    echo "ERROR: START time is later than END time."
+    exit 1
+fi
+
+
+echo
+echo "============================================================"
+echo " NCEP FNL DOWNLOAD"
+echo "============================================================"
+echo " Start : $START UTC"
+echo " End   : $END UTC"
+echo " Base  : $BASE_DIR"
+echo "============================================================"
+echo
+
+
+# ------------------------------------------------------------
+# Download every 6 hours
+# ------------------------------------------------------------
+
+while [ "$CURRENT" -le "$END_SEC" ]; do
+
+    YYYY=$(date -u -d "@$CURRENT" +%Y)
+    MM=$(date -u -d "@$CURRENT" +%m)
+    DD=$(date -u -d "@$CURRENT" +%d)
+    HH=$(date -u -d "@$CURRENT" +%H)
+
+    YYYYMM="${YYYY}.${MM}"
+    YYYYMMDD="${YYYY}${MM}${DD}"
+
+    OUTDIR="${BASE_DIR}/${YYYY}/${MM}"
+
+    mkdir -p "$OUTDIR"
+
+    FILE="fnl_${YYYYMMDD}_${HH}_00.grib2"
+
+    URL="${BASE_URL}/${YYYY}/${YYYYMM}/${FILE}"
+
+    echo "------------------------------------------------------------"
+    echo "File : $FILE"
+    echo "Path : $OUTDIR"
+
+    # GDEX 서버 요청 제한(429 Too Many Requests) 대응:
+    # 실패하면 60초 쉬고 최대 5번 다시 시도, 성공하면 다음 파일 전에 5초 쉼
+    OK=0
+    for TRY in 1 2 3 4 5; do
+        if wget -c -P "$OUTDIR" "$URL"; then
+            OK=1
+            break
+        fi
+        echo "Download failed (try $TRY/5). Waiting 60 s before retry..."
+        sleep 60
+    done
+
+    if [ "$OK" -ne 1 ]; then
+        echo "ERROR: Failed to download $FILE after 5 tries."
+        echo "Wait a while, then run the same command again (wget -c resumes)."
+        exit 1
+    fi
+
+    sleep 5
+
+    CURRENT=$((CURRENT + 21600))
+
+done
+
+
+echo
+echo "============================================================"
+echo " FNL download completed."
+echo "============================================================"
+echo
+
+
+# ------------------------------------------------------------
+# List downloaded files
+# ------------------------------------------------------------
+
+find "$BASE_DIR" \
+    -type f \
+    -name "fnl_*.grib2" \
+    -newermt "$START_DATE UTC" \
+    2>/dev/null | sort
+
+echo
+EOF
+chmod +x /home/woogon/CMAQ_MODEL/SCRIPTS/download_fnl.sh
+bash -n /home/woogon/CMAQ_MODEL/SCRIPTS/download_fnl.sh
+```
+
+**실제 호출 명령:**
+
+```bash
+/home/woogon/CMAQ_MODEL/SCRIPTS/download_fnl.sh 2025122000 2026020118
+```
+
+두 인자는 시작·종료이며 종료도 포함한다. 각 인자는 날짜(YYYYMMDD) 또는 UTC 시각(YYYYMMDDHH)으로 쓴다. 날짜만 쓰면 시작은 그 날 00 UTC, 종료는 그 날 18 UTC로 처리한다. 두 형식은 섞어 쓸 수 있다.
+
+| 입력 | 받는 기간 | 파일 수 |
+|---|---|---|
+| `20261001 20261031` | 2026-10-01 00 UTC ~ 2026-10-31 18 UTC | 124 |
+| `20261001 2026110100` | 2026-10-01 00 UTC ~ 2026-11-01 00 UTC | 125 |
+| `2025122000 2026020118` | 2025-12-20 00 UTC ~ 2026-02-01 18 UTC (1월 CASE) | 176 |
+
+표준 1월 CASE의 2025-12-20 00 UTC~2026-02-01 18 UTC는 6시간 간격 총 176개 파일이다. 이 날짜는 케이스별 변경값이다. 다른 기간에는 namelist.wps/namelist.input과 함께 바꾼다. WRF는 종료 시각의 자료까지 필요하므로, 모의 종료가 다음 날 00 UTC이면 종료를 날짜가 아닌 10자리(예: `2026110100`)로 쓴다. 시각은 00/06/12/18 UTC만 허용하며, 다른 시각·없는 날짜·시작이 종료보다 늦은 경우 스크립트가 오류로 멈춘다.
+
+저장 위치는 /home/woogon/CMAQ_MODEL/DATA/MET/FNL/YYYY/MM/이며 월 경계를 자동으로 넘긴다. URL은 스크립트의 BASE_URL 아래 YYYY/YYYY.MM/fnl_YYYYMMDD_HH_00.grib2를 사용한다. wget -c로 중단된 다운로드를 이어받는다. NCAR GDEX 서버는 요청이 많으면 `429 Too Many Requests`를 반환하므로, 스크립트는 파일마다 5초 쉬고 실패 시 60초 간격으로 최대 5번 다시 시도한다. 5번 모두 실패하면 멈추며, 시간이 지난 뒤 같은 명령을 다시 실행하면 받은 파일은 건너뛰고 이어받는다. 429가 난 직후 반복 실행하면 IP가 차단될 수 있으므로 `pgrep -a wget`으로 남은 다운로드가 없는지 확인하고 시간을 두고 다시 실행한다.
+
+**모의 기간의 파일 누락·빈 파일·GRIB2 시작 헤더 확인:**
+
+```bash
+(
+set -e
+fnl_start=2025122000
+fnl_end=2026020118
+fnl_current=$(date -u -d "${fnl_start:0:8} ${fnl_start:8:2}:00 UTC" +%s)
+fnl_end_sec=$(date -u -d "${fnl_end:0:8} ${fnl_end:8:2}:00 UTC" +%s)
+fnl_count=0
+while [ "$fnl_current" -le "$fnl_end_sec" ]; do
+    fnl_file=/home/woogon/CMAQ_MODEL/DATA/MET/FNL/$(date -u -d "@$fnl_current" +%Y/%m)/fnl_$(date -u -d "@$fnl_current" +%Y%m%d_%H)_00.grib2
+    test -s "$fnl_file" || { echo "누락 또는 빈 파일: $fnl_file"; exit 1; }
+    test "$(head -c 4 "$fnl_file")" = GRIB || { echo "GRIB 헤더 오류: $fnl_file"; exit 1; }
+    test "$(od -An -tu1 -j7 -N1 "$fnl_file" | tr -d '[:space:]')" = 2 || { echo "GRIB2 edition 오류: $fnl_file"; exit 1; }
+    ls -lh "$fnl_file"
+    fnl_count=$((fnl_count + 1))
+    fnl_current=$((fnl_current + 21600))
+done
+echo "확인된 기간 내 파일 수: $fnl_count"
+)
+```
+
+검사 블록의 날짜도 다운로드 인자와 함께 바꾼다. 헤더 검사는 파일 전체 무결성 검사를 대신하지 않으므로 이후 ungrib 성공 여부도 확인한다. 스크립트 마지막 find는 파일 수정시각으로 목록을 고르며 "$START_DATE UTC"에 UTC가 중복되어 목록이 비어 있을 수 있다. 따라서 마지막 목록만 보고 기간별 자료 확보를 판단하지 않고 위 파일명 기반 검사를 사용한다. 계정 인증 정보는 문서나 Git에 넣지 않는다.
+
+### 15.3 지상 관측자료 다운로드·자르기
+
+#### 15.3.1 자료
+
+| 항목 | 값 |
+|---|---|
+| 자료 | NCEP ADP Global Surface Observational Weather Data, little_r 형식 (NSF NCAR GDEX ds461.0) |
+| 간격·크기 | 6시간(00/06/12/18 UTC), 파일당 약 145 MB |
+| 주소 규칙 | `https://osdf-director.osg-htc.org/ncar/gdex/d461000/little_r/YYYY/SURFACE_OBS:YYYYMMDDHH` |
+| 로그인 | 필요 없음 (2026-12-15 서버에서 확인) |
+
+> **참고: NCAR 자료실 주소 변경** NCAR Research Data Archive(`rda.ucar.edu`)는 2025-09-09부터 GDEX(`https://gdex.ucar.edu`)로 바뀌었다. 예전 주소는 `no available server`가 나온다. FNL을 받는 `download_fnl.sh`의 `thredds.rda.ucar.edu` 주소는 2026-12-15 기준 정상 작동한다.
+
+> **참고: 고층 관측(ds351.0)은 쓰지 않는다** 같은 규칙의 고층 파일(`d351000/little_r/YYYY/OBS:YYYYMMDDHH`)은 파일 하나가 약 3.2 GB(1월 CASE 기간 약 550 GB)다. PX 토양 조정에 쓰는 `wrfsfdda`는 지상 관측만으로 만들어지고, 라디오존데는 FNL 생성 단계에서 이미 동화되어 있어 다시 넣는 효과가 작다. OBSGRID는 고층 관측 없이도 실행되며 위쪽 대기는 FNL 첫 추정장을 그대로 쓴다.
+
+#### 15.3.2 스크립트 올리기 (최초 1회)
+
+[`download_sfcobs.sh`](files/obsgrid/download_sfcobs.sh)를 `SCRIPTS/`에 올리고 실행 권한을 준다.
+
+```powershell
+scp $HOME\Downloads\download_sfcobs.sh woogon@AQM_SERVER:/home/woogon/CMAQ_MODEL/SCRIPTS/download_sfcobs.sh
+```
+
+```bash
+cd /home/woogon/CMAQ_MODEL/SCRIPTS
+chmod +x download_sfcobs.sh
+md5sum download_sfcobs.sh
+```
+
+스크립트는 시각마다 ① 전 세계 원본을 `tmp/` 작업 폴더에 받고(실패 시 60초 쉬고 최대 5번 재시도) ② `window_obs.exe`로 27KM 범위(북위 15~60°, 동경 85~165°)만 자르고 ③ `EASTASIA/YYYY/MM/SURFACE_OBS_YYYYMMDDHH`로 보관하고 ④ 원본을 지운다. 이미 보관된 시각은 건너뛰므로, 중단되면 같은 명령을 다시 실행한다. 사용법은 `download_fnl.sh`와 같다.
+
+#### 15.3.3 실행
+
+```bash
+tmux new -s sfcobs
+cd /home/woogon/CMAQ_MODEL/SCRIPTS
+./download_sfcobs.sh 20251220 20260201
+```
+
+날짜를 8자리로 넣으면 시작일 00 UTC ~ 종료일 18 UTC로 잡힌다.
+
+정상 결과: 시각마다 `Obs  : global 14만여 -> kept 5천~6천여 (...bytes)`, 마지막에 `Files in period : 176 / 176`.
+
+#### 15.3.4 확인 기록 (2026-12-15)
+
+| 폴더 | 파일 수 | 용량 |
+|---|---|---|
+| `EASTASIA/2025/12` | 48 | 274 MB |
+| `EASTASIA/2026/01` | 124 | 694 MB |
+| `EASTASIA/2026/02` | 4 | 23 MB |
+
+로그(`logs/download_sfcobs_2025122000_2026020118.log`) 실패 기록 0건, 시각별 남은 관측 5,061~6,431개.
+
+---
+
+## 16. 모델링 CASE 설정
+
+### 16.1. 범위와 현재 상태
+
+2026년 1년 CMAQ 5.5 결과를 만들어 기존 운영 CMAQ 4.7.1 대비 정확도를 평가한다. `TEST_20260901`은 신규 CMAQ 5.5의 Noah 기반 시험 사례이며, 기존 운영 CMAQ 4.7.1과 구분한다. 한 달 단위로 1월부터 차례로 실행하며, 첫 CASE는 `CASES/BUSAN/202601`(2025-12-20 00 UTC ~ 2026-02-01 18 UTC, UTC 1월 1일 기준 스핀업 12일 포함)이다.
+
+| 단계 | 상태 (2026-12-17 기준) | 근거 |
+|---|---|---|
+| OBSGRID·window_obs 설치 | **완료** | [§12~13](#obsgrid-install) |
+| 지상 관측자료 다운로드·자르기 (§15.3) | **완료** — 176/176 시각, 실패 0건 | `DATA/MET/OBS/SFC_LITTLE_R/logs/` |
+| WPS ungrib·metgrid (§17) | **완료** — `met_em` 704개 (176 시각 × 4 도메인) | `202601/WPS/ungrib.log`, `metgrid.log` |
+| OBSGRID d01 (§18) | **완료** — `metoa_em` 176개, `wrfsfdda_d01` (2026-12-16, 약 65분) | `202601/OBSGRID/obsgrid_d01.log` |
+| OBSGRID d02~d04 | 예정 | — |
+| real.exe·wrf.exe (PX) | 예정 — namelist 확정 전 (§16.3는 계획안) | — |
+| CMAQ 날림먼지 | 예정 | — |
+
+이 표의 '예정' 항목은 실행·검증되지 않았다. 확인되면 이 문서에 결과를 추가한다.
+
+### 16.2. 폴더 구조
+
+```text
+/home/woogon/CMAQ_MODEL/
+├── DATA/MET/
+│   ├── FNL/YYYY/MM/                          # 기존
+│   └── OBS/SFC_LITTLE_R/                     # 신규: 지상 관측 (ds461.0)
+│       ├── EASTASIA/YYYY/MM/SURFACE_OBS_YYYYMMDDHH   # 27KM 범위로 자른 파일 (보관)
+│       ├── tmp/                              # 전 세계 원본 임시 작업 (자동 삭제)
+│       └── logs/                             # 시각별 관측 수 기록
+├── SCRIPTS/
+│   ├── download_fnl.sh                       # 기존
+│   └── download_sfcobs.sh                    # 신규
+└── CASES/BUSAN/202601/
+    ├── WPS/       # geo_em(재사용), namelist.wps, ungrib·metgrid 로그
+    ├── OBSGRID/   # 신규: met_em, obs:* 링크, namelist.oa.d01~d04, metoa_em, wrfsfdda
+    ├── WRF/  MCIP/  EMIS/  CMAQ/  POST/
+    └── LOG/       # 긴 확인 결과 저장 (예: C1-2_check.txt)
+```
+
+> **참고: 파일 이름의 콜론** 원본 관측 파일 이름(`SURFACE_OBS:2026010100`)의 콜론(`:`)은 Windows(NTFS) 외장하드에 저장할 수 없다. 보관 이름은 `SURFACE_OBS_2026010100`으로 하고, OBSGRID가 요구하는 이름(`obs:2026-01-01_00`)은 CASE 폴더에서 링크로 만든다.
+
+### 16.3 표준 PX 설정 및 과거 Noah 시험 설정 비교
+
+#### 16.3.1 처리 흐름
+
+```text
+기존 : FNL → WPS(ungrib → metgrid) ─────────────────→ real.exe → wrf.exe(Noah)
+신규 : FNL → WPS(ungrib → metgrid) → OBSGRID ─────────→ real.exe → wrf.exe(PX)
+                                       ↑    ├ metoa_em  (관측 반영 입력장)
+                       지상 관측(ds461.0)    └ wrfsfdda  (지표 분석장, PX 토양 조정)
+```
+
+#### 16.3.2 설정 비교
+
+| 구분 | 기존 (TEST_20260901) | 표준 (202601~) | 실행 검증 상태 |
+|---|---|---|---|
+| 입력 자료 | FNL | FNL + **NCEP ADP 지상 관측(ds461.0)** | 적용 |
+| metgrid 출력 위치 | `CASE/WRF/` | **`CASE/OBSGRID/`** | 적용 |
+| real.exe 입력 | `met_em` | **`metoa_em`** (OBSGRID 결과) | 예정 |
+| 지표모델 `sf_surface_physics` | 2 (Noah) | **7 (PX)** | 예정 |
+| 지표층 `sf_sfclay_physics` | 1 | **7 (PX 지표층)** | 예정 |
+| 경계층 `bl_pbl_physics` | 1 (YSU) | **7 (ACM2)** | 예정 |
+| 토양층 `num_soil_layers` | 4 | **2** | 예정 |
+| PX 토양 조정 | 없음 | **`pxlsm_soil_nudge=1`** (`wrfsfdda` 사용) | 예정 |
+| 지표 분석 너징 | 없음 | **`grid_sfdda=1`** (`wrfsfdda` 사용) | 예정 |
+| 적운 `cu_physics` | 1, 1, 1, 1 | **1, 1, 0, 0** (3·1km 끔) | 예정 |
+| 3차원 분석 너징 `grid_fdda` | 1, 1, 1, 1 | **1, 1, 0, 0** (안쪽 도메인 끔) | 예정 |
+| 경계층 안 너징 | d01만 제외, d02~d04는 경계층 안까지 | 너징하는 d01·d02 모두 경계층 안 기온·습도 제외 | 예정 |
+| CMAQ 날림먼지 `CTM_WB_DUST` | N | **Y** | 표준 채택, 실행 검증 예정 |
+
+- **3·1km 적운 끔:** 격자가 작으면 모델이 대류를 직접 계산한다. 적운 모수화까지 켜면 같은 대류를 두 번 계산해 강수가 틀어지고, CMAQ 습성침착·구름 화학·일사량에 영향을 준다.
+- **안쪽 도메인 너징 조정:** FNL(약 1°)은 매끈한 장이라 1·3km가 만드는 해륙풍·산곡풍·도시 효과를 뭉개 버린다. 부산은 해륙풍이 오존·PM 분포에 중요하다.
+- PX·적운·너징을 함께 바꾸므로 기상 개선이 어느 변경 덕분인지는 구분되지 않는다. 이번 목적은 기존 체계와 새 체계의 비교이므로 함께 바꾼다.
+- `&physics`, `&fdda`의 최종 값은 real.exe 실행 전에 WRF 4.5.1 기준으로 확인해 확정하고, 실행 결과와 함께 이 표를 갱신한다.
+
+#### 16.3.3 비용
+
+| 항목 | 1월 CASE 기준 |
+|---|---|
+| 지상 관측 다운로드·자르기 | 약 3.5시간 (시각당 약 80초), 보관 약 1 GB |
+| ungrib | 약 2분, 중간 파일 8.5 GB (metgrid 후 삭제) |
+| metgrid | 약 50분, `met_em` 4.9 GB |
+| OBSGRID d01 | 약 65분 (시각당 약 22초, 코어 1개 사용), `metoa_em` 5.8 GB, `wrfsfdda` 337 MB |
+
+### 16.4 CASE 설정 파일 및 공통 실행 방법
+
+이 문서와 함께 쓰는 파일(`docs/wrf/files/obsgrid/`):
+
+| 파일 | 서버 위치 | md5 |
+|---|---|---|
+| [`download_sfcobs.sh`](files/obsgrid/download_sfcobs.sh) | `SCRIPTS/download_sfcobs.sh` | `4a67b9e2379d652122e09951a68877ce` |
+| [`202601/namelist.wps`](files/obsgrid/202601/namelist.wps) | `CASES/BUSAN/202601/WPS/namelist.wps` | `eaf660039cbe4f16562874e217fe4169` |
+| [`202601/namelist.oa.d01`](files/obsgrid/202601/namelist.oa.d01) | `CASES/BUSAN/202601/OBSGRID/` | `32e5f645581485c640a76cdf619fb849` |
+| [`202601/namelist.oa.d02`](files/obsgrid/202601/namelist.oa.d02) | 〃 | `547eb9fe22260f0fc8e60fb3c63b5a56` |
+| [`202601/namelist.oa.d03`](files/obsgrid/202601/namelist.oa.d03) | 〃 | `485886837a48f827ea24254d12a40db3` |
+| [`202601/namelist.oa.d04`](files/obsgrid/202601/namelist.oa.d04) | 〃 | `e53c7ff625aef50b9362c9df8827f545` |
+
+오래 걸리는 단계(관측 다운로드, metgrid, OBSGRID)는 `tmux` 안에서 실행한다. 접속이 끊겨도 작업이 계속된다.
+
+```bash
+tmux new -s 이름        # 새 작업 창 (예: sfcobs, wps, obsgrid)
+# 빠져나오기: Ctrl+b 를 눌렀다 떼고 d   (작업은 계속됨)
+tmux attach -t 이름     # 다시 들어가기
+```
+
+> **참고:** tmux 창 안에서 `Ctrl+c`를 누르면 실행 중인 작업이 멈춘다.
+
+---
+
+## 17. WPS 실행 (geogrid → ungrib → metgrid)
+
+### 17.1 namelist.wps와 지형 파일
+
+[`202601/namelist.wps`](files/obsgrid/202601/namelist.wps)를 `CASES/BUSAN/202601/WPS/`에 올린다. TEST_20260901 설정에서 아래만 바꿨다.
+
+| 항목 | TEST_20260901 | 202601 |
+|---|---|---|
+| `start_date` (4도메인) | `2026-08-31_00:00:00` | `2025-12-20_00:00:00` |
+| `end_date` (4도메인) | `2026-09-02_00:00:00` | `2026-02-01_18:00:00` |
+| `opt_output_from_geogrid_path` | `.../TEST_20260901/WPS/` | `.../202601/WPS/` |
+| `opt_output_from_metgrid_path` | `.../TEST_20260901/WRF/` | **`.../202601/OBSGRID/`** |
+
+평가기간은 2026-01-01 00 KST 이상 ~ 2026-02-01 00 KST 미만(2025-12-31 15 UTC 이상 ~ 2026-01-31 15 UTC 미만)이다. 기존 CASE 종료 시각 2026-02-01 18 UTC는 평가 종료 이후까지 확보한 입력 기간으로 유지한다. 월별 시간 집계 시 KST/UTC와 농도 평균·순간값의 시간 정의를 구분한다. 1월 검증 사례에서는 도메인이 같아 TEST_20260901의 `geo_em`을 복사했다. 새 장비에서 처음 실행하거나 도메인·정적 자료가 변경된 경우에는 아래 geogrid 신규 생성 절차를 사용한다. PX 적용에 필요한 토지이용·토양 입력의 적합성도 확인한다.
+
+```bash
+cd /home/woogon/CMAQ_MODEL/CASES/BUSAN/202601
+mkdir -p OBSGRID
+cd WPS
+cp ../../TEST_20260901/WPS/geo_em.d0?.nc .
+{ md5sum namelist.wps; echo "== diff"; diff ../../TEST_20260901/WPS/namelist.wps namelist.wps; echo "== files"; ls -l; } > ../LOG/C1-2_check.txt 2>&1
+```
+
+> **참고:** TEST_20260901의 `namelist.wps`는 Windows 줄바꿈(CRLF)이라 `diff`가 파일 전체를 다르다고 표시한다. 내용 차이는 위 표의 10줄뿐이며 WPS는 두 형식을 모두 읽는다.
+
+
+### 17.1.1 geogrid 신규 생성 (재사용할 geo_em이 없거나 격자가 바뀐 경우)
+
+§15.2의 정적 지형자료와 §16.4의 CASE용 namelist.wps를 준비한다. 다음은 표준 CASE 경로로 바꾼 실행 예시다. 신규 PX 환경에서의 지형 적합성은 실제 입력으로 확인한다.
+
+```bash
+cd /home/woogon/CMAQ_MODEL/CASES/BUSAN/202601/WPS
+ls -l namelist.wps
+grep -E 'opt_geogrid_tbl_path|opt_metgrid_tbl_path|geog_data_path' namelist.wps
+/home/woogon/CMAQ_MODEL/WPS-4.5/geogrid.exe
+tail -30 geogrid.log
+ls -lh geo_em.d0*.nc
+for f in geo_em.d0?.nc; do
+  ncdump -h "$f" | grep -E 'MMINLU|NUM_LAND_CAT'
+done
+```
+
+GEOGRID.TBL/METGRID.TBL은 namelist.wps의 경로 옵션으로 참조한다. 4개 도메인의 정상 생성, 토지이용 분류·토양자료·격자 정합성을 확인한 후 ungrib으로 진행한다.
+
+### 17.2 ungrib
+
+```bash
+cd /home/woogon/CMAQ_MODEL/CASES/BUSAN/202601/WPS
+ln -sf /home/woogon/CMAQ_MODEL/WPS-4.5/ungrib/Variable_Tables/Vtable.GFS Vtable
+F=/home/woogon/CMAQ_MODEL/DATA/MET/FNL
+ls $F/2025/12/fnl_*.grib2 $F/2026/01/fnl_*.grib2 $F/2026/02/fnl_20260201_*.grib2 | wc -l
+/home/woogon/CMAQ_MODEL/WPS-4.5/link_grib.csh $F/2025/12/fnl_*.grib2 $F/2026/01/fnl_*.grib2 $F/2026/02/fnl_20260201_*.grib2
+ls GRIBFILE.* | wc -l
+/home/woogon/CMAQ_MODEL/WPS-4.5/ungrib.exe > ungrib_run.log 2>&1
+tail -3 ungrib.log
+ls FNL:* | wc -l
+```
+
+정상 결과: 파일 수 176, `GRIBFILE.AAA -> .../fnl_20251220_00_00.grib2` ~ `GRIBFILE.AGT -> .../fnl_20260201_18_00.grib2`, `*** Successful completion of program ungrib.exe ***`, 중간 파일 176개(8.5 GB).
+
+> **참고:** `DATA/MET/FNL/2025/12`에는 20일 이후 파일만 있어 `fnl_*.grib2`로 지정해도 된다. 다른 달 또는 12월 전체 자료가 이미 존재하는 경우에는 시작·종료 시각으로 정확히 제한한 파일 목록을 지정한다.
+
+### 17.3 metgrid
+
+```bash
+tmux new -s wps
+cd /home/woogon/CMAQ_MODEL/CASES/BUSAN/202601/WPS
+/home/woogon/CMAQ_MODEL/WPS-4.5/metgrid.exe > metgrid_run.log 2>&1
+tail -2 metgrid.log
+ls ../OBSGRID/met_em.d0* | wc -l
+du -sh ../OBSGRID
+```
+
+정상 결과: `*** Successful completion of program metgrid.exe ***`, `met_em` 704개(4.9 GB). 약 50분 걸렸다.
+
+### 17.4 ungrib 중간 파일 정리
+
+metgrid가 끝나면 중간 파일은 필요 없다(FNL에서 다시 만들 수 있음). 로그·설정은 남긴다.
+
+```bash
+cd /home/woogon/CMAQ_MODEL/CASES/BUSAN/202601/WPS
+rm -f FNL:* GRIBFILE.*
+du -sh .
+```
+
+---
+
+<a id="obsgrid-run"></a>
+
+## 18. OBSGRID 실행
+
+### 18.1 관측 파일 링크
+
+OBSGRID는 관측 파일을 `obs_filename` 값 뒤에 `:YYYY-MM-DD_HH`를 붙인 이름으로 찾는다(`src/driver.F90`). 보관 파일을 이 이름으로 연결한다.
+
+```bash
+cd /home/woogon/CMAQ_MODEL/CASES/BUSAN/202601/OBSGRID
+O=/home/woogon/CMAQ_MODEL/DATA/MET/OBS/SFC_LITTLE_R/EASTASIA
+for f in $O/2025/12/SURFACE_OBS_* $O/2026/01/SURFACE_OBS_* $O/2026/02/SURFACE_OBS_*; do
+  t=${f##*_}
+  ln -sf $f "obs:${t:0:4}-${t:4:2}-${t:6:2}_${t:8:2}"
+done
+ls obs:* | wc -l
+ls -L obs:* > /dev/null && echo "all links ok"
+```
+
+정상 결과: 176, `all links ok`. 기존 다운로드 범위에 다른 날짜 파일을 추가한 뒤 재실행하는 경우 위 와일드카드에 불필요한 시각이 포함될 수 있다. CASE 기간의 176개 시각만 정확히 연결되었는지 확인하고, 다르면 기간별 파일 목록을 만들어 다시 연결한다.
+
+### 18.2 namelist.oa
+
+OBSGRID는 한 번에 도메인 하나만 처리한다. [`202601/namelist.oa.d01`](files/obsgrid/202601/namelist.oa.d01)~`d04`(`grid_id`만 다름)를 `OBSGRID/`에 올린다. OBSGRID 배포본의 예제 `namelist.oa`에서 아래만 바꿨다.
+
+| 항목 | 예제 | 202601 | 이유 |
+|---|---|---|---|
+| 기간 | 2006-12-19_12 ~ 12-20_12 | 2025-12-20_00 ~ 2026-02-01_18 | WPS 기간과 같게 |
+| `interval` | 10800 | **21600** | `met_em` 간격(6시간) |
+| `f4d` | .TRUE. | .TRUE. | `wrfsfdda` 생성 (PX 토양 조정에 필요) |
+| `intf4d` | 10800 | **21600** | 관측 파일이 6시간 간격 |
+| `grid_id` | 1 | 1 / 2 / 3 / 4 | 도메인별 실행 |
+| `print_obs_files` | .TRUE. | **.FALSE.** | 품질검사 진단 파일을 쓰지 않음 (아래 참고) |
+
+품질검사 기준과 분석 방법(`Cressman`, `radius_influence=0`)은 예제 기본값을 유지했다. 예제 파일에서 설정 묶음(`/`) 밖에 적힌 비활성 참고 줄은 뺐다.
+
+> **참고: 품질검사 진단 파일(`print_obs_files`)** `.TRUE.`이면 시각마다 `qc_obs_raw.d0X.*`, `qc_obs_used.d0X.*`, `qc_obs_used_earth_relative.d0X.*`를 쓴다. d01 1개 도메인에서만 약 22.6 GB(각 15 / 3.8 / 3.8 GB)가 생겼다. 관측 검사 내용을 사람이 확인할 때만 쓰는 파일이며 WRF 입력이 아니다. 사용자 제공 소스 검토 기록에 따르면 `src/driver.F90`, `src/proc_oa.F90`에서 이 설정은 파일 출력 여부만 정하고 분석(`metoa_em`, `wrfsfdda`)에는 영향을 주지 않는다. 2026-12-16 d01은 `.TRUE.`로 실행한 뒤 진단 파일을 지웠고, d02부터는 `.FALSE.`로 실행한다. 향후 진단이 필요한 CASE에서는 `.TRUE.`로 변경해 확인하고 실제 실행 설정과 로그를 보존한다.
+
+```bash
+cd /home/woogon/CMAQ_MODEL/CASES/BUSAN/202601/OBSGRID
+md5sum namelist.oa.d0*
+```
+
+### 18.3 실행
+
+```bash
+tmux new -s obsgrid
+cd /home/woogon/CMAQ_MODEL/CASES/BUSAN/202601/OBSGRID
+cp namelist.oa.d01 namelist.oa
+/home/woogon/CMAQ_MODEL/OBSGRID/obsgrid.exe > obsgrid_d01.log 2>&1
+tail -3 obsgrid_d01.log
+ls metoa_em.d01.* | wc -l
+ls -lh wrfsfdda_d01
+```
+
+d02~d04는 `d01`을 각 도메인 번호로 바꿔 차례로 실행한다(같은 폴더에서 동시에 실행하면 `namelist.oa`가 섞인다).
+
+진행 확인(작업 창에 들어가지 않고):
+
+```bash
+cd /home/woogon/CMAQ_MODEL/CASES/BUSAN/202601/OBSGRID
+ls metoa_em.d01.* 2>/dev/null | wc -l
+tail -2 obsgrid_d01.log
+```
+
+정상 결과 확인 기준: 로그 끝에 `Successful completion of obsgrid`, 도메인마다 `metoa_em.d0X.*` 176개와 `wrfsfdda_d0X` 1개(175개 구간: 시각 176개 사이). 이 밖에 `plotobs_out.d0X.*`와 `OBS_DOMAIN*`(관측 너징용, 미사용)이 생긴다. d02~d04의 실제 결과는 실행 후 확인한다.
+
+d01 확인 기록 (2026-12-16 17:48~18:53, 약 65분; 사용자 제공 기록):
+
+| 항목 | 결과 |
+|---|---|
+| 종료 메시지 | `Successful completion of obsgrid` |
+| `metoa_em.d01.*` | 176개 (2025-12-20_00 ~ 2026-02-01_18), 5.8 GB |
+| `wrfsfdda_d01` | 337 MB, `Time` 175 |
+| 지표 분석 변수 | `T2`, `TH2`, `U10`, `V10`, `RH`, `Q2` (`*_NDG_OLD`/`*_NDG_NEW`) |
+| 진단 파일 (`print_obs_files=.TRUE.`) | 약 22.6 GB → 삭제 (§18.2 참고) |
+
+> **참고: 실행 시간** OBSGRID는 코어 1개만 쓴다. d01은 시각당 약 20~25초였다. 2월 CASE부터는 도메인별 작업 폴더를 나눠 d01~d04를 동시에 실행하는 자동화를 검토한다.
+
+---
+
+## 19. real.exe 실행 (표준 PX 입력; 검증 전)
+
+### 19.1 입력 및 namelist 확정
+
+§16.3의 PX/ACM2 물리옵션과 FDDA 계획값을 WRF 4.5.1 기준으로 확인한다. 기존 Noah namelist.input 전체를 검증된 PX 설정으로 간주하지 않는다. 현재 완성된 PX namelist.input은 제공되지 않았으며, 확정본을 확보한 뒤 이 장과 GitHub에 추가한다. 시작·종료 UTC, run_*, 수직층, 입력 토양층(num_metgrid_soil_levels)과 PX 모델 토양층(num_soil_layers=2)을 구분한다. 각 도메인의 metoa_em 176개 및 wrfsfdda(175개 구간)를 확인한다.
+
+real.exe가 OBSGRID 산출물 `metoa_em`을 읽도록 구성하고 WRF는 `wrfsfdda_d0X`를 읽도록 한다. 실제 파일명 또는 `auxinput1_inname` 설정은 WRF 4.5.1에서 확인한 뒤 확정한다. 원본 met_em으로 조용히 대체하지 않는다. 아래 링크·실행 명령은 **검증 전 준비 예시**이며, 입력 이름·runtime 파일·namelist를 확정하기 전 실행하지 않는다.
+
+```bash
+cd /home/woogon/CMAQ_MODEL/CASES/BUSAN/202601/WRF
+ls -lh namelist.input
+ls ../OBSGRID/metoa_em.d0* | wc -l
+for d in 01 02 03 04; do
+  test -s "../OBSGRID/wrfsfdda_d$d" || { echo "STOP: wrfsfdda_d$d"; break; }
+  ln -sfn "../OBSGRID/wrfsfdda_d$d" .
+done
+WRFRUN=/home/woogon/CMAQ_MODEL/WRFV4.5.1/run
+for f in LANDUSE.TBL VEGPARM.TBL SOILPARM.TBL GENPARM.TBL RRTM_DATA RRTM_DATA_DBL CAMtr_volume_mixing_ratio; do
+  test -s "$WRFRUN/$f" || { echo "STOP: $f"; break; }
+  ln -sfn "$WRFRUN/$f" .
+done
+```
+
+위 7개 runtime 자료는 Noah 시험에서 검증된 기본 목록이다. PX에서 필요한 추가 테이블 및 파일은 WRF 4.5.1 소스와 실제 실행 기록을 확인해 목록에 추가한다. WRF run/ 전체를 링크하지 않는다.
+
+### 19.2 실행 및 검증 (입력 확정 후)
+
+```bash
+cd /home/woogon/CMAQ_MODEL/CASES/BUSAN/202601/WRF
+source /etc/profile.d/modules.sh
+module load mpi/openmpi-x86_64
+mpirun -np 4 /home/woogon/CMAQ_MODEL/WRFV4.5.1/main/real.exe
+grep "SUCCESS COMPLETE REAL" rsl.error.0000
+ls -lh wrfinput_d0? wrfbdy_d01 wrffdda_d0? wrfsfdda_d0?
+```
+
+정상 종료, d01~d04 초기장, 외곽 경계장, 활성화된 3차원 너징 도메인(d01·d02 계획)의 wrffdda와 지표 분석장 존재 및 시간 정합성을 확인한다. 원본 로그를 보존하고 PX 입력 반영 여부를 검증한 뒤 WRF를 실행한다.
+
+## 20. WRF 실행 (PX/ACM2; 검증 전)
+
+43일 18시간 연속 실행 사례이다. restart 간격, FDDA 시간창, PX 토양 조정 및 월 경계 연속성을 확정한 후 진행한다. 다음은 기존 MPI 실행 방식을 표준 CASE 경로에 적용한 검증 전 명령 예시이다.
+
+```bash
+cd /home/woogon/CMAQ_MODEL/CASES/BUSAN/202601/WRF
+real_log_archive=../LOG/real_$(date -u +%Y%m%dT%H%M%SZ)
+mkdir -p "$real_log_archive"
+cp -p rsl.error.* rsl.out.* "$real_log_archive"/
+source /etc/profile.d/modules.sh
+module load mpi/openmpi-x86_64
+mpirun -np 4 /home/woogon/CMAQ_MODEL/WRFV4.5.1/main/wrf.exe
+```
+
+별도 터미널에서 모델 시간이 증가하는지 확인한다.
+
+```bash
+cd /home/woogon/CMAQ_MODEL/CASES/BUSAN/202601/WRF
+tail -f rsl.error.0000
+# 실행 종료 후 별도 터미널에서 확인
+grep "SUCCESS COMPLETE WRF" rsl.error.0000
+grep -niE 'FATAL|segmentation|MPI_ABORT' rsl.error.* rsl.out.*
+ls -lh wrfout_d0*
+```
+
+4개 도메인 wrfout의 Times 마지막 시각이 2026-02-01 18 UTC까지 도달하는지 확인한다. PX 토양수분·온도, 지상 기온·습도·풍속, 너징 적용, 강수 및 restart 연속성을 점검하고 MCIP로 넘긴다. 실제 검증 성공 기록 및 확정 namelist는 추후 추가한다.
+
+
+---
+
+## 21. MCIP 연계 및 자료 관리
+
+- 너징(OBSGRID)에 넣은 관측과 기상 성능 평가용 관측(기상청 ASOS)을 구분한다. 넣은 관측으로 다시 평가하면 독립 평가가 아니다.
+- 기상청 ASOS·AWS 상세 관측을 OBSGRID에 넣는 것은 개선 과제로 둔다(little_r 변환 프로그램 필요).
+- WRF 결과(`wrfout`)는 그 달 CCTM 정상 완료 및 기상 성능평가·재실행 필요 여부를 확인한 뒤 정리한다. `namelist`·`rsl` 로그와 평가에 필요한 기상자료는 보존한다.
+
+- 표준 후속 단계는 [MCIP](../mcip/MCIP_Installation_Guide.md) → 기상 의존 배출량 검토 → [CMAQ 5.5](../cmaq/02_Busan_CMAQ_Case_Run_Guide.md) (`PX_VERSION Y`, `NOAH_VERSION N`, `CTM_WB_DUST Y` 목표)이다. PX 기반 MCIP 산출물 및 날림먼지 실행·배출량·황사일 재현성 검증 전에는 완료로 표기하지 않는다.
+- met_em 및 metoa_em은 WRF 정상 완료와 입력 검증, 재실행 필요 여부 확인 전에는 삭제하지 않는다. 월별 CASE의 실제 namelist, md5, 자료 기간, 정상 종료 로그를 보존한다.
+
+---
+
+## 22. 검토 근거 및 관련 문서
+
+- [CMAQ 5.5 WRF-CMAQ 호환 WRF 버전](https://github.com/USEPA/CMAQ/blob/main/DOCS/Users_Guide/CMAQ_UG_ch13_WRF-CMAQ.md)
+- [WRF v4.5.1 릴리스](https://github.com/wrf-model/WRF/releases/tag/v4.5.1)
+- [WPS v4.5 소스](https://github.com/wrf-model/WPS/tree/v4.5)
+- [WRF User's Guide: Compiling](https://www2.mmm.ucar.edu/wrf/users/wrf_users_guide/build/html/compiling.html)
+- [WRF online compilation tutorial](https://www2.mmm.ucar.edu/wrf/OnLineTutorial/compilation_tutorial.php)
+- WRF 4.5.1 `configure` 스크립트(컴파일러 64-bit 테스트, `HDF5_PATH` 처리, rpc/netCDF4 테스트) 및 `Makefile`의 `nc4_test`/`rpc_test` 대상
+- WPS 4.5 `configure`, `arch/Config.pl`(선택 목록 출력), `geogrid/src/Makefile`(`$(MPI_LIB)` 사용)
+- [MCIP 구축·원본 CASE 변환 기록](../mcip/MCIP_Installation_Guide.md)
+- [구축 기본계획 및 Phase 현황](../planning/00_CMAQ_Project_Master_Plan.md)
+- [공통 라이브러리 구축 기록](../libraries/Common_Libraries_Installation_Guide.md)
+- [GNU Compiler 및 OpenMPI 설치 가이드](../compiler/GNU_Compiler_OpenMPI_Installation_Guide.md)
+
+
+
+- [§12 OBSGRID 설치 가이드](#obsgrid-install)
+- [부록 B 기존 Noah 시험](#legacy-noah-case) — 기존 설정(Noah, 4도메인 FDDA) 원문
+- [WRF/WPS CASE 반복 실행](../operations/WRF_WPS_CASE_RUN.md)
+- [CMAQ 01 §9 CAMS 경계조건](../cmaq/01_CCTM_Installation_Guide.md#cams-tools)
+- EPA CMAQ Release Notes, Wind-Blown Dust Emissions (CMAQ 5.4): https://github.com/USEPA/CMAQ/wiki/CMAQ-Release-Notes:-Emissions-Updates:-Wind-Blown-Dust-Emissions
+- CMAS Forum, Dust emission in CMAQv5.4 (PX/Noah 토양층 차이): https://forum.cmascenter.org/t/dust-emission-in-cmaqv5-4/3943
+- NSF NCAR GDEX 전환 공지: https://gdex.ucar.edu/news/rda-gdex-relaunch/
+- Dong et al. (2016), ACP 16, 8157 — 동아시아 CMAQ 먼지 모듈 개선
+- Kong et al. (2024), ACP 24, 1041–1058 / Kong et al. (2025), ACP 25, 7245–7268 — 동아시아 먼지 배출 보정·건성침착
+
+---
+
+## 부록 A. 구축 중 발생한 문제 기록
+
+이 문서의 절차는 아래 문제들을 해결한 결과다. 같은 증상을 만났을 때 원인을 찾는 용도로 남긴다.
+
+| 번호 | 단계 | 증상 | 원인 | 예방 조치 |
+|---|---|---|---|---|
+| A1 | 사전 점검 | `nc-config: command not found` | netCDF C/Fortran 분리 설치, `bin`이 `PATH`에 없음 | 7장 |
+| A2 | WRF configure | `One of compilers testing failed!` | 한국어 로케일에서 `type` 출력 파싱 실패 | 4.1 `LC_ALL=C` |
+| A3 | WRF configure | netCDF4 테스트 실패, `configure.wrf` 삭제 | `DEP_LIB_PATH`에 HDF5 `lib` 경로 누락 | 7.5 `HDF5_PATH` |
+| A4 | WRF configure | `mpicc: command not found` (`tools/nc4_test.log`) | OpenMPI module이 `.bashrc`에 미등록 | 6장 |
+| A5 | WRF configure | `rpc/types.h` 경고 | Rocky 9에 Sun RPC 헤더 없음 | 10.3 `landread.c` 교체 |
+| A6 | WRF compile | `/bin/csh: 잘못된 인터프리터` | csh 미설치 | 5장 `tcsh` |
+| A7 | WPS configure | 선택 목록이 표시되지 않음 | perl 출력이 파이프(`tee`)에서 버퍼링됨 | 11.3 `tee` 미사용 |
+| A8 | WPS compile | geogrid/metgrid `Is a directory` 링크 오류 | OpenMPI module의 `MPI_LIB` 환경변수가 Makefile에 유입 | 11.5 `MPI_LIB=` |
+
+진단에 사용한 명령:
+
+```bash
+# A2: 컴파일러 자체는 정상인지, 로케일이 원인인지 확인
+sh -c 'type gcc'
+LC_ALL=C sh -c 'type gcc'
+
+# A3, A4: netCDF4 테스트 실패 원인 (실패 시 로그가 남음)
+cat /home/woogon/CMAQ_MODEL/WRFV4.5.1/tools/nc4_test.log
+
+# A5: rpc 테스트 직접 재현
+cd /home/woogon/CMAQ_MODEL/WRFV4.5.1
+gcc -DUSE_TIRPC -o /tmp/rpc_test.exe tools/rpc_test.c
+
+# A8: 링크 실패 위치 확인
+grep -n -B2 "Is a directory" /home/woogon/CMAQ_MODEL/WPS-4.5/log.compile
+```
+
+구축 경위:
+
+- 처음에는 WRF를 `src/WRFV4.5.1`에 풀어 진행했으나, 기본계획의 디렉터리 구조와 맞지 않아 삭제하고 프로젝트 루트에서 다시 진행했다.
+- A2의 원인을 처음에는 `file` 명령 누락으로 추정했으나, `file`은 이미 설치되어 있었다.
+- A3 대응으로 처음에는 `configure.wrf`의 `DEP_LIB_PATH`를 `sed`로 직접 수정했다. 그러나 configure 내부의 netCDF4 테스트는 통과하지 못하고 configure를 다시 실행할 때마다 수정이 사라지므로, `HDF5_PATH` 방식으로 대체했다.
+- A5 대응으로 `libtirpc-devel`을 설치했으나 해결되지 않아 `landread.c` 교체로 처리했다. 설치한 패키지는 그대로 두었다.
+
+<a id="obsgrid-troubleshooting"></a>
+
+### A.2 OBSGRID 구축 중 발생한 문제 기록
+
+| 순서 | 증상 | 원인 | 해결 |
+|---|---|---|---|
+| 1 | configure 번호에 `0`을 넣자 화면이 멈춤 | 목록에 없는 번호는 다시 입력을 기다림 | gfortran은 `2`번 |
+| 2 | 모든 Fortran 소스에서 `Error: Invalid character in name at (1)`, `Missing '(' in IF-expression` | `cpp -C`가 결과 파일 맨 앞에 `/* Copyright (C) 1991-2021 Free Software Foundation ...` 주석을 넣음 | `CPP`에서 `-C` 제거 (§12.6) |
+| 3 | `Error: Rank mismatch between actual argument ...` 23건, `obsgrid.exe` 생성 안 됨 | gfortran 10 이상의 엄격한 인자 형태 검사 | `-fallow-argument-mismatch` 추가 (§12.6) |
+| 4 | `cannot find -lncarg` | NCAR Graphics 미설치 | 그림 도구만 실패, `obsgrid.exe`와 무관하므로 무시 |
+| 5 | `window_obs.exe`가 미국 범위만 남김 | 범위가 소스에 고정 | 위경도 수정 (§13) |
+
+---
+
+### A.3 기존 Noah 시험의 WRF runtime data 누락 오류
+
+### 확인된 원인
+
+TEST_20260901 계열 CASE에서 `real.exe` 성공 후 `wrf.exe`를 CASE/WRF에서 절대경로로 실행했을 때 runtime data 누락 오류가 발생했다. 실행파일을 절대경로로 호출해도 WRF는 일부 물리과정 자료를 현재 작업 디렉터리에서 찾는다.
+
+실제 확인 순서는 다음과 같다.
+
+1. `CAMtr_volume_mixing_ratio`가 없을 때 GHG 관련 오류 발생
+2. 해당 파일을 링크한 뒤 `LANDUSE.TBL` open failure 발생
+
+따라서 재현 가능한 표준 실행에서는 `WRFV4.5.1/run/` 전체를 링크하지 않고, 현재 물리설정에서 사용하는 기본 runtime 파일 7개를 CASE/WRF에 심볼릭 링크한다.
+
+```text
+LANDUSE.TBL
+VEGPARM.TBL
+SOILPARM.TBL
+GENPARM.TBL
+RRTM_DATA
+RRTM_DATA_DBL
+CAMtr_volume_mixing_ratio
+```
+
+### 해결 및 확인
+
+링크 생성은 부록 B §14.5.1을 따른다. 이후 부록 B §14.6의 `mpirun -np 4` 실행을 수행한다. 링크가 보이더라도 대상 파일이 실제로 존재하는지 확인하려면 필요 시 다음을 사용한다.
+
+```bash
+for f in LANDUSE.TBL VEGPARM.TBL SOILPARM.TBL GENPARM.TBL \
+         RRTM_DATA RRTM_DATA_DBL CAMtr_volume_mixing_ratio; do
+    test -s "$f" || echo "STOP: missing or broken link: $f"
+done
+```
+
+`STOP` 메시지가 있으면 `wrf.exe`를 실행하지 않는다. 진행과 종료는 `rsl.error.*` / `rsl.out.*`에서 확인한다.
+
+`ghg_input`을 `namelist.input`에 추가하는 방법은 이 오류의 해결책이 아니다. 잘못 추가한 항목이 있으면 제거하고 검증된 namelist 설정을 유지한다.
+
+### 운영 원칙
+
+- CASE 폴더에 WRF `run/` 전체를 복사하지 않는다.
+- CASE 폴더에 WRF `run/` 전체를 심볼릭 링크하지 않는다.
+- 현재 물리설정에 필요한 기본 runtime 파일만 링크한다.
+- 물리옵션을 바꾸면 추가 runtime 자료가 필요한지 다시 확인한다.
+
+---
+
+<a id="legacy-noah-case"></a>
+<a id="14-자료-준비-및-사례-실행-busan--test_20260901"></a>
+
+## 부록 B. 기존 Noah 기반 시험 사례 (TEST_20260901)
+
+> 아래 §14.x 표기는 과거 문서의 절 번호를 그대로 보존한 것이다. 본문 §14와 구분하며, 신규 CASE에는 본문 §15~21을 적용한다.
 
 ### 14.0. 다음 실행 때 따라 할 순서
 
@@ -795,7 +1954,7 @@ Phase 3의 기존 Noah 반복 검증은 완료로 기록한다(§14.6.1). Phase 
 
 현재 CASE의 결과 위치는 `/home/woogon/CMAQ_MODEL/CASES/BUSAN/TEST_20260901/WRF/wrfout_d0*`이다. 사용자 확인을 기준으로 기록했으며 이 작업에서 서버 파일이나 계산을 직접 검사·재실행하지 않았다.
 
-WRF 반복 검증 CASE `TEST_20260901_REPEAT`는 WPS·real.exe·WRF 정상 종료와 d01~d04 최종시각 확인까지 완료로 기록되었다(§14.6.1). 원본 `TEST_20260901`의 MCIP 정상 변환은 별도 [MCIP 가이드](../mcip/MCIP_Installation_Guide.md)에 기록한다. CMAQ CCTM은 미완료이다.
+WRF 반복 검증 CASE `TEST_20260901_REPEAT`는 WPS·real.exe·WRF 정상 종료와 d01~d04 최종시각 확인까지 완료로 기록되었다(§14.6.1). 원본 `TEST_20260901`의 MCIP 정상 변환은 별도 [MCIP 가이드](../mcip/MCIP_Installation_Guide.md)에 기록한다. 이 기록 당시 CMAQ CCTM은 미완료였으나 이후 2026-12-10~11 신규 시스템 Noah 시험이 완료되었다.
 
 ### 14.2. 그대로 유지할 설정과 사례별 변경값
 
@@ -1211,241 +2370,11 @@ diff -u /home/woogon/CMAQ_MODEL/CASES/BUSAN/TEST_20260901/WRF/namelist.input /ho
 
 원본 대비 WPS의 출력 경로 두 곳은 새 CASE 경로로 달라져야 한다. 같은 기간이면 WRF 파일은 원본과 같아야 하며, 기간 변경이면 의도한 날짜·실행기간·시간창만 바뀌었는지 확인한다.
 
-#### 14.3.4. 정적 자료와 FNL 준비
+#### 14.3.4. 정적 자료와 FNL 준비 (과거 절 번호)
 
-정적 자료는 [공식 WPS 지형자료 페이지](https://www2.mmm.ucar.edu/wrf/users/download/get_sources_wps_geog.html)에서 현재 GEOGRID.TBL이 요구하는 지형·토양·식생·MODIS 자료를 준비하고 WPS_GEOG에 압축 해제한다. 기존 서버에서는 준비된 자료를 재사용한다. 신규 geogrid는 MODIS 21 category를 표준으로 한다. `geog_data_res='default',...`는 로컬 GEOGRID.TBL의 LANDUSEF 항목이 21-category MODIS 자료를 선택하는지 확인한 뒤 사용한다. USGS 기반 기존 geo_em에 WRF의 num_land_cat만 21로 바꾸지 않는다.
-
-FNL은 [NCAR ds083.2 / d083002](https://gdex.ucar.edu/datasets/d083002/)의 1도 GRIB2 분석자료를 사용한다. 00/06/12/18 UTC 자료를 모의 시작부터 종료까지 빠짐없이 준비한다. 월 경계를 넘으면 모든 해당 월을 준비한다. 예시 파일명은 `fnl_20260831_00_00.grib2`이다.
-
-<a id="fnl-download"></a>
-
-**사용자 제공 download_fnl.sh 생성과 실행**
-
-아래 원문은 사용자가 제공한 스크립트이다. 새 시스템에서는 아래 블록을 EOF까지 붙여넣어 실제 파일을 생성한다. 기존 서버에 같은 파일이 있으면 생성 블록은 생략하고 실행 단계부터 따른다. Bash·GNU date·wget을 사용한다.
-
-```bash
-mkdir -p /home/woogon/CMAQ_MODEL/SCRIPTS
-cat > /home/woogon/CMAQ_MODEL/SCRIPTS/download_fnl.sh <<'EOF'
-#!/bin/bash
-
-# ============================================================
-# NCEP FNL (ds083.2) Download Script
-#
-# FNL:
-#   - 1 degree x 1 degree
-#   - 6-hour interval (00, 06, 12, 18 UTC)
-#   - GRIB2
-#
-# Usage:
-#   ./download_fnl.sh YYYYMMDD   YYYYMMDD     (whole days: start 00 UTC ~ end 18 UTC)
-#   ./download_fnl.sh YYYYMMDDHH YYYYMMDDHH   (exact analysis times)
-#
-# Example:
-#   ./download_fnl.sh 20261001 20261031       (2026-10-01 00 ~ 2026-10-31 18 UTC)
-#   ./download_fnl.sh 2026083100 2026090200
-#
-# Data directory:
-#   /home/woogon/CMAQ_MODEL/DATA/MET/FNL/YYYY/MM/
-# ============================================================
-
-set -e
-
-BASE_DIR="/home/woogon/CMAQ_MODEL/DATA/MET/FNL"
-
-BASE_URL="https://thredds.rda.ucar.edu/thredds/fileServer/files/g/d083002/grib2"
-
-START="$1"
-END="$2"
+다운로드 스크립트 전문과 공통 자료 준비는 본문 [§15.2](#fnl-download)로 이동했다. 과거 검증 CASE는 `download_fnl.sh 2026083100 2026090200`으로 9개 시각을 준비한다. 본문 1월 예시의 시작·종료 시각을 과거 CASE에 맞게 변경한다.
 
 
-# ------------------------------------------------------------
-# Check arguments
-# ------------------------------------------------------------
-
-if [ $# -ne 2 ]; then
-    echo
-    echo "Usage:"
-    echo "  $0 YYYYMMDD   YYYYMMDD     (whole days: 00 ~ 18 UTC)"
-    echo "  $0 YYYYMMDDHH YYYYMMDDHH   (exact times)"
-    echo
-    echo "Example:"
-    echo "  $0 20261001 20261031"
-    echo "  $0 2026083100 2026090200"
-    echo
-    exit 1
-fi
-
-
-# ------------------------------------------------------------
-# Check date format
-# ------------------------------------------------------------
-
-# 8자리(YYYYMMDD)는 시작일 00 UTC, 종료일 18 UTC로 바꾼다
-if [[ "$START" =~ ^[0-9]{8}$ ]]; then
-    START="${START}00"
-fi
-if [[ "$END" =~ ^[0-9]{8}$ ]]; then
-    END="${END}18"
-fi
-
-if [[ ! "$START" =~ ^[0-9]{10}$ ]] || [[ ! "$END" =~ ^[0-9]{10}$ ]]; then
-    echo "ERROR: Date format must be YYYYMMDD or YYYYMMDDHH"
-    exit 1
-fi
-
-# FNL 분석 시각(00/06/12/18 UTC)만 허용
-for T in "$START" "$END"; do
-    case "${T:8:2}" in
-        00|06|12|18) ;;
-        *) echo "ERROR: Hour must be 00, 06, 12 or 18 UTC: $T"; exit 1 ;;
-    esac
-done
-
-# 존재하지 않는 날짜 확인 (예: 20260231)
-date -u -d "${START:0:8}" +%s >/dev/null 2>&1 || { echo "ERROR: Invalid date: ${START:0:8}"; exit 1; }
-date -u -d "${END:0:8}"   +%s >/dev/null 2>&1 || { echo "ERROR: Invalid date: ${END:0:8}"; exit 1; }
-
-
-START_DATE="${START:0:8} ${START:8:2}:00 UTC"
-END_DATE="${END:0:8} ${END:8:2}:00 UTC"
-
-CURRENT=$(date -d "$START_DATE" +%s)
-END_SEC=$(date -d "$END_DATE" +%s)
-
-
-if [ "$CURRENT" -gt "$END_SEC" ]; then
-    echo "ERROR: START time is later than END time."
-    exit 1
-fi
-
-
-echo
-echo "============================================================"
-echo " NCEP FNL DOWNLOAD"
-echo "============================================================"
-echo " Start : $START UTC"
-echo " End   : $END UTC"
-echo " Base  : $BASE_DIR"
-echo "============================================================"
-echo
-
-
-# ------------------------------------------------------------
-# Download every 6 hours
-# ------------------------------------------------------------
-
-while [ "$CURRENT" -le "$END_SEC" ]; do
-
-    YYYY=$(date -u -d "@$CURRENT" +%Y)
-    MM=$(date -u -d "@$CURRENT" +%m)
-    DD=$(date -u -d "@$CURRENT" +%d)
-    HH=$(date -u -d "@$CURRENT" +%H)
-
-    YYYYMM="${YYYY}.${MM}"
-    YYYYMMDD="${YYYY}${MM}${DD}"
-
-    OUTDIR="${BASE_DIR}/${YYYY}/${MM}"
-
-    mkdir -p "$OUTDIR"
-
-    FILE="fnl_${YYYYMMDD}_${HH}_00.grib2"
-
-    URL="${BASE_URL}/${YYYY}/${YYYYMM}/${FILE}"
-
-    echo "------------------------------------------------------------"
-    echo "File : $FILE"
-    echo "Path : $OUTDIR"
-
-    # GDEX 서버 요청 제한(429 Too Many Requests) 대응:
-    # 실패하면 60초 쉬고 최대 5번 다시 시도, 성공하면 다음 파일 전에 5초 쉼
-    OK=0
-    for TRY in 1 2 3 4 5; do
-        if wget -c -P "$OUTDIR" "$URL"; then
-            OK=1
-            break
-        fi
-        echo "Download failed (try $TRY/5). Waiting 60 s before retry..."
-        sleep 60
-    done
-
-    if [ "$OK" -ne 1 ]; then
-        echo "ERROR: Failed to download $FILE after 5 tries."
-        echo "Wait a while, then run the same command again (wget -c resumes)."
-        exit 1
-    fi
-
-    sleep 5
-
-    CURRENT=$((CURRENT + 21600))
-
-done
-
-
-echo
-echo "============================================================"
-echo " FNL download completed."
-echo "============================================================"
-echo
-
-
-# ------------------------------------------------------------
-# List downloaded files
-# ------------------------------------------------------------
-
-find "$BASE_DIR" \
-    -type f \
-    -name "fnl_*.grib2" \
-    -newermt "$START_DATE UTC" \
-    2>/dev/null | sort
-
-echo
-EOF
-chmod +x /home/woogon/CMAQ_MODEL/SCRIPTS/download_fnl.sh
-bash -n /home/woogon/CMAQ_MODEL/SCRIPTS/download_fnl.sh
-```
-
-**실제 호출 명령:**
-
-```bash
-/home/woogon/CMAQ_MODEL/SCRIPTS/download_fnl.sh 2026083100 2026090200
-```
-
-두 인자는 시작·종료이며 종료도 포함한다. 각 인자는 날짜(YYYYMMDD) 또는 UTC 시각(YYYYMMDDHH)으로 쓴다. 날짜만 쓰면 시작은 그 날 00 UTC, 종료는 그 날 18 UTC로 처리한다. 두 형식은 섞어 쓸 수 있다.
-
-| 입력 | 받는 기간 | 파일 수 |
-|---|---|---|
-| `20261001 20261031` | 2026-10-01 00 UTC ~ 2026-10-31 18 UTC | 124 |
-| `20261001 2026110100` | 2026-10-01 00 UTC ~ 2026-11-01 00 UTC | 125 |
-| `2026083100 2026090200` | 2026-08-31 00 UTC ~ 2026-09-02 00 UTC (현재 CASE) | 9 |
-
-현재 CASE의 2026-08-31 00 UTC~2026-09-02 00 UTC는 6시간 간격 총 9개 파일이다. 이 날짜는 케이스별 변경값이다. 다른 기간에는 namelist.wps/namelist.input과 함께 바꾼다. WRF는 종료 시각의 자료까지 필요하므로, 모의 종료가 다음 날 00 UTC이면 종료를 날짜가 아닌 10자리(예: `2026110100`)로 쓴다. 시각은 00/06/12/18 UTC만 허용하며, 다른 시각·없는 날짜·시작이 종료보다 늦은 경우 스크립트가 오류로 멈춘다.
-
-저장 위치는 /home/woogon/CMAQ_MODEL/DATA/MET/FNL/YYYY/MM/이며 월 경계를 자동으로 넘긴다. URL은 스크립트의 BASE_URL 아래 YYYY/YYYY.MM/fnl_YYYYMMDD_HH_00.grib2를 사용한다. wget -c로 중단된 다운로드를 이어받는다. NCAR GDEX 서버는 요청이 많으면 `429 Too Many Requests`를 반환하므로, 스크립트는 파일마다 5초 쉬고 실패 시 60초 간격으로 최대 5번 다시 시도한다. 5번 모두 실패하면 멈추며, 시간이 지난 뒤 같은 명령을 다시 실행하면 받은 파일은 건너뛰고 이어받는다. 429가 난 직후 반복 실행하면 IP가 차단될 수 있으므로 `pgrep -a wget`으로 남은 다운로드가 없는지 확인하고 시간을 두고 다시 실행한다.
-
-**모의 기간의 파일 누락·빈 파일·GRIB2 시작 헤더 확인:**
-
-```bash
-(
-set -e
-fnl_start=2026083100
-fnl_end=2026090200
-fnl_current=$(date -u -d "${fnl_start:0:8} ${fnl_start:8:2}:00 UTC" +%s)
-fnl_end_sec=$(date -u -d "${fnl_end:0:8} ${fnl_end:8:2}:00 UTC" +%s)
-fnl_count=0
-while [ "$fnl_current" -le "$fnl_end_sec" ]; do
-    fnl_file=/home/woogon/CMAQ_MODEL/DATA/MET/FNL/$(date -u -d "@$fnl_current" +%Y/%m)/fnl_$(date -u -d "@$fnl_current" +%Y%m%d_%H)_00.grib2
-    test -s "$fnl_file" || { echo "누락 또는 빈 파일: $fnl_file"; exit 1; }
-    test "$(head -c 4 "$fnl_file")" = GRIB || { echo "GRIB 헤더 오류: $fnl_file"; exit 1; }
-    test "$(od -An -tu1 -j7 -N1 "$fnl_file" | tr -d '[:space:]')" = 2 || { echo "GRIB2 edition 오류: $fnl_file"; exit 1; }
-    ls -lh "$fnl_file"
-    fnl_count=$((fnl_count + 1))
-    fnl_current=$((fnl_current + 21600))
-done
-echo "확인된 기간 내 파일 수: $fnl_count"
-)
-```
-
-검사 블록의 날짜도 다운로드 인자와 함께 바꾼다. 헤더 검사는 파일 전체 무결성 검사를 대신하지 않으므로 이후 ungrib 성공 여부도 확인한다. 스크립트 마지막 find는 파일 수정시각으로 목록을 고르며 "$START_DATE UTC"에 UTC가 중복되어 목록이 비어 있을 수 있다. 따라서 마지막 목록만 보고 기간별 자료 확보를 판단하지 않고 위 파일명 기반 검사를 사용한다. 계정 인증 정보는 문서나 Git에 넣지 않는다.
 
 ### 14.4. WPS: geogrid → ungrib → metgrid
 
@@ -1453,7 +2382,7 @@ echo "확인된 기간 내 파일 수: $fnl_count"
 
 `&share`에 `max_dom=4`, `interval_seconds=21600`, `&geogrid`에 `geog_data_path='/home/woogon/CMAQ_MODEL/DATA/WPS_GEOG'`, `&ungrib`에 `out_format='WPS'`, `prefix='FNL'`, `&metgrid`에 `fg_name='FNL'`을 설정한다. `io_form_geogrid=2`와 `io_form_metgrid=2`는 netCDF 출력 기준이다.
 
-현재 표준은 **절대경로 직접 실행 방식**이다. `namelist.wps`의 `opt_geogrid_tbl_path`와 `opt_metgrid_tbl_path`가 각각 WPS 설치폴더의 테이블 디렉터리를 직접 가리키므로, CASE 폴더 안에 `geogrid/`, `metgrid/`를 만들거나 `GEOGRID.TBL`, `METGRID.TBL` 심볼릭 링크를 만들지 않는다. `ungrib.exe`용 `Vtable`만 CASE/WPS에 `Vtable.GFS`를 링크한다. 도메인의 `parent_id`, `parent_grid_ratio`, `i/j_parent_start`, `e_we/e_sn`, `dx/dy` 및 투영은 검증된 값을 유지한다.
+이 시험에서 사용한 실행 방식은 **절대경로 직접 실행 방식**이다. `namelist.wps`의 `opt_geogrid_tbl_path`와 `opt_metgrid_tbl_path`가 각각 WPS 설치폴더의 테이블 디렉터리를 직접 가리키므로, CASE 폴더 안에 `geogrid/`, `metgrid/`를 만들거나 `GEOGRID.TBL`, `METGRID.TBL` 심볼릭 링크를 만들지 않는다. `ungrib.exe`용 `Vtable`만 CASE/WPS에 `Vtable.GFS`를 링크한다. 도메인의 `parent_id`, `parent_grid_ratio`, `i/j_parent_start`, `e_we/e_sn`, `dx/dy` 및 투영은 검증된 값을 유지한다.
 
 #### 14.4.1. CASE/WPS 준비와 geogrid.exe 실행
 
@@ -1636,807 +2565,8 @@ d01 2026-09-02_00:00:00 wrf: SUCCESS COMPLETE WRF
 
 ### 14.7. 재현에 필요한 보존 자료
 
-CASE의 namelist.wps/namelist.input, FNL 파일 목록·기간, geo_em/met_em header, runtime 링크 목록, compiler/MPI/library 버전, rsl 로그와 성공 메시지를 보존한다. 두 namelist 원문은 §14.3.2에 반영했다. 사용자 제공 다운로드 스크립트 원문·생성·호출 명령은 §14.3.4에 반영했다. 새 시스템에서는 정적 자료와 FNL 자료를 해당 절차로 준비한다.
+CASE의 namelist.wps/namelist.input, FNL 파일 목록·기간, geo_em/met_em header, runtime 링크 목록, compiler/MPI/library 버전, rsl 로그와 성공 메시지를 보존한다. 두 namelist 원문은 §14.3.2에 반영했다. 사용자 제공 다운로드 스크립트 원문·생성·호출 명령은 본문 §15.2로 이동했다. 새 시스템에서는 정적 자료와 FNL 자료를 해당 절차로 준비한다.
 
 절차와 Vtable의 공식 근거: [WRF Users Guide — WPS](https://www2.mmm.ucar.edu/wrf/users/wrf_users_guide/build/html/wps.html).
 
 ---
-
-## 부록 A. 구축 중 발생한 문제 기록
-
-이 문서의 절차는 아래 문제들을 해결한 결과다. 같은 증상을 만났을 때 원인을 찾는 용도로 남긴다.
-
-| 번호 | 단계 | 증상 | 원인 | 예방 조치 |
-|---|---|---|---|---|
-| A1 | 사전 점검 | `nc-config: command not found` | netCDF C/Fortran 분리 설치, `bin`이 `PATH`에 없음 | 7장 |
-| A2 | WRF configure | `One of compilers testing failed!` | 한국어 로케일에서 `type` 출력 파싱 실패 | 4.1 `LC_ALL=C` |
-| A3 | WRF configure | netCDF4 테스트 실패, `configure.wrf` 삭제 | `DEP_LIB_PATH`에 HDF5 `lib` 경로 누락 | 7.5 `HDF5_PATH` |
-| A4 | WRF configure | `mpicc: command not found` (`tools/nc4_test.log`) | OpenMPI module이 `.bashrc`에 미등록 | 6장 |
-| A5 | WRF configure | `rpc/types.h` 경고 | Rocky 9에 Sun RPC 헤더 없음 | 10.3 `landread.c` 교체 |
-| A6 | WRF compile | `/bin/csh: 잘못된 인터프리터` | csh 미설치 | 5장 `tcsh` |
-| A7 | WPS configure | 선택 목록이 표시되지 않음 | perl 출력이 파이프(`tee`)에서 버퍼링됨 | 11.3 `tee` 미사용 |
-| A8 | WPS compile | geogrid/metgrid `Is a directory` 링크 오류 | OpenMPI module의 `MPI_LIB` 환경변수가 Makefile에 유입 | 11.5 `MPI_LIB=` |
-
-진단에 사용한 명령:
-
-```bash
-# A2: 컴파일러 자체는 정상인지, 로케일이 원인인지 확인
-sh -c 'type gcc'
-LC_ALL=C sh -c 'type gcc'
-
-# A3, A4: netCDF4 테스트 실패 원인 (실패 시 로그가 남음)
-cat /home/woogon/CMAQ_MODEL/WRFV4.5.1/tools/nc4_test.log
-
-# A5: rpc 테스트 직접 재현
-cd /home/woogon/CMAQ_MODEL/WRFV4.5.1
-gcc -DUSE_TIRPC -o /tmp/rpc_test.exe tools/rpc_test.c
-
-# A8: 링크 실패 위치 확인
-grep -n -B2 "Is a directory" /home/woogon/CMAQ_MODEL/WPS-4.5/log.compile
-```
-
-구축 경위:
-
-- 처음에는 WRF를 `src/WRFV4.5.1`에 풀어 진행했으나, 기본계획의 디렉터리 구조와 맞지 않아 삭제하고 프로젝트 루트에서 다시 진행했다.
-- A2의 원인을 처음에는 `file` 명령 누락으로 추정했으나, `file`은 이미 설치되어 있었다.
-- A3 대응으로 처음에는 `configure.wrf`의 `DEP_LIB_PATH`를 `sed`로 직접 수정했다. 그러나 configure 내부의 netCDF4 테스트는 통과하지 못하고 configure를 다시 실행할 때마다 수정이 사라지므로, `HDF5_PATH` 방식으로 대체했다.
-- A5 대응으로 `libtirpc-devel`을 설치했으나 해결되지 않아 `landread.c` 교체로 처리했다. 설치한 패키지는 그대로 두었다.
-
-## 부록 B. WRF runtime data 누락 오류
-
-### 확인된 원인
-
-TEST_20260901 계열 CASE에서 `real.exe` 성공 후 `wrf.exe`를 CASE/WRF에서 절대경로로 실행했을 때 runtime data 누락 오류가 발생했다. 실행파일을 절대경로로 호출해도 WRF는 일부 물리과정 자료를 현재 작업 디렉터리에서 찾는다.
-
-실제 확인 순서는 다음과 같다.
-
-1. `CAMtr_volume_mixing_ratio`가 없을 때 GHG 관련 오류 발생
-2. 해당 파일을 링크한 뒤 `LANDUSE.TBL` open failure 발생
-
-따라서 재현 가능한 표준 실행에서는 `WRFV4.5.1/run/` 전체를 링크하지 않고, 현재 물리설정에서 사용하는 기본 runtime 파일 7개를 CASE/WRF에 심볼릭 링크한다.
-
-```text
-LANDUSE.TBL
-VEGPARM.TBL
-SOILPARM.TBL
-GENPARM.TBL
-RRTM_DATA
-RRTM_DATA_DBL
-CAMtr_volume_mixing_ratio
-```
-
-### 해결 및 확인
-
-링크 생성은 §14.5.1을 따른다. 이후 §14.6의 `mpirun -np 4` 실행을 수행한다. 링크가 보이더라도 대상 파일이 실제로 존재하는지 확인하려면 필요 시 다음을 사용한다.
-
-```bash
-for f in LANDUSE.TBL VEGPARM.TBL SOILPARM.TBL GENPARM.TBL \
-         RRTM_DATA RRTM_DATA_DBL CAMtr_volume_mixing_ratio; do
-    test -s "$f" || echo "STOP: missing or broken link: $f"
-done
-```
-
-`STOP` 메시지가 있으면 `wrf.exe`를 실행하지 않는다. 진행과 종료는 `rsl.error.*` / `rsl.out.*`에서 확인한다.
-
-`ghg_input`을 `namelist.input`에 추가하는 방법은 이 오류의 해결책이 아니다. 잘못 추가한 항목이 있으면 제거하고 검증된 namelist 설정을 유지한다.
-
-### 운영 원칙
-
-- CASE 폴더에 WRF `run/` 전체를 복사하지 않는다.
-- CASE 폴더에 WRF `run/` 전체를 심볼릭 링크하지 않는다.
-- 현재 물리설정에 필요한 기본 runtime 파일만 링크한다.
-- 물리옵션을 바꾸면 추가 runtime 자료가 필요한지 다시 확인한다.
-
-## 15. 검토 근거 및 관련 문서
-
-- [CMAQ 5.5 WRF-CMAQ 호환 WRF 버전](https://github.com/USEPA/CMAQ/blob/main/DOCS/Users_Guide/CMAQ_UG_ch13_WRF-CMAQ.md)
-- [WRF v4.5.1 릴리스](https://github.com/wrf-model/WRF/releases/tag/v4.5.1)
-- [WPS v4.5 소스](https://github.com/wrf-model/WPS/tree/v4.5)
-- [WRF User's Guide: Compiling](https://www2.mmm.ucar.edu/wrf/users/wrf_users_guide/build/html/compiling.html)
-- [WRF online compilation tutorial](https://www2.mmm.ucar.edu/wrf/OnLineTutorial/compilation_tutorial.php)
-- WRF 4.5.1 `configure` 스크립트(컴파일러 64-bit 테스트, `HDF5_PATH` 처리, rpc/netCDF4 테스트) 및 `Makefile`의 `nc4_test`/`rpc_test` 대상
-- WPS 4.5 `configure`, `arch/Config.pl`(선택 목록 출력), `geogrid/src/Makefile`(`$(MPI_LIB)` 사용)
-- [MCIP 구축·원본 CASE 변환 기록](../mcip/MCIP_Installation_Guide.md)
-- [구축 기본계획 및 Phase 현황](../planning/00_CMAQ_Project_Master_Plan.md)
-- [공통 라이브러리 구축 기록](../libraries/Common_Libraries_Installation_Guide.md)
-- [GNU Compiler 및 OpenMPI 설치 가이드](../compiler/GNU_Compiler_OpenMPI_Installation_Guide.md)
-
-
----
-
-<a id="obsgrid-install"></a>
-
-## 16. OBSGRID 설치 및 컴파일
-
-> **보조파일 관리:** OBSGRID 소스 수정본과 CASE 설정 파일은 [`docs/wrf/files/obsgrid/`](files/obsgrid/)에서 관리한다. GitHub에서 해당 파일을 내려받은 뒤 아래 명령을 실행하며, 설치 시 md5를 확인한다. `AQM_SERVER`는 실제 접속 가능한 서버 주소로 바꿔 사용한다. 공개 저장소에는 내부 IP 주소를 기재하지 않는다.
-
-**CASE마다 하는 관측자료 다운로드·OBSGRID 실행은 [§17 부산 OBSGRID·PX CASE 실행](#px-case-run)를 따른다.** 이 문서는 새 시스템에 처음 설치할 때만 따라 한다.
-
-### 16.1. 목적
-
-WRF 지표모델을 PX(Pleim-Xiu)로 바꾸면서 필요한 **OBSGRID**와 관측자료 자르기 도구 **window_obs**의 다운로드·컴파일 절차를 기록한다. PX를 도입하는 이유와 기존 설정과의 차이는 [§17.2~17.3](#px-case-run)에 정리했다.
-
-OBSGRID는 WPS의 metgrid 결과(`met_em`, FNL 첫 추정장)에 지상 관측자료를 객관분석으로 섞는 **전처리 프로그램**이다.
-
-```text
-WPS (geogrid → ungrib → metgrid) → OBSGRID → real.exe → wrf.exe
-```
-
-| OBSGRID 생성 파일 | 쓰는 곳 | 용도 |
-|---|---|---|
-| `metoa_em.d0X.*` | real.exe (`met_em` 대신 입력) | 관측이 반영된 초기·경계 입력장 |
-| `wrfsfdda_d0X` | wrf.exe (`grid_sfdda=1`) | 지표 분석 너징, **PX 토양 조정(`pxlsm_soil_nudge=1`)** |
-| `OBS_DOMAIN*` | wrf.exe (`obs_nudge_opt=1`) | 관측 너징 — **현재 계획에서는 사용하지 않음** |
-
-이 문서는 실제 구축에서 발생한 문제를 해결한 뒤 **처음부터 오류 없이 따라 할 수 있는 순서**로 정리한 것이다. 각 단계의 `> 참고` 상자에 조치 이유와 생략 시 오류를 적었다. 실제 문제 경위는 [§16.11](#obsgrid-troubleshooting)에 있다.
-
-설치 순서:
-
-```text
-§16.4  (재설치할 때만) 기존 설치 정리
-  ↓
-§16.5  소스 다운로드 (커밋 고정 압축파일)
-  ↓
-§16.6  수정한 configure.defaults 올리기 (SFTP)
-  ↓
-§16.7  configure → §16.8 compile → §16.9 설치 확인
-  ↓
-§16.10 window_obs (관측자료 도메인 자르기 도구) 수정·컴파일
-```
-
-현재 상태(2026-12-15 실행 검증 기준): **설치 완료.** 새 시스템에서 사용자가 이 문서 순서대로 직접 재설치해 `obsgrid.exe`, `window_obs.exe` 생성과 netCDF 연결을 확인했다. `window_obs.exe`로 실제 관측 파일(2026-01-01 00 UTC) 자르기를 확인했다(§16.10.4). OBSGRID 실제 CASE 실행 결과는 [§17](#px-case-run)에 기록한다.
-
-### 16.2. 구축 환경
-
-- OS: Rocky Linux 9.8, x86_64, **시스템 언어 한국어**
-- 사용자: `woogon`, 서버 주소 `AQM_SERVER`(실제 주소로 바꾸어 사용) (호스트명 AQM)
-- 프로젝트 루트: `/home/woogon/CMAQ_MODEL`
-- CPU 코어: 4 / 메모리: 약 32 GB
-- GCC / GFortran: 11.5.0
-- netCDF: 이 문서 §7의 통합 링크 디렉터리 `libs/netCDF-WRF` (`~/.bashrc`에 `NETCDF` 등록됨)
-
-선행 문서:
-
-- [공통 라이브러리 구축 기록](../libraries/Common_Libraries_Installation_Guide.md)
-- [WRF/WPS 구축 가이드](../wrf/WRF_WPS_Installation_Guide.md) — WRF·WPS 설치와 `NETCDF` 환경변수 등록이 끝나 있어야 한다.
-
-설치 후 디렉터리 구조:
-
-```text
-/home/woogon/CMAQ_MODEL/
-├── src/
-│   └── OBSGRID-d31e829.tar.gz        # 원본 압축파일 (커밋 고정)
-├── OBSGRID/                           # 컴파일된 OBSGRID 본체
-│   ├── arch/configure.defaults        # 수정본 (§16.6)
-│   ├── arch/configure.defaults.orig   # 원본 보관
-│   ├── obsgrid.exe -> src/obsgrid.exe
-│   ├── compile.log
-│   └── util/
-│       ├── window_obs.F               # 수정본 (§16.10)
-│       ├── window_obs.F.orig          # 원본 보관
-│       └── window_obs.exe
-├── WRFV4.5.1/
-└── WPS-4.5/
-```
-
-### 16.3. 버전 확정
-
-| 구성요소 | 버전 | 근거 |
-|---|---|---|
-| OBSGRID | 공식 저장소 `wrf-model/OBSGRID` master, 커밋 `d31e8291e98e1a4ae7e2049af14e6942000121f2` (2018-10-12) | 공식 릴리스 태그가 없어 2026-12-14 시점 master 최종 커밋으로 고정 |
-
-> **참고:** OBSGRID 저장소에는 릴리스가 없고 2016년 이전 태그 2개만 있다. 재현성을 위해 위 커밋 번호의 압축파일을 받아 `src/`에 보관한다.
-
-이 문서와 함께 쓰는 파일(`docs/wrf/files/obsgrid/`):
-
-| 파일 | 서버 위치 | md5 |
-|---|---|---|
-| [`configure.defaults`](files/obsgrid/configure.defaults) | `OBSGRID/arch/configure.defaults` | `4435f460ddf17ea214d2ab15fa9e3750` |
-| [`window_obs.F`](files/obsgrid/window_obs.F) | `OBSGRID/util/window_obs.F` | `1d5a95ddb393e95ba0407e8086adf565` |
-
----
-
-### 16.4. (재설치할 때만) 기존 설치 정리
-
-처음 설치하는 시스템이면 **이 장을 건너뛴다.**
-
-```bash
-cd /home/woogon/CMAQ_MODEL
-ls -d OBSGRID src/OBSGRID_REPO src/OBSGRID-* 2>/dev/null
-```
-
-위 명령에 나온 폴더·파일만 지운다. 다시 만들 수 있는 산출물이므로 백업하지 않는다.
-
-```bash
-cd /home/woogon/CMAQ_MODEL
-rm -rf OBSGRID src/OBSGRID_REPO src/OBSGRID-d31e829.tar.gz
-```
-
-> **참고:** `rm -rf`는 되돌릴 수 없다. 반드시 `cd /home/woogon/CMAQ_MODEL`로 이동한 뒤 위 줄을 그대로 복사해 실행한다.
-
----
-
-### 16.5. 소스 다운로드
-
-#### 16.5.1 압축파일 받기
-
-```bash
-cd /home/woogon/CMAQ_MODEL/src
-wget -O OBSGRID-d31e829.tar.gz https://github.com/wrf-model/OBSGRID/archive/d31e8291e98e1a4ae7e2049af14e6942000121f2.tar.gz
-ls -lh OBSGRID-d31e829.tar.gz
-```
-
-정상 결과: 크기가 약 650K인 `OBSGRID-d31e829.tar.gz`가 보인다.
-
-#### 16.5.2 압축 풀기와 폴더 이름 정리
-
-```bash
-cd /home/woogon/CMAQ_MODEL
-tar -xzf src/OBSGRID-d31e829.tar.gz
-mv OBSGRID-d31e8291e98e1a4ae7e2049af14e6942000121f2 OBSGRID
-ls OBSGRID
-```
-
-정상 결과: `arch  clean  compile  configure  namelist.oa  src  util ...` 등이 보인다.
-
-> **참고:** 압축을 풀면 커밋 번호 전체가 붙은 폴더가 생긴다. [구축 기본계획](../planning/00_CMAQ_Project_Master_Plan.md) §4.2 구조에 맞춰 프로젝트 루트 아래 `OBSGRID`로 바꾼다.
-
----
-
-### 16.6. 수정한 configure.defaults 올리기
-
-#### 16.6.1 원본 보관
-
-```bash
-cd /home/woogon/CMAQ_MODEL/OBSGRID/arch
-cp configure.defaults configure.defaults.orig
-md5sum configure.defaults.orig
-```
-
-정상 결과: `6431387d57a270f1ccfaa37541b3b0c1  configure.defaults.orig`
-
-#### 16.6.2 수정본 올리기 (SFTP)
-
-[`configure.defaults`](files/obsgrid/configure.defaults)를 Windows PC에 내려받은 뒤 아래 위치에 **덮어쓴다.** PowerShell에서는 서버 접속 창이 아닌 새 창에서 실행한다.
-
-```powershell
-scp $HOME\Downloads\configure.defaults woogon@AQM_SERVER:/home/woogon/CMAQ_MODEL/OBSGRID/arch/configure.defaults
-```
-
-#### 16.6.3 확인
-
-```bash
-cd /home/woogon/CMAQ_MODEL/OBSGRID/arch
-md5sum configure.defaults configure.defaults.orig
-diff configure.defaults.orig configure.defaults
-```
-
-정상 결과:
-
-- 수정본 `4435f460ddf17ea214d2ab15fa9e3750`, 원본 `6431387d57a270f1ccfaa37541b3b0c1`
-- `diff`: gfortran 설정 구간의 아래 세 줄만 다르다.
-
-```text
-45,46c45,46
-< FFLAGS		=	-ffree-form -O -fconvert=big-endian -frecord-marker=4
-< F77FLAGS	=	-ffixed-form -O -fconvert=big-endian -frecord-marker=4
----
-> FFLAGS		=	-ffree-form -O -fconvert=big-endian -frecord-marker=4 -fallow-argument-mismatch
-> F77FLAGS	=	-ffixed-form -O -fconvert=big-endian -frecord-marker=4 -fallow-argument-mismatch
-51c51
-< CPP		=	/usr/bin/cpp -C -P -traditional
----
-> CPP		=	/usr/bin/cpp -P -traditional
-```
-
-| 수정 | 이유 |
-|---|---|
-| `CPP`에서 `-C` 제거 | 최신 cpp는 `-C`가 있으면 결과 파일 맨 앞에 GNU C 라이브러리 저작권 주석(`/* Copyright ...`)을 넣어 모든 Fortran 소스가 실패한다. WPS의 gfortran 설정과 같은 `-P -traditional`로 맞춘다. |
-| `FFLAGS`, `F77FLAGS`에 `-fallow-argument-mismatch` 추가 | gfortran 10 이상은 같은 서브루틴을 다른 형태(스칼라/배열)의 인자로 부르면 오류로 처리한다. |
-
-> **참고: 왜 `configure.oa`가 아니라 `configure.defaults`를 고치나** `./configure`를 다시 실행하면 `configure.oa`가 새로 만들어져 직접 고친 내용이 사라진다. 원본 설정을 고쳐 두면 configure를 다시 해도 수정이 유지된다(이 문서 §4.3과 같은 원칙).
-
----
-
-### 16.7. configure
-
-```bash
-cd /home/woogon/CMAQ_MODEL/OBSGRID
-source ~/.bashrc
-echo $NETCDF
-LC_ALL=C ./configure
-```
-
-- `echo $NETCDF` 결과가 `/home/woogon/CMAQ_MODEL/libs/netCDF-WRF`인지 먼저 확인한다.
-- 플랫폼 선택 화면에서 **`2`** (`PC Linux i486 i586 i686 x86_64, gfortran compiler`)를 입력한다.
-
-정상 결과: `Configuration successful. To build the OBSGRID, type: compile`
-
-확인:
-
-```bash
-grep -E "^(FC|FFLAGS|CPP)" configure.oa
-```
-
-`FFLAGS` 끝에 `-fallow-argument-mismatch`, `CPP`가 `/usr/bin/cpp -P -traditional`이면 §16.6 수정이 반영된 것이다.
-
-> **참고:** 번호 입력을 받는 명령이므로 `tee`를 붙이지 않는다(이 문서 §4.2와 같은 규칙).
-
----
-
-### 16.8. compile
-
-```bash
-cd /home/woogon/CMAQ_MODEL/OBSGRID
-LC_ALL=C ./compile 2>&1 | tee compile.log
-```
-
-1분 이내에 끝난다.
-
----
-
-### 16.9. 설치 확인
-
-#### 16.9.1 실행 파일과 오류
-
-```bash
-cd /home/woogon/CMAQ_MODEL/OBSGRID
-ls -l obsgrid.exe src/obsgrid.exe
-grep -E "Error" compile.log | sort | uniq -c
-```
-
-정상 결과:
-
-- `obsgrid.exe -> src/obsgrid.exe`, `src/obsgrid.exe` (약 440 KB)
-- 오류는 **아래 두 줄만** 나온다.
-
-```text
-      1 make: [Makefile:61: plot_level.exe] Error 1 (ignored)
-      1 make: [Makefile:64: plot_soundings.exe] Error 1 (ignored)
-```
-
-> **참고:** `plot_level.exe`, `plot_soundings.exe`는 NCAR Graphics(`-lncarg`)가 필요한 그림 확인용 도구로, 이 시스템에서는 만들지 않는다. 이 두 줄 외에 `Rank mismatch`나 `Invalid character in name`이 보이면 §16.6 수정이 반영되지 않은 것이다.
-
-#### 16.9.2 라이브러리 연결
-
-```bash
-cd /home/woogon/CMAQ_MODEL/OBSGRID
-ldd src/obsgrid.exe | grep -E "netcdf|not found"
-```
-
-정상 결과: `libnetcdf.so.22`, `libnetcdff.so.7`이 `libs/` 아래 경로로 연결되고 `not found`가 없다.
-
----
-
-### 16.10. window_obs (관측자료 도메인 자르기 도구)
-
-#### 16.10.1 필요한 이유
-
-지상 관측자료(NCEP ADP ds461.0, little_r)는 6시간마다 전 세계 관측이 담긴 약 145 MB 파일이다. 1월 CASE 기간(176개 시각)만 약 25 GB이므로, 받자마자 우리 27KM 도메인 범위로 잘라 보관한다. OBSGRID에 포함된 `util/window_obs.F`가 이 기능을 하지만 **범위가 소스 안에 미국(북위 20~60°, 서경 130~60°)으로 고정**되어 있어 수정해야 한다.
-
-| 항목 | 원본 | 수정 |
-|---|---|---|
-| 위도 | 20 ~ 60 | **15 ~ 60** |
-| 경도 | -130 ~ -60 | **85 ~ 165** |
-
-부산 EASTASIA 27KM 도메인(북위 19.9~53.9°, 동경 91.7~160.3°, MCIP GRIDCRO2D 기준)보다 사방 약 5° 넓게 잡았다. 도메인 가장자리 분석에 바깥 관측도 쓰이기 때문이다.
-
-#### 16.10.2 원본 보관과 수정본 올리기
-
-```bash
-cd /home/woogon/CMAQ_MODEL/OBSGRID/util
-cp window_obs.F window_obs.F.orig
-md5sum window_obs.F.orig
-```
-
-정상 결과: `133edde2819ee44e6bebaead9e75ba6e  window_obs.F.orig`
-
-[`window_obs.F`](files/obsgrid/window_obs.F)를 아래 위치에 덮어쓴다(PowerShell 새 창).
-
-```powershell
-scp $HOME\Downloads\window_obs.F woogon@AQM_SERVER:/home/woogon/CMAQ_MODEL/OBSGRID/util/window_obs.F
-```
-
-#### 16.10.3 확인과 컴파일
-
-```bash
-cd /home/woogon/CMAQ_MODEL/OBSGRID/util
-md5sum window_obs.F
-diff window_obs.F.orig window_obs.F
-gfortran -ffree-form -O window_obs.F -o window_obs.exe
-ls -l window_obs.exe
-```
-
-정상 결과:
-
-- md5: `1d5a95ddb393e95ba0407e8086adf565`
-- `diff`: 위경도 네 줄과 주석 한 줄(`! BUSAN EASTASIA 27KM domain ...`)만 다르다.
-- `window_obs.exe` (약 22 KB) 생성
-
-> **참고:** 파일 하나짜리 프로그램이라 configure가 필요 없다. 사용법은 입력 파일을 `fort.10` 이름으로 연결하고 실행하면 범위 안의 관측만 `fort.11`로 써 준다. 실제 CASE에서는 [§17.5.1](#px-case-run)의 `download_sfcobs.sh`가 자동으로 호출한다.
-
-#### 16.10.4 확인 기록 (2026-12-15)
-
-`SURFACE_OBS:2026010100` 한 파일로 직접 시험한 결과:
-
-| 항목 | 전 세계 원본 | 자른 결과 |
-|---|---|---|
-| 파일 크기 | 143 MB | 6.0 MB |
-| 관측 지점 수 (`FM-` 줄) | 145,288 | 6,044 |
-| 위도 범위 | — | 15.03 ~ 59.93 |
-| 한반도(33~39°N, 124~131°E) 관측 | — | 674 |
-
----
-
-<a id="obsgrid-troubleshooting"></a>
-
-### 16.11 구축 중 발생한 문제 기록
-
-| 순서 | 증상 | 원인 | 해결 |
-|---|---|---|---|
-| 1 | configure 번호에 `0`을 넣자 화면이 멈춤 | 목록에 없는 번호는 다시 입력을 기다림 | gfortran은 `2`번 |
-| 2 | 모든 Fortran 소스에서 `Error: Invalid character in name at (1)`, `Missing '(' in IF-expression` | `cpp -C`가 결과 파일 맨 앞에 `/* Copyright (C) 1991-2021 Free Software Foundation ...` 주석을 넣음 | `CPP`에서 `-C` 제거 (§16.6) |
-| 3 | `Error: Rank mismatch between actual argument ...` 23건, `obsgrid.exe` 생성 안 됨 | gfortran 10 이상의 엄격한 인자 형태 검사 | `-fallow-argument-mismatch` 추가 (§16.6) |
-| 4 | `cannot find -lncarg` | NCAR Graphics 미설치 | 그림 도구만 실패, `obsgrid.exe`와 무관하므로 무시 |
-| 5 | `window_obs.exe`가 미국 범위만 남김 | 범위가 소스에 고정 | 위경도 수정 (§16.10) |
-
----
-
-<a id="px-case-run"></a>
-
-## 17. 부산 OBSGRID·PX CASE 실행 (2026년 1월)
-
-> **보조파일 관리:** OBSGRID 소스 수정본과 CASE 설정 파일은 [`docs/wrf/files/obsgrid/`](files/obsgrid/)에서 관리한다. GitHub에서 해당 파일을 내려받은 뒤 아래 명령을 실행하며, 설치 시 md5를 확인한다. `AQM_SERVER`는 실제 접속 가능한 서버 주소로 바꿔 사용한다. 공개 저장소에는 내부 IP 주소를 기재하지 않는다.
-
-**설치·컴파일은 [§16 OBSGRID 설치 가이드](#obsgrid-install)를 먼저 끝낸다.** 이 문서는 CASE(월)마다 반복하는 관측자료 준비 → WPS → OBSGRID 절차와, WRF 지표모델을 PX로 바꾸는 이유·기존 설정과의 차이를 기록한다.
-
-### 17.1. 범위와 현재 상태
-
-2026년 1년 CMAQ 5.5 결과를 만들어 기존 운영 CMAQ 4.7.1 대비 정확도를 평가한다. `TEST_20260901`은 신규 CMAQ 5.5의 Noah 기반 시험 사례이며, 기존 운영 CMAQ 4.7.1과 구분한다. 한 달 단위로 1월부터 차례로 실행하며, 첫 CASE는 `CASES/BUSAN/202601`(2025-12-20 00 UTC ~ 2026-02-01 18 UTC, UTC 1월 1일 기준 스핀업 12일 포함)이다.
-
-| 단계 | 상태 (2026-12-17 기준) | 근거 |
-|---|---|---|
-| OBSGRID·window_obs 설치 | **완료** | [§16](#obsgrid-install) |
-| 지상 관측자료 다운로드·자르기 (§17.5.1) | **완료** — 176/176 시각, 실패 0건 | `DATA/MET/OBS/SFC_LITTLE_R/logs/` |
-| WPS ungrib·metgrid (§17.5.2) | **완료** — `met_em` 704개 (176 시각 × 4 도메인) | `202601/WPS/ungrib.log`, `metgrid.log` |
-| OBSGRID d01 (§17.5.3) | **완료** — `metoa_em` 176개, `wrfsfdda_d01` (2026-12-16, 약 65분) | `202601/OBSGRID/obsgrid_d01.log` |
-| OBSGRID d02~d04 | 예정 | — |
-| real.exe·wrf.exe (PX) | 예정 — namelist 확정 전 (§17.3.2는 계획안) | — |
-| CMAQ 날림먼지 | 예정 | — |
-
-이 표의 '예정' 항목은 실행·검증되지 않았다. 확인되면 이 문서에 결과를 추가한다.
-
-### 17.2. PX 지표모델을 도입하는 이유
-
-#### 17.2.1 목적: 황사(지표면 먼지) 재현
-
-기존 운영체계는 황사가 와도 모델 PM 농도가 낮아 재현성이 매우 낮았다. 새 체계는 두 경로로 이를 보완한다.
-
-| 경로 | 내용 | 상태 |
-|---|---|---|
-| 도메인 밖에서 들어오는 먼지 | 27KM 경계조건을 CAMS로 만들면서 황사를 미세·조대 모드로 넣음 | 적용 완료 ([CMAQ 01 §9](../cmaq/01_CCTM_Installation_Guide.md#cams-tools)) |
-| 도메인 안 발원지의 먼지 | CMAQ 날림먼지(windblown dust) 모듈 사용 | **PX 필요** — 이번 변경 |
-
-27KM 도메인(북위 19.9~53.9°, 동경 91.7~160.3°) 안에 한반도로 오는 황사의 주요 발원지가 포함된다. MCIP GRIDCRO2D로 확인한 격자 수: 고비사막 약 560, 내몽골·오르도스 약 600, 황토고원 약 280, 만주·커얼친 약 200, 바단지린 약 150. 타클라마칸은 기존 자료에서 도메인 밖으로 판단했으며 외부 유입은 CAMS 경계조건을 활용한다. 정확한 발원지 포함 범위는 격자 마스크로 확인한다.
-
-#### 17.2.2 CMAQ 날림먼지 모듈이 PX를 전제로 하는 이유
-
-- EPA는 CMAQ 5.4부터 날림먼지에 필요한 토지이용 정보를 MCIP·WRF에서 가져오도록 바꾸었고, 날림먼지를 켤 때 WRF 4.1 이상과 PX 지표모델 사용을 강하게 권장한다.
-- 날림먼지 모듈은 PX 최상층 토양(1 cm) 수분을 기준으로 만들어졌다. Noah의 최상층은 10 cm로 더 두껍고 습해서, Noah와 함께 쓰면 먼지 배출이 거의 0으로 나올 수 있다고 EPA 개발진이 설명했다. 이 때문에 CMAQ 실행 스크립트에서는 PX가 아니면 이 옵션을 쓰지 않도록 막아 두었다.
-- 따라서 현재 설정(Noah)에서는 날림먼지 옵션만 켜는 것이 의미가 없다.
-
-#### 17.2.3 PX와 함께 OBSGRID가 필요한 이유
-
-PX는 계산 중에 모델의 2m 기온·습도를 **지표 분석장**과 비교해, 차이가 나면 토양수분·토양 온도를 조금씩 고치는(soil nudging) 방식으로 설계되었다. 이 지표 분석장 파일(`wrfsfdda`)을 OBSGRID가 지상 관측으로 만든다. 토양 조정이 없으면 한 달을 이어 돌릴 때 토양수분이 실제에서 벗어날 수 있고, 토양수분은 먼지 배출 계산에 직접 들어간다.
-
-#### 17.2.4 기대와 한계
-
-- 기대: 황사의 도착 시점·공간 분포 재현, 황사일 PM10 상승 반영
-- 한계: 동아시아에서 CMAQ 기본 먼지 모듈은 농도를 과소 모의하는 경향이 보고되어 있다(Dong et al., 2016; Kong et al., 2024, 2025). 3~4월 결과로 평가한 뒤 필요하면 배출 보정·건성침착 개선을 검토한다.
-- 토양 NO는 YL95를 유지한다. PX로 BDSNP 사용이 가능해지지만, 동시에 바꾸면 효과를 구분할 수 없어 다음 단계로 미룬다.
-
-### 17.3. 기존 설정(TEST_20260901)과의 차이
-
-#### 17.3.1 처리 흐름
-
-```text
-기존 : FNL → WPS(ungrib → metgrid) ─────────────────→ real.exe → wrf.exe(Noah)
-신규 : FNL → WPS(ungrib → metgrid) → OBSGRID ─────────→ real.exe → wrf.exe(PX)
-                                       ↑    ├ metoa_em  (관측 반영 입력장)
-                       지상 관측(ds461.0)    └ wrfsfdda  (지표 분석장, PX 토양 조정)
-```
-
-#### 17.3.2 설정 비교
-
-| 구분 | 기존 (TEST_20260901) | 신규 (202601~) | 상태 |
-|---|---|---|---|
-| 입력 자료 | FNL | FNL + **NCEP ADP 지상 관측(ds461.0)** | 적용 |
-| metgrid 출력 위치 | `CASE/WRF/` | **`CASE/OBSGRID/`** | 적용 |
-| real.exe 입력 | `met_em` | **`metoa_em`** (OBSGRID 결과) | 예정 |
-| 지표모델 `sf_surface_physics` | 2 (Noah) | **7 (PX)** | 예정 |
-| 지표층 `sf_sfclay_physics` | 1 | **7 (PX 지표층)** | 예정 |
-| 경계층 `bl_pbl_physics` | 1 (YSU) | **7 (ACM2)** | 예정 |
-| 토양층 `num_soil_layers` | 4 | **2** | 예정 |
-| PX 토양 조정 | 없음 | **`pxlsm_soil_nudge=1`** (`wrfsfdda` 사용) | 예정 |
-| 지표 분석 너징 | 없음 | **`grid_sfdda=1`** (`wrfsfdda` 사용) | 예정 |
-| 적운 `cu_physics` | 1, 1, 1, 1 | **1, 1, 0, 0** (3·1km 끔) | 예정 |
-| 3차원 분석 너징 `grid_fdda` | 1, 1, 1, 1 | **1, 1, 0, 0** (안쪽 도메인 끔) | 예정 |
-| 경계층 안 너징 | d01만 제외, d02~d04는 경계층 안까지 | 너징하는 d01·d02 모두 경계층 안 기온·습도 제외 | 예정 |
-| CMAQ 날림먼지 `CTM_WB_DUST` | N | **Y** | 예정 |
-
-- **3·1km 적운 끔:** 격자가 작으면 모델이 대류를 직접 계산한다. 적운 모수화까지 켜면 같은 대류를 두 번 계산해 강수가 틀어지고, CMAQ 습성침착·구름 화학·일사량에 영향을 준다.
-- **안쪽 도메인 너징 조정:** FNL(약 1°)은 매끈한 장이라 1·3km가 만드는 해륙풍·산곡풍·도시 효과를 뭉개 버린다. 부산은 해륙풍이 오존·PM 분포에 중요하다.
-- PX·적운·너징을 함께 바꾸므로 기상 개선이 어느 변경 덕분인지는 구분되지 않는다. 이번 목적은 기존 체계와 새 체계의 비교이므로 함께 바꾼다.
-- `&physics`, `&fdda`의 최종 값은 real.exe 실행 전에 WRF 4.5.1 기준으로 확인해 확정하고, 실행 결과와 함께 이 표를 갱신한다.
-
-#### 17.3.3 비용
-
-| 항목 | 1월 CASE 기준 |
-|---|---|
-| 지상 관측 다운로드·자르기 | 약 3.5시간 (시각당 약 80초), 보관 약 1 GB |
-| ungrib | 약 2분, 중간 파일 8.5 GB (metgrid 후 삭제) |
-| metgrid | 약 50분, `met_em` 4.9 GB |
-| OBSGRID d01 | 약 65분 (시각당 약 22초, 코어 1개 사용), `metoa_em` 5.8 GB, `wrfsfdda` 337 MB |
-
-### 17.4. 폴더 구조
-
-```text
-/home/woogon/CMAQ_MODEL/
-├── DATA/MET/
-│   ├── FNL/YYYY/MM/                          # 기존
-│   └── OBS/SFC_LITTLE_R/                     # 신규: 지상 관측 (ds461.0)
-│       ├── EASTASIA/YYYY/MM/SURFACE_OBS_YYYYMMDDHH   # 27KM 범위로 자른 파일 (보관)
-│       ├── tmp/                              # 전 세계 원본 임시 작업 (자동 삭제)
-│       └── logs/                             # 시각별 관측 수 기록
-├── SCRIPTS/
-│   ├── download_fnl.sh                       # 기존
-│   └── download_sfcobs.sh                    # 신규
-└── CASES/BUSAN/202601/
-    ├── WPS/       # geo_em(재사용), namelist.wps, ungrib·metgrid 로그
-    ├── OBSGRID/   # 신규: met_em, obs:* 링크, namelist.oa.d01~d04, metoa_em, wrfsfdda
-    ├── WRF/  MCIP/  EMIS/  CMAQ/  POST/
-    └── LOG/       # 긴 확인 결과 저장 (예: C1-2_check.txt)
-```
-
-> **참고: 파일 이름의 콜론** 원본 관측 파일 이름(`SURFACE_OBS:2026010100`)의 콜론(`:`)은 Windows(NTFS) 외장하드에 저장할 수 없다. 보관 이름은 `SURFACE_OBS_2026010100`으로 하고, OBSGRID가 요구하는 이름(`obs:2026-01-01_00`)은 CASE 폴더에서 링크로 만든다.
-
-### 17.5. 실행 절차
-
-이 문서와 함께 쓰는 파일(`docs/wrf/files/obsgrid/`):
-
-| 파일 | 서버 위치 | md5 |
-|---|---|---|
-| [`download_sfcobs.sh`](files/obsgrid/download_sfcobs.sh) | `SCRIPTS/download_sfcobs.sh` | `4a67b9e2379d652122e09951a68877ce` |
-| [`202601/namelist.wps`](files/obsgrid/202601/namelist.wps) | `CASES/BUSAN/202601/WPS/namelist.wps` | `eaf660039cbe4f16562874e217fe4169` |
-| [`202601/namelist.oa.d01`](files/obsgrid/202601/namelist.oa.d01) | `CASES/BUSAN/202601/OBSGRID/` | `32e5f645581485c640a76cdf619fb849` |
-| [`202601/namelist.oa.d02`](files/obsgrid/202601/namelist.oa.d02) | 〃 | `547eb9fe22260f0fc8e60fb3c63b5a56` |
-| [`202601/namelist.oa.d03`](files/obsgrid/202601/namelist.oa.d03) | 〃 | `485886837a48f827ea24254d12a40db3` |
-| [`202601/namelist.oa.d04`](files/obsgrid/202601/namelist.oa.d04) | 〃 | `e53c7ff625aef50b9362c9df8827f545` |
-
-오래 걸리는 단계(관측 다운로드, metgrid, OBSGRID)는 `tmux` 안에서 실행한다. 접속이 끊겨도 작업이 계속된다.
-
-```bash
-tmux new -s 이름        # 새 작업 창 (예: sfcobs, wps, obsgrid)
-# 빠져나오기: Ctrl+b 를 눌렀다 떼고 d   (작업은 계속됨)
-tmux attach -t 이름     # 다시 들어가기
-```
-
-> **참고:** tmux 창 안에서 `Ctrl+c`를 누르면 실행 중인 작업이 멈춘다.
-
-#### 17.5.1 지상 관측자료 다운로드·자르기
-
-##### 17.5.1.1 자료
-
-| 항목 | 값 |
-|---|---|
-| 자료 | NCEP ADP Global Surface Observational Weather Data, little_r 형식 (NSF NCAR GDEX ds461.0) |
-| 간격·크기 | 6시간(00/06/12/18 UTC), 파일당 약 145 MB |
-| 주소 규칙 | `https://osdf-director.osg-htc.org/ncar/gdex/d461000/little_r/YYYY/SURFACE_OBS:YYYYMMDDHH` |
-| 로그인 | 필요 없음 (2026-12-15 서버에서 확인) |
-
-> **참고: NCAR 자료실 주소 변경** NCAR Research Data Archive(`rda.ucar.edu`)는 2025-09-09부터 GDEX(`https://gdex.ucar.edu`)로 바뀌었다. 예전 주소는 `no available server`가 나온다. FNL을 받는 `download_fnl.sh`의 `thredds.rda.ucar.edu` 주소는 2026-12-15 기준 정상 작동한다.
-
-> **참고: 고층 관측(ds351.0)은 쓰지 않는다** 같은 규칙의 고층 파일(`d351000/little_r/YYYY/OBS:YYYYMMDDHH`)은 파일 하나가 약 3.2 GB(1월 CASE 기간 약 550 GB)다. PX 토양 조정에 쓰는 `wrfsfdda`는 지상 관측만으로 만들어지고, 라디오존데는 FNL 생성 단계에서 이미 동화되어 있어 다시 넣는 효과가 작다. OBSGRID는 고층 관측 없이도 실행되며 위쪽 대기는 FNL 첫 추정장을 그대로 쓴다.
-
-##### 17.5.1.2 스크립트 올리기 (최초 1회)
-
-[`download_sfcobs.sh`](files/obsgrid/download_sfcobs.sh)를 `SCRIPTS/`에 올리고 실행 권한을 준다.
-
-```powershell
-scp $HOME\Downloads\download_sfcobs.sh woogon@AQM_SERVER:/home/woogon/CMAQ_MODEL/SCRIPTS/download_sfcobs.sh
-```
-
-```bash
-cd /home/woogon/CMAQ_MODEL/SCRIPTS
-chmod +x download_sfcobs.sh
-md5sum download_sfcobs.sh
-```
-
-스크립트는 시각마다 ① 전 세계 원본을 `tmp/` 작업 폴더에 받고(실패 시 60초 쉬고 최대 5번 재시도) ② `window_obs.exe`로 27KM 범위(북위 15~60°, 동경 85~165°)만 자르고 ③ `EASTASIA/YYYY/MM/SURFACE_OBS_YYYYMMDDHH`로 보관하고 ④ 원본을 지운다. 이미 보관된 시각은 건너뛰므로, 중단되면 같은 명령을 다시 실행한다. 사용법은 `download_fnl.sh`와 같다.
-
-##### 17.5.1.3 실행
-
-```bash
-tmux new -s sfcobs
-cd /home/woogon/CMAQ_MODEL/SCRIPTS
-./download_sfcobs.sh 20251220 20260201
-```
-
-날짜를 8자리로 넣으면 시작일 00 UTC ~ 종료일 18 UTC로 잡힌다.
-
-정상 결과: 시각마다 `Obs  : global 14만여 -> kept 5천~6천여 (...bytes)`, 마지막에 `Files in period : 176 / 176`.
-
-##### 17.5.1.4 확인 기록 (2026-12-15)
-
-| 폴더 | 파일 수 | 용량 |
-|---|---|---|
-| `EASTASIA/2025/12` | 48 | 274 MB |
-| `EASTASIA/2026/01` | 124 | 694 MB |
-| `EASTASIA/2026/02` | 4 | 23 MB |
-
-로그(`logs/download_sfcobs_2025122000_2026020118.log`) 실패 기록 0건, 시각별 남은 관측 5,061~6,431개.
-
-#### 17.5.2 WPS (ungrib → metgrid)
-
-##### 17.5.2.1 namelist.wps와 지형 파일
-
-[`202601/namelist.wps`](files/obsgrid/202601/namelist.wps)를 `CASES/BUSAN/202601/WPS/`에 올린다. TEST_20260901 설정에서 아래만 바꿨다.
-
-| 항목 | TEST_20260901 | 202601 |
-|---|---|---|
-| `start_date` (4도메인) | `2026-08-31_00:00:00` | `2025-12-20_00:00:00` |
-| `end_date` (4도메인) | `2026-09-02_00:00:00` | `2026-02-01_18:00:00` |
-| `opt_output_from_geogrid_path` | `.../TEST_20260901/WPS/` | `.../202601/WPS/` |
-| `opt_output_from_metgrid_path` | `.../TEST_20260901/WRF/` | **`.../202601/OBSGRID/`** |
-
-평가기간은 2026-01-01 00 KST 이상 ~ 2026-02-01 00 KST 미만(2025-12-31 15 UTC 이상 ~ 2026-01-31 15 UTC 미만)이다. 기존 CASE 종료 시각 2026-02-01 18 UTC는 평가 종료 이후까지 확보한 입력 기간으로 유지한다. 월별 시간 집계 시 KST/UTC와 농도 평균·순간값의 시간 정의를 구분한다. 도메인이 같으므로 geogrid는 다시 돌리지 않고 TEST_20260901의 `geo_em`을 복사한다.
-
-```bash
-cd /home/woogon/CMAQ_MODEL/CASES/BUSAN/202601
-mkdir -p OBSGRID
-cd WPS
-cp ../../TEST_20260901/WPS/geo_em.d0?.nc .
-{ md5sum namelist.wps; echo "== diff"; diff ../../TEST_20260901/WPS/namelist.wps namelist.wps; echo "== files"; ls -l; } > ../LOG/C1-2_check.txt 2>&1
-```
-
-> **참고:** TEST_20260901의 `namelist.wps`는 Windows 줄바꿈(CRLF)이라 `diff`가 파일 전체를 다르다고 표시한다. 내용 차이는 위 표의 10줄뿐이며 WPS는 두 형식을 모두 읽는다.
-
-##### 17.5.2.2 ungrib
-
-```bash
-cd /home/woogon/CMAQ_MODEL/CASES/BUSAN/202601/WPS
-ln -sf /home/woogon/CMAQ_MODEL/WPS-4.5/ungrib/Variable_Tables/Vtable.GFS Vtable
-F=/home/woogon/CMAQ_MODEL/DATA/MET/FNL
-ls $F/2025/12/fnl_*.grib2 $F/2026/01/fnl_*.grib2 $F/2026/02/fnl_20260201_*.grib2 | wc -l
-/home/woogon/CMAQ_MODEL/WPS-4.5/link_grib.csh $F/2025/12/fnl_*.grib2 $F/2026/01/fnl_*.grib2 $F/2026/02/fnl_20260201_*.grib2
-ls GRIBFILE.* | wc -l
-/home/woogon/CMAQ_MODEL/WPS-4.5/ungrib.exe > ungrib_run.log 2>&1
-tail -3 ungrib.log
-ls FNL:* | wc -l
-```
-
-정상 결과: 파일 수 176, `GRIBFILE.AAA -> .../fnl_20251220_00_00.grib2` ~ `GRIBFILE.AGT -> .../fnl_20260201_18_00.grib2`, `*** Successful completion of program ungrib.exe ***`, 중간 파일 176개(8.5 GB).
-
-> **참고:** `DATA/MET/FNL/2025/12`에는 20일 이후 파일만 있어 `fnl_*.grib2`로 지정해도 된다. 다른 달은 시작일에 맞게 파일 목록을 지정한다.
-
-##### 17.5.2.3 metgrid
-
-```bash
-tmux new -s wps
-cd /home/woogon/CMAQ_MODEL/CASES/BUSAN/202601/WPS
-/home/woogon/CMAQ_MODEL/WPS-4.5/metgrid.exe > metgrid_run.log 2>&1
-tail -2 metgrid.log
-ls ../OBSGRID/met_em.d0* | wc -l
-du -sh ../OBSGRID
-```
-
-정상 결과: `*** Successful completion of program metgrid.exe ***`, `met_em` 704개(4.9 GB). 약 50분 걸렸다.
-
-##### 17.5.2.4 ungrib 중간 파일 정리
-
-metgrid가 끝나면 중간 파일은 필요 없다(FNL에서 다시 만들 수 있음). 로그·설정은 남긴다.
-
-```bash
-cd /home/woogon/CMAQ_MODEL/CASES/BUSAN/202601/WPS
-rm -f FNL:* GRIBFILE.*
-du -sh .
-```
-
-#### 17.5.3 OBSGRID
-
-##### 17.5.3.1 관측 파일 링크
-
-OBSGRID는 관측 파일을 `obs_filename` 값 뒤에 `:YYYY-MM-DD_HH`를 붙인 이름으로 찾는다(`src/driver.F90`). 보관 파일을 이 이름으로 연결한다.
-
-```bash
-cd /home/woogon/CMAQ_MODEL/CASES/BUSAN/202601/OBSGRID
-O=/home/woogon/CMAQ_MODEL/DATA/MET/OBS/SFC_LITTLE_R/EASTASIA
-for f in $O/2025/12/SURFACE_OBS_* $O/2026/01/SURFACE_OBS_* $O/2026/02/SURFACE_OBS_*; do
-  t=${f##*_}
-  ln -sf $f "obs:${t:0:4}-${t:4:2}-${t:6:2}_${t:8:2}"
-done
-ls obs:* | wc -l
-ls -L obs:* > /dev/null && echo "all links ok"
-```
-
-정상 결과: 176, `all links ok`. 기존 다운로드 범위에 다른 날짜 파일을 추가한 뒤 재실행하는 경우 위 와일드카드에 불필요한 시각이 포함될 수 있다. CASE 기간의 176개 시각만 정확히 연결되었는지 확인하고, 다르면 기간별 파일 목록을 만들어 다시 연결한다.
-
-##### 17.5.3.2 namelist.oa
-
-OBSGRID는 한 번에 도메인 하나만 처리한다. [`202601/namelist.oa.d01`](files/obsgrid/202601/namelist.oa.d01)~`d04`(`grid_id`만 다름)를 `OBSGRID/`에 올린다. OBSGRID 배포본의 예제 `namelist.oa`에서 아래만 바꿨다.
-
-| 항목 | 예제 | 202601 | 이유 |
-|---|---|---|---|
-| 기간 | 2006-12-19_12 ~ 12-20_12 | 2025-12-20_00 ~ 2026-02-01_18 | WPS 기간과 같게 |
-| `interval` | 10800 | **21600** | `met_em` 간격(6시간) |
-| `f4d` | .TRUE. | .TRUE. | `wrfsfdda` 생성 (PX 토양 조정에 필요) |
-| `intf4d` | 10800 | **21600** | 관측 파일이 6시간 간격 |
-| `grid_id` | 1 | 1 / 2 / 3 / 4 | 도메인별 실행 |
-| `print_obs_files` | .TRUE. | **.FALSE.** | 품질검사 진단 파일을 쓰지 않음 (아래 참고) |
-
-품질검사 기준과 분석 방법(`Cressman`, `radius_influence=0`)은 예제 기본값을 유지했다. 예제 파일에서 설정 묶음(`/`) 밖에 적힌 비활성 참고 줄은 뺐다.
-
-> **참고: 품질검사 진단 파일(`print_obs_files`)** `.TRUE.`이면 시각마다 `qc_obs_raw.d0X.*`, `qc_obs_used.d0X.*`, `qc_obs_used_earth_relative.d0X.*`를 쓴다. d01 1개 도메인에서만 약 22.6 GB(각 15 / 3.8 / 3.8 GB)가 생겼다. 관측 검사 내용을 사람이 확인할 때만 쓰는 파일이며 WRF 입력이 아니다. 사용자 제공 소스 검토 기록에 따르면 `src/driver.F90`, `src/proc_oa.F90`에서 이 설정은 파일 출력 여부만 정하고 분석(`metoa_em`, `wrfsfdda`)에는 영향을 주지 않는다. 2026-12-16 d01은 `.TRUE.`로 실행한 뒤 진단 파일을 지웠고, d02부터는 `.FALSE.`로 실행한다. 향후 진단이 필요한 CASE에서는 `.TRUE.`로 변경해 확인하고 실제 실행 설정과 로그를 보존한다.
-
-```bash
-cd /home/woogon/CMAQ_MODEL/CASES/BUSAN/202601/OBSGRID
-md5sum namelist.oa.d0*
-```
-
-##### 17.5.3.3 실행
-
-```bash
-tmux new -s obsgrid
-cd /home/woogon/CMAQ_MODEL/CASES/BUSAN/202601/OBSGRID
-cp namelist.oa.d01 namelist.oa
-/home/woogon/CMAQ_MODEL/OBSGRID/obsgrid.exe > obsgrid_d01.log 2>&1
-tail -3 obsgrid_d01.log
-ls metoa_em.d01.* | wc -l
-ls -lh wrfsfdda_d01
-```
-
-d02~d04는 `d01`을 각 도메인 번호로 바꿔 차례로 실행한다(같은 폴더에서 동시에 실행하면 `namelist.oa`가 섞인다).
-
-진행 확인(작업 창에 들어가지 않고):
-
-```bash
-cd /home/woogon/CMAQ_MODEL/CASES/BUSAN/202601/OBSGRID
-ls metoa_em.d01.* 2>/dev/null | wc -l
-tail -2 obsgrid_d01.log
-```
-
-정상 결과 확인 기준: 로그 끝에 `Successful completion of obsgrid`, 도메인마다 `metoa_em.d0X.*` 176개와 `wrfsfdda_d0X` 1개(175개 구간: 시각 176개 사이). 이 밖에 `plotobs_out.d0X.*`와 `OBS_DOMAIN*`(관측 너징용, 미사용)이 생긴다. d02~d04의 실제 결과는 실행 후 확인한다.
-
-d01 확인 기록 (2026-12-16 17:48~18:53, 약 65분; 사용자 제공 기록):
-
-| 항목 | 결과 |
-|---|---|
-| 종료 메시지 | `Successful completion of obsgrid` |
-| `metoa_em.d01.*` | 176개 (2025-12-20_00 ~ 2026-02-01_18), 5.8 GB |
-| `wrfsfdda_d01` | 337 MB, `Time` 175 |
-| 지표 분석 변수 | `T2`, `TH2`, `U10`, `V10`, `RH`, `Q2` (`*_NDG_OLD`/`*_NDG_NEW`) |
-| 진단 파일 (`print_obs_files=.TRUE.`) | 약 22.6 GB → 삭제 (§17.5.3.2 참고) |
-
-> **참고: 실행 시간** OBSGRID는 코어 1개만 쓴다. d01은 시각당 약 20~25초였다. 2월 CASE부터는 도메인별 작업 폴더를 나눠 d01~d04를 동시에 실행하는 자동화를 검토한다.
-
-#### 17.5.4 (예정) real.exe·wrf.exe — PX
-
-§17.3.2 '예정' 항목을 반영한 `namelist.input`으로 실행한다. real.exe가 `metoa_em`을 읽게 하고, `wrfsfdda_d0X`를 WRF 폴더에 연결한다. 43일 18시간 연속 실행이므로 재시작 파일(restart)을 며칠 간격으로 남긴다. 실행·검증 후 명령과 결과를 이 절에 추가한다. §14.5~14.6은 Noah 기준으로 검증된 원문이므로 PX에 그대로 복사하지 않는다. PX·ACM2 옵션, WRF runtime 추가 자료, OBSGRID 입력파일명·시간 범위, FDDA 설정, restart 간격 및 월 경계 연속성은 실행 전 확인한다.
-
-### 17.6. 운영 원칙
-
-- 너징(OBSGRID)에 넣은 관측과 기상 성능 평가용 관측(기상청 ASOS)을 구분한다. 넣은 관측으로 다시 평가하면 독립 평가가 아니다.
-- 기상청 ASOS·AWS 상세 관측을 OBSGRID에 넣는 것은 개선 과제로 둔다(little_r 변환 프로그램 필요).
-- WRF 결과(`wrfout`)는 그 달 CCTM 정상 완료 및 기상 성능평가·재실행 필요 여부를 확인한 뒤 정리한다. `namelist`·`rsl` 로그와 평가에 필요한 기상자료는 보존한다.
-
-### 17.7. 검토 근거 및 관련 문서
-
-- [§16 OBSGRID 설치 가이드](#obsgrid-install)
-- [WRF/WPS 구축 가이드 §14](#case-run) — 기존 설정(Noah, 4도메인 FDDA) 원문
-- [WRF/WPS CASE 반복 실행](../operations/WRF_WPS_CASE_RUN.md)
-- [CMAQ 01 §9 CAMS 경계조건](../cmaq/01_CCTM_Installation_Guide.md#cams-tools)
-- EPA CMAQ Release Notes, Wind-Blown Dust Emissions (CMAQ 5.4): https://github.com/USEPA/CMAQ/wiki/CMAQ-Release-Notes:-Emissions-Updates:-Wind-Blown-Dust-Emissions
-- CMAS Forum, Dust emission in CMAQv5.4 (PX/Noah 토양층 차이): https://forum.cmascenter.org/t/dust-emission-in-cmaqv5-4/3943
-- NSF NCAR GDEX 전환 공지: https://gdex.ucar.edu/news/rda-gdex-relaunch/
-- Dong et al. (2016), ACP 16, 8157 — 동아시아 CMAQ 먼지 모듈 개선
-- Kong et al. (2024), ACP 24, 1041–1058 / Kong et al. (2025), ACP 25, 7245–7268 — 동아시아 먼지 배출 보정·건성침착

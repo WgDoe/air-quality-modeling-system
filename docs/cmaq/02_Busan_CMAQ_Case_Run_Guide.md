@@ -1,5 +1,7 @@
 # 부산 CMAQ CASE 실행 가이드 (TEST_20260901, 4개 도메인 완료)
 
+> **2026-12-17 표준 운영 결정:** 신규 CASE에는 [OBSGRID→WRF(PX)→MCIP](../wrf/WRF_WPS_Installation_Guide.md#case-run)를 적용하고 CCTM의 `PX_VERSION Y`, `NOAH_VERSION N`, `CTM_WB_DUST Y`를 표준 목표로 한다. `BDSNP_MEGAN N` 및 YL95 토양 NO는 유지한다. 아래 2026-09 Noah 시험의 스크립트·옵션과 성공 이력은 재현용이며 그대로 표준 CASE에 적용하지 않는다. PX 기반 MCIP 입력의 호환성, 날림먼지 관련 입력·배출량·농도·경계 유입 중복 여부 및 정상 종료를 검증한 뒤 표준 실행 스크립트를 확정한다.
+
 > **문서 순서:** 00 목차 → 01 설치 → **02 부산 CASE 실행(이 문서)** → 03 자료 한계·개선 과제. [CMAQ 문서 목차](00_README_First.md)를 확인하세요.
 >
 > **이 문서는 CASE 실행 문서다.** CASE(기간·지역)가 바뀔 때마다 반복한다. 새 시스템에서 한 번만 하는 준비(CCTM·ICON·BCON 빌드, ADS 계정과 CAMS 다운로드·변환 도구 설치, 해양 파일 생성)는 [01 문서](01_CCTM_Installation_Guide.md) 8·9장에 있다. 실제로 실행·확인한 명령과 결과만 기록했다(서버 192.168.1.138, 2026-12-08~11).
@@ -343,7 +345,7 @@ md5sum run_cctm_busan.csh run_icon_busan.csh run_bcon_busan.csh
 | 배출 | 지면 2 + 점 10 | 지면 1(`merged_nobeis_norwc/emis_mole_all_<날짜>_<GRID>_…`) + 점 1(`kor_point` 굴뚝·시간별 inline), 지역 마스크 없음 |
 | 해양 | 엽록소 포함 월별 파일 | `OCEAN/<GRID>/ocean_<GRID>_dms_<MON>.nc` (실행 날짜의 달) |
 
-공식 값을 그대로 둔 주요 설정: `CTM_OCEAN_CHEM Y`(해염·해양 할로겐·DMS), `CTM_WB_DUST N`(바람 날림 먼지, PX 전용), `CTM_LTNG_NO N`(번개 NOx), `BDSNP_MEGAN N`(PX 전용 토양 NO, MEGAN 기본 토양 NO 사용), `CTM_EMISCHK N`, `CTM_MAXSYNC 300`, CONC 전체 층·전체 물질, ACONC 1층·전체 물질, OMI 파일 `OMI_1979_to_2019.dat`. 2일차부터는 공식 스크립트가 재시작(`NEW_START false`)으로 바꿔 전날 `CCTM_CGRID`(초기농도)와 `CCTM_MSOILOUT`(MEGAN 토양 상태)을 이어받는다.
+과거 Noah 시험에서 공식 값을 그대로 둔 주요 설정: `CTM_OCEAN_CHEM Y`(해염·해양 할로겐·DMS), `CTM_WB_DUST N`(바람 날림 먼지, PX 전용), `CTM_LTNG_NO N`(번개 NOx), `BDSNP_MEGAN N`(PX 전용 토양 NO, MEGAN 기본 토양 NO 사용), `CTM_EMISCHK N`, `CTM_MAXSYNC 300`, CONC 전체 층·전체 물질, ACONC 1층·전체 물질, OMI 파일 `OMI_1979_to_2019.dat`. 2일차부터는 공식 스크립트가 재시작(`NEW_START false`)으로 바꿔 전날 `CCTM_CGRID`(초기농도)와 `CCTM_MSOILOUT`(MEGAN 토양 상태)을 이어받는다.
 
 ### 4.5 ICON·BCON 실행 스크립트에서 바꾼 것
 

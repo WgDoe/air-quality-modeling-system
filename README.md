@@ -1,6 +1,6 @@
 # Air Quality Modeling System
 
-> **2026-12-17 WRF 기상체계 개선 기록:** 2026년 연간 CMAQ 5.5 결과를 기존 운영 CMAQ 4.7.1과 비교하기 위해 OBSGRID·PX 기반 기상장과 CMAQ 날림먼지 적용을 추진한다. OBSGRID·window_obs 설치, 1월 지상관측 176/176 시각 및 WPS met_em 704개 생성, d01 OBSGRID 완료(사용자 제공 기록), d02~d04 OBSGRID 예정. PX WRF와 날림먼지 적용은 예정이며, [WRF 통합 가이드 §16](docs/wrf/WRF_WPS_Installation_Guide.md#obsgrid-install) 및 [§17](docs/wrf/WRF_WPS_Installation_Guide.md#px-case-run)을 따른다.
+> **2026-12-17 WRF 기상체계 개선 기록:** 신규 CMAQ 5.5 운영 표준은 OBSGRID·PX 기상장과 CMAQ 날림먼지를 필수 구성으로 채택한다. 2026년 연간 결과를 기존 운영 CMAQ 4.7.1과 비교한다. OBSGRID·window_obs 설치, 1월 지상관측 176/176 시각 및 WPS met_em 704개 생성, d01 OBSGRID 완료(사용자 제공 기록), d02~d04 OBSGRID 예정. PX WRF와 날림먼지는 표준 채택, 실행 검증 예정이며, [WRF 통합 가이드 §12](docs/wrf/WRF_WPS_Installation_Guide.md#obsgrid-install) 및 [§15~21](docs/wrf/WRF_WPS_Installation_Guide.md#px-case-run)을 따른다.
 
 > **2026-12-11 구축 현황 갱신:** 서버 실행 기록(2026-12-10~11) 기준, `TEST_20260901` 27→09→03→01KM CCTM 4개 도메인 × 2일(47시간, 48개 시각 기록) 정상 종료(32/32 프로세서 로그, NaN 없음). 27KM은 CAMS 초기·경계조건, 하위는 공식 ICON·BCON regrid, 국내외 병합 배출·inline 점오염원·MEGAN 3.2·해양 DMS 입력 연계 시험 완료. 관측 비교, 실제 식생배출량 정량 진단, 스핀업 및 장기 운영 검증은 미완료. 실행 절차는 [CMAQ 02](docs/cmaq/02_Busan_CMAQ_Case_Run_Guide.md), 설치·공용 입력은 [CMAQ 01 §9](docs/cmaq/01_CCTM_Installation_Guide.md#cams-tools), 자료 한계와 개선 과제는 [CMAQ 03](docs/cmaq/03_Busan_CMAQ_Limitations_and_Improvements.md), 실행 스크립트·원본 해양 파일은 [`docs/cmaq/files/`](docs/cmaq/files/)에 있다.
 
@@ -26,7 +26,7 @@
 1. [Linux 설치·네트워크·필수 도구](docs/linux/Rocky_Linux_Installation_Guide.md)
 2. [GNU Compiler·SSH·MPI 테스트 파일 생성과 실행](docs/compiler/GNU_Compiler_OpenMPI_Installation_Guide.md)
 3. [소스 다운로드부터 HDF5·netCDF·I/O API 설치](docs/libraries/Common_Libraries_Installation_Guide.md#library-start)
-4. [WRF/WPS 설치 및 기존 Noah 검증 사례](docs/wrf/WRF_WPS_Installation_Guide.md#case-run) → [OBSGRID 설치](docs/wrf/WRF_WPS_Installation_Guide.md#obsgrid-install) → [2026년 PX CASE](docs/wrf/WRF_WPS_Installation_Guide.md#px-case-run)
+4. [WRF/WPS/OBSGRID 표준 설치](docs/wrf/WRF_WPS_Installation_Guide.md) → [입력자료 및 월별 PX CASE 실행](docs/wrf/WRF_WPS_Installation_Guide.md#case-run) → [OBSGRID 실행](docs/wrf/WRF_WPS_Installation_Guide.md#obsgrid-run)
 5. [CMAQ 5.5 소스·config_cmaq.csh·MCIP 컴파일, 격자 결정과 MCIP 사례 실행](docs/mcip/MCIP_Installation_Guide.md#case-run)
 6. [SMOKE 5.3 소스·포인터 수정·컴파일·공식 예제 검증](docs/smoke/01_SMOKE_Installation_Guide.md)
 7. [부산 배출량 개선 계획: CAPSS 2023·HTAP_v3.2·신규 시나리오](docs/smoke/03_SMOKE_Emission_Improvement_Plan.md)
@@ -40,7 +40,7 @@
 
 기존 CAPSS 2017 입력 준비 문서는 현행 목록에서 제외했다. 2023에도 필요한 공통 설정·검증 절차는 [부산 실행 가이드 §8](docs/smoke/04_SMOKE_Busan_Case_Run_Guide.md)에 통합했으며, 과거 원문은 Git 이력에서 확인할 수 있다.
 
-새 시스템 프로젝트 폴더 생성은 Master Plan §4.3을 따른다. 현재 성공 기록, 재구축용 보완 명령, 향후 계획을 각 문서에서 구분한다. 사용자 제공 `SCRIPTS/download_fnl.sh` 원문·생성·호출·기간별 파일 검사 명령은 [WRF/WPS §14.3.4](docs/wrf/WRF_WPS_Installation_Guide.md#fnl-download)에 통합했다. WPS는 CASE별 `WPS/namelist.wps`를 기준으로 설치본 실행파일을 절대경로로 호출하며, `GEOGRID.TBL`/`METGRID.TBL`은 `namelist.wps`의 절대경로 옵션으로 직접 참조한다. WRF runtime 자료는 `WRFV4.5.1/run/` 전체를 링크하지 않고, 현재 물리설정에 필요한 기본 7개(`LANDUSE.TBL`, `VEGPARM.TBL`, `SOILPARM.TBL`, `GENPARM.TBL`, `RRTM_DATA`, `RRTM_DATA_DBL`, `CAMtr_volume_mixing_ratio`)만 CASE/WRF에 심볼릭 링크하는 방식으로 정리했다.
+새 시스템 프로젝트 폴더 생성은 Master Plan §4.3을 따른다. 현재 성공 기록, 재구축용 보완 명령, 향후 계획을 각 문서에서 구분한다. 사용자 제공 `SCRIPTS/download_fnl.sh` 원문·생성·호출·기간별 파일 검사 명령은 [WRF/WPS §15.2](docs/wrf/WRF_WPS_Installation_Guide.md#fnl-download)에 통합했다. WPS는 CASE별 `WPS/namelist.wps`를 기준으로 설치본 실행파일을 절대경로로 호출하며, `GEOGRID.TBL`/`METGRID.TBL`은 `namelist.wps`의 절대경로 옵션으로 직접 참조한다. WRF runtime 자료는 `WRFV4.5.1/run/` 전체를 링크하지 않고, 과거 Noah 시험에서 확인한 기본 7개(`LANDUSE.TBL`, `VEGPARM.TBL`, `SOILPARM.TBL`, `GENPARM.TBL`, `RRTM_DATA`, `RRTM_DATA_DBL`, `CAMtr_volume_mixing_ratio`)만 CASE/WRF에 심볼릭 링크하는 방식으로 정리했다. 표준 PX의 추가 runtime 자료는 검증 후 확정한다.
 
 ## Documentation
 
@@ -62,7 +62,7 @@
 
 ### WRF / WPS / OBSGRID
 
-- [WRF/WPS/OBSGRID 통합 구축 가이드](docs/wrf/WRF_WPS_Installation_Guide.md) — §1~15 기존 설치·Noah 검증, §16 OBSGRID 설치, §17 월별 PX CASE
+- [WRF/WPS/OBSGRID 통합 구축 가이드](docs/wrf/WRF_WPS_Installation_Guide.md) — §1~14 표준 설치, §15~21 자료 준비·WPS·OBSGRID·PX WRF·MCIP 연계, 부록 B 과거 Noah 검증
 - [OBSGRID 수정 소스 및 2026년 1월 설정 파일](docs/wrf/files/obsgrid/)
 
 ### MCIP
@@ -115,7 +115,7 @@ Master Plan §22의 구축 단계는 그대로 적용한다. §23의 산출물�
 | Phase 1 | Rocky Linux 및 기본 환경 | OS 설치, SFTP 등 기본 환경 설정 완료 | 필요 시 운영환경 유지관리 |
 | Phase 2 | GNU Compiler / OpenMPI / 공통 라이브러리 | GCC/GFortran 11.5.0, OpenMPI, HDF5, netCDF, I/O API 설치·테스트 완료 | 개별 모델과의 호환성 지속 확인 |
 | Phase 3 | WRF 4.5.1 / WPS 4.5 | 반복 사례 `TEST_20260901_REPEAT`에서 WPS, `real.exe`, WRF dmpar 4코어 실행 완료 | 실제 대기질 사례의 입력·출력 QA |
-| Phase 3 후속 개선 (12-17 기록) | OBSGRID / PX | OBSGRID 설치, 1월 관측·WPS 입력 준비, d01 OBSGRID 완료 | d02~d04, PX WRF, MCIP, 날림먼지 적용 검증 |
+| Phase 3 표준 구성 (12-17 기록) | OBSGRID / PX | OBSGRID 설치, 1월 관측·WPS 입력 준비, d01 OBSGRID 완료 | d02~d04, PX WRF, MCIP, 날림먼지 적용 검증 |
 | Phase 4 | MCIP 5.5 | `TEST_20260901` d01~d04 변환 및 격자 일치 확인 완료 | CCTM 시험 연계 완료; 기상 성능 및 상세 QA |
 | Phase 5 | SMOKE 5.3 | 공식 예제, 국내 CAPSS 2023 4부문·4도메인, 국외 HTAP_v3.2(27·09·03KM), [공식 병합](docs/smoke/06_SMOKE_Busan_Sector_Merge_Guide.md) 4도메인 × 2일 완료(부문 합계 일치) | CCTM 시험 연계 완료; 정량적 배출량 평가 |
 | Phase 6 | CMAQ CCTM | `cb6r5_ae7_aq` 빌드·[EPA 12NE3 벤치마크 2일 정상 종료·gcc 참조 비교](docs/cmaq/01_CCTM_Installation_Guide.md#7-벤치마크-결과-비교-epa-gcc-참조-결과) 완료, 메커니즘 확정([03 §7.3](docs/smoke/03_SMOKE_Emission_Improvement_Plan.md#busan-mechanism), 2026-11-25). ICON·BCON 빌드(2026-12-08), 부산 27KM용 CAMS 자료 다운로드 완료(2026-12-09, [CMAQ 02](docs/cmaq/02_Busan_CMAQ_Case_Run_Guide.md)), 부산 4개 도메인 47시간 시험 실행 완료(2026-12-10~11) | 스핀업·관측 비교 및 식생배출량 정량 검증 |
@@ -142,7 +142,7 @@ SMOKE 하위 문서는 재작업 시 읽는 순서를 드러내기 위해 `00_` 
 
 현재 확인된 버전은 HDF5 1.14.6, netCDF-C 4.9.3, netCDF-Fortran 4.6.2, I/O API 3.2-20200828이다. I/O API 산출물은 `/home/woogon/CMAQ_MODEL/libs/ioapi-3.2-20200828/Linux2_x86_64gfort10`, include 파일은 같은 소스 루트의 `ioapi/fixed_src`에 있다.
 
-**2026-11-11 생물성 배출량 결정:** 기존 운영체계는 27·9km MEGAN v2.04, 3·1km BEIS 3.12로 처리했음을 확인했다. 새 체계는 SMOKE 생물성 부문 없이 **CMAQ 5.5 CCTM 인라인 MEGAN 3.2를 4개 도메인에 공통 적용**하고, 토양 NO는 YL95를 쓴다(2026-09 시험 CASE의 WRF 지표모델 Noah; 2026년 연간 CASE는 PX 전환 예정이며 YL95 유지). 근거·CCTM 설정·후속 결정 사항은 [03 배출량 개선 계획 §9](docs/smoke/03_SMOKE_Emission_Improvement_Plan.md#busan-inline-megan)에 있다. 부산 4개 도메인의 CT3·EFMAP·LDF를 생성했다. 수정된 LDF는 2026-11-16 사용자 제공 서버 로그에서 4개 도메인 × 4변수의 EFP CSV/NetCDF 일치 및 0~1 범위를 확인했고, 운영 폴더 LDF와 사례 LDF의 MD5·`cmp` 일치도 확인했다. **운영 LDF 확인 및 CCTM 시험 실행은 완료되었으며 실제 식생배출량의 정량 검증은 남아 있다.** 절차는 [MEGAN 3.2 입력 전처리 가이드](docs/megan/01_MEGAN32_Input_Preprocessing_Guide.md)에서 확인할 수 있다.
+**2026-11-11 생물성 배출량 결정:** 기존 운영체계는 27·9km MEGAN v2.04, 3·1km BEIS 3.12로 처리했음을 확인했다. 새 체계는 SMOKE 생물성 부문 없이 **CMAQ 5.5 CCTM 인라인 MEGAN 3.2를 4개 도메인에 공통 적용**하고, 토양 NO는 YL95를 쓴다(2026-09 시험 CASE의 WRF 지표모델 Noah; 신규 운영 표준은 PX이며 실행 검증 예정, YL95 유지). 근거·CCTM 설정·후속 결정 사항은 [03 배출량 개선 계획 §9](docs/smoke/03_SMOKE_Emission_Improvement_Plan.md#busan-inline-megan)에 있다. 부산 4개 도메인의 CT3·EFMAP·LDF를 생성했다. 수정된 LDF는 2026-11-16 사용자 제공 서버 로그에서 4개 도메인 × 4변수의 EFP CSV/NetCDF 일치 및 0~1 범위를 확인했고, 운영 폴더 LDF와 사례 LDF의 MD5·`cmp` 일치도 확인했다. **운영 LDF 확인 및 CCTM 시험 실행은 완료되었으며 실제 식생배출량의 정량 검증은 남아 있다.** 절차는 [MEGAN 3.2 입력 전처리 가이드](docs/megan/01_MEGAN32_Input_Preprocessing_Guide.md)에서 확인할 수 있다.
 
 **2026-11-11 국외배출량 최종 갱신:** [05 국외 HTAP_v3.2 처리 가이드](docs/smoke/05_HTAP_v32_Reproduction_Checklist.md)에 원자료 준비부터 입력 생성·SMOKE 소스 패치·재컴파일·8개 부문 실행·검증까지 통합했다. 27·09·03KM 각 8개 묶음 완료, 01KM은 시험상 배출 0으로 제외한다. 다른 시스템에서는 05 §8.4의 출력파일 존재 및 전체 배출종 0 여부를 재확인한다. 국내 처리는 [04 국내 가이드](docs/smoke/04_SMOKE_Busan_Case_Run_Guide.md), `smkinven.f` 패치는 [91 수정 이력](docs/smoke/91_SMOKE_smkinven_Fix.md)을 따른다. 부산 [06 공식 병합](docs/smoke/06_SMOKE_Busan_Sector_Merge_Guide.md)은 2026-11-24~25에 4개 도메인 × 2일 완료했다. CCTM 연결과 시험 모의는 완료되었다(2026-12-10~11).
 
