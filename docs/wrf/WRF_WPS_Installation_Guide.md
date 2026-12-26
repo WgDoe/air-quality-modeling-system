@@ -1,6 +1,6 @@
 # CMAQ 표준 기상 모델링 시스템 구축 및 운영 가이드 (WRF/WPS/OBSGRID/PX)
 
-> **표준 구성 결정 — 2026-12-17:** 개발 중인 CMAQ 5.5 시스템은 OBSGRID와 PX 지표모델을 필수 기상 처리 단계로 채택하고, CMAQ 날림먼지(windblown dust)를 표준으로 포함한다. 기존 Noah 시험은 과거 재현 기록으로만 보존한다. 표준 채택과 실행 검증은 별개이다. 2026-12-17 기준 OBSGRID·window_obs 설치, 1월 관측 176/176, WPS met_em 704개, OBSGRID d01~d04, PX real.exe 정상 종료 기록이 있고, PX wrf.exe는 실행 중이다. MCIP 및 날림먼지 연계는 검증 예정이다. 이 표준은 FNL을 쓰는 과거 재현 CASE에 적용하며, GFS 예보장을 쓰는 예보 체계는 기존 Noah 설정을 유지한다([§1.3](#scope-forecast)).
+> **표준 구성 결정 — 2026-12-17:** 개발 중인 CMAQ 5.5 시스템은 OBSGRID와 PX 지표모델을 필수 기상 처리 단계로 채택하고, CMAQ 날림먼지(windblown dust)를 표준으로 포함한다. 기존 Noah 시험은 과거 재현 기록으로만 보존한다. 표준 채택과 실행 검증은 별개이다. 2026-12-24 기준 OBSGRID·window_obs 설치, 1월 관측 176/176, WPS met_em 704개, OBSGRID d01~d04, PX real.exe, **PX wrf.exe 정상 종료(1050시간, 중간 1회 restart)**, MCIP 4개 도메인 정상 종료 기록이 있다. CMAQ 날림먼지 연계는 검증 예정이다. 이 표준은 FNL을 쓰는 과거 재현 CASE에 적용하며, GFS 예보장을 쓰는 예보 체계는 기존 Noah 설정을 유지한다([§1.3](#scope-forecast)).
 
 | 작업 | 본문 |
 |---|---|
@@ -1454,7 +1454,7 @@ cd /home/woogon/CMAQ_MODEL/SCRIPTS
 
 2026년 1년 CMAQ 5.5 결과를 만들어 기존 운영 CMAQ 4.7.1 대비 정확도를 평가한다. `TEST_20260901`은 신규 CMAQ 5.5의 Noah 기반 시험 사례이며, 기존 운영 CMAQ 4.7.1과 구분한다. 한 달 단위로 1월부터 차례로 실행하며, 첫 CASE는 `CASES/BUSAN/202601`(2025-12-20 00 UTC ~ 2026-02-01 18 UTC, UTC 1월 1일 기준 스핀업 12일 포함)이다.
 
-| 단계 | 상태 (2026-12-17 기준) | 근거 |
+| 단계 | 상태 (2026-12-26 기준) | 근거 |
 |---|---|---|
 | OBSGRID·window_obs 설치 | **완료** | [§12~13](#obsgrid-install) |
 | 지상 관측자료 다운로드·자르기 (§15.3) | **완료** — 176/176 시각, 실패 0건 | `DATA/MET/OBS/SFC_LITTLE_R/logs/` |
@@ -1462,10 +1462,12 @@ cd /home/woogon/CMAQ_MODEL/SCRIPTS
 | OBSGRID d01 (§18) | **완료** — `metoa_em` 176개, `wrfsfdda_d01` (2026-12-16, 약 65분) | `202601/OBSGRID/obsgrid_d01.log` |
 | OBSGRID d02~d04 (§18) | **완료** — 도메인마다 `metoa_em` 176개, `wrfsfdda` 1개 (2026-12-17 11:04~11:23) | `202601/OBSGRID/obsgrid_d0[2-4].log` |
 | real.exe (PX, §19) | **완료** — `SUCCESS COMPLETE REAL_EM INIT` (2026-12-17 13:06~13:11) | `202601/WRF/real_logs/` |
-| wrf.exe (PX, §20) | **실행 중** — 2026-12-17 약 14:00 시작 | `202601/WRF/rsl.error.0000` |
-| MCIP·CMAQ 날림먼지 | 예정 | — |
+| wrf.exe (PX, §20) | **완료** — `SUCCESS COMPLETE WRF` (2026-12-17 시작, 12-18 네트워크 끊김으로 중단 → 12-26 restart 파일로 재시작 → 2026-12-24 14:10 종료) | [§20.3](#wrf-run-record), `202601/WRF/rsl.error.0000` |
+| wrfout 연속성 | **확인** — 도메인마다 1시간 간격 1051개 시각(2025-12-20_00 ~ 2026-02-01_18), 빠짐·중복 없음 | [§20.5](#wrf-restart-overlap) |
+| MCIP (PX) | **완료** — 전체 기간 한 세트(stamp `2025122001`, 1050시간), 4개 도메인 `NORMAL TERMINATION` (2026-12-24) | [§21](#wrf-mcip-link) |
+| SMOKE·CMAQ 날림먼지 | 배출량 처리 중 / 예정 | — |
 
-이 표의 '실행 중'·'예정' 항목은 아직 검증되지 않았다. 확인되면 이 문서에 결과를 추가한다.
+이 표의 '처리 중'·'예정' 항목은 아직 검증되지 않았다. 확인되면 이 문서에 결과를 추가한다.
 
 ### 16.2. 폴더 구조
 
@@ -1506,16 +1508,16 @@ cd /home/woogon/CMAQ_MODEL/SCRIPTS
 |---|---|---|---|
 | 입력 자료 | FNL | FNL + **NCEP ADP 지상 관측(ds461.0)** | 적용 |
 | metgrid 출력 위치 | `CASE/WRF/` | **`CASE/OBSGRID/`** | 적용 |
-| real.exe 입력 | `met_em` | **`metoa_em`** (OBSGRID 결과) | 적용 (real.exe 완료, wrf.exe 실행 중) |
-| 지표모델 `sf_surface_physics` | 2 (Noah) | **7 (PX)** | 적용 (real.exe 완료, wrf.exe 실행 중) |
-| 지표층 `sf_sfclay_physics` | 1 | **7 (PX 지표층)** | 적용 (real.exe 완료, wrf.exe 실행 중) |
-| 경계층 `bl_pbl_physics` | 1 (YSU) | **7 (ACM2)** | 적용 (real.exe 완료, wrf.exe 실행 중) |
-| 토양층 `num_soil_layers` | 4 | **2** | 적용 (real.exe 완료, wrf.exe 실행 중) |
-| PX 토양 조정 | 없음 | **`pxlsm_soil_nudge=1`** (4개 도메인, `wrfsfdda` 사용) | 적용 (real.exe 완료, wrf.exe 실행 중) |
-| 지표 분석 너징 | 없음 | **`grid_sfdda=1, 1, 0, 0`** (`wrfsfdda` 사용) | 적용 (real.exe 완료, wrf.exe 실행 중) |
-| 적운 `cu_physics` | 1, 1, 1, 1 | **1, 1, 0, 0** (3·1km 끔) | 적용 (real.exe 완료, wrf.exe 실행 중) |
-| 3차원 분석 너징 `grid_fdda` | 1, 1, 1, 1 | **1, 1, 0, 0** (안쪽 도메인 끔) | 적용 (real.exe 완료, wrf.exe 실행 중) |
-| 경계층 안 너징 | d01만 제외, d02~d04는 경계층 안까지 | 너징하는 d01·d02 모두 경계층 안 기온·습도 제외 | 적용 (real.exe 완료, wrf.exe 실행 중) |
+| real.exe 입력 | `met_em` | **`metoa_em`** (OBSGRID 결과) | 적용·검증 (wrf.exe 정상 종료) |
+| 지표모델 `sf_surface_physics` | 2 (Noah) | **7 (PX)** | 적용·검증 (wrf.exe 정상 종료) |
+| 지표층 `sf_sfclay_physics` | 1 | **7 (PX 지표층)** | 적용·검증 (wrf.exe 정상 종료) |
+| 경계층 `bl_pbl_physics` | 1 (YSU) | **7 (ACM2)** | 적용·검증 (wrf.exe 정상 종료) |
+| 토양층 `num_soil_layers` | 4 | **2** | 적용·검증 (wrf.exe 정상 종료) |
+| PX 토양 조정 | 없음 | **`pxlsm_soil_nudge=1`** (4개 도메인, `wrfsfdda` 사용) | 적용·검증 (wrf.exe 정상 종료) |
+| 지표 분석 너징 | 없음 | **`grid_sfdda=1, 1, 0, 0`** (`wrfsfdda` 사용) | 적용·검증 (wrf.exe 정상 종료) |
+| 적운 `cu_physics` | 1, 1, 1, 1 | **1, 1, 0, 0** (3·1km 끔) | 적용·검증 (wrf.exe 정상 종료) |
+| 3차원 분석 너징 `grid_fdda` | 1, 1, 1, 1 | **1, 1, 0, 0** (안쪽 도메인 끔) | 적용·검증 (wrf.exe 정상 종료) |
+| 경계층 안 너징 | d01만 제외, d02~d04는 경계층 안까지 | 너징하는 d01·d02 모두 경계층 안 기온·습도 제외 | 적용·검증 (wrf.exe 정상 종료) |
 | CMAQ 날림먼지 `CTM_WB_DUST` | N | **Y** | 표준 채택, 실행 검증 예정 |
 
 - **3·1km 적운 끔:** 격자가 작으면 모델이 대류를 직접 계산한다. 적운 모수화까지 켜면 같은 대류를 두 번 계산해 강수가 틀어지고, CMAQ 습성침착·구름 화학·일사량에 영향을 준다.
@@ -1523,6 +1525,9 @@ cd /home/woogon/CMAQ_MODEL/SCRIPTS
 - PX·적운·너징을 함께 바꾸므로 기상 개선이 어느 변경 덕분인지는 구분되지 않는다. 이번 목적은 기존 체계와 새 체계의 비교이므로 함께 바꾼다.
 - 실제 사용한 `namelist.input`은 [`202601/namelist.input`](files/obsgrid/202601/namelist.input)(md5 `d84d1462a9054877527da53fe0d6bf74`)이다. 주요 추가값: `auxinput1_inname = "metoa_em.d<domain>.<date>"`, `pxlsm_smois_init = 1`, `pxlsm_modis_veg = 1`, `gfdda_interval_m`·`sgfdda_interval_m = 360`(6시간 분석에 맞춤), `gfdda_end_h`·`sgfdda_end_h = 1080`(모의 1050시간 포함), `restart_interval = 4320`(3일).
 - `grid_sfdda`는 d03·d04에서 0이지만, `pxlsm_soil_nudge = 1`이라 d03·d04도 `wrfsfdda`를 읽는다(wrf.exe 로그 `Input data is acceptable to use: wrfsfdda_d03`·`_d04` 확인).
+- **`pxlsm_soil_nudge`는 `&fdda`에 쓴다.** 이름 때문에 `&physics`에 넣기 쉽지만 WRF Registry상 `&fdda` 항목이라, `&physics`에 두면 real.exe가 namelist를 읽다가 멈춘다([부록 A.4](#px-run-troubleshooting) 1번).
+- **`rinblw = 250.`(4개 도메인)이 필요하다.** 지표 분석 너징·PX 토양 조정에서 관측 신뢰 반경(km)으로 쓰이며, 값이 없으면 wrf.exe가 시작 직후 `Error in rinblw`로 멈춘다([부록 A.4](#px-run-troubleshooting) 2번). `pxlsm_modis_veg = 1`은 `wrflowinp`의 식생값을 쓰므로 `sst_update = 1`(`auxinput4`, 360분)과 함께 둔다.
+- 중간에 멈춰 restart로 이어 돌릴 때는 [`202601/namelist.input.restart`](files/obsgrid/202601/namelist.input.restart)(md5 `6afef31f8e160be990304133e349779f`)처럼 `start_day`·`run_days`·`restart` 세 값만 바꾼다([§20.4](#wrf-restart)).
 
 #### 16.3.3 비용
 
@@ -1532,6 +1537,10 @@ cd /home/woogon/CMAQ_MODEL/SCRIPTS
 | ungrib | 약 2분, 중간 파일 8.5 GB (metgrid 후 삭제) |
 | metgrid | 약 50분, `met_em` 4.9 GB |
 | OBSGRID d01 | 약 65분 (시각당 약 22초, 코어 1개 사용), `metoa_em` 5.8 GB, `wrfsfdda` 337 MB |
+| OBSGRID d02~d04 | 약 13 / 4 / 1.5분 (`print_obs_files=.FALSE.`), `metoa_em` 2.0 / 2.0 / 1.6 GB |
+| real.exe | 약 5분 (4코어), `wrfbdy_d01` 605 MB, `wrffdda_d01·d02` 3.8·1.2 GB |
+| wrf.exe | 실제 1시간에 모델 약 7.2시간, 1050시간 모의에 약 6일(4코어 전부 사용). 202601은 중단·재시작으로 약 7일 |
+| MCIP | 4개 도메인 약 45분, 산출물 27KM 71 GB · 09KM 18 GB · 03KM 23 GB · 01KM 약 19 GB |
 
 ### 16.4 CASE 설정 파일 및 공통 실행 방법
 
@@ -1545,7 +1554,8 @@ cd /home/woogon/CMAQ_MODEL/SCRIPTS
 | [`202601/namelist.oa.d02`](files/obsgrid/202601/namelist.oa.d02) | 〃 | `547eb9fe22260f0fc8e60fb3c63b5a56` |
 | [`202601/namelist.oa.d03`](files/obsgrid/202601/namelist.oa.d03) | 〃 | `485886837a48f827ea24254d12a40db3` |
 | [`202601/namelist.oa.d04`](files/obsgrid/202601/namelist.oa.d04) | 〃 | `e53c7ff625aef50b9362c9df8827f545` |
-| [`202601/namelist.input`](files/obsgrid/202601/namelist.input) | `CASES/BUSAN/202601/WRF/namelist.input` | `d84d1462a9054877527da53fe0d6bf74` |
+| [`202601/namelist.input`](files/obsgrid/202601/namelist.input) | `CASES/BUSAN/202601/WRF/namelist.input` (처음 시작; 재시작 후 `namelist.input.run1`로 보관) | `d84d1462a9054877527da53fe0d6bf74` |
+| [`202601/namelist.input.restart`](files/obsgrid/202601/namelist.input.restart) | `CASES/BUSAN/202601/WRF/namelist.input` (2025-12-26 restart 파일로 재시작할 때 사용) | `6afef31f8e160be990304133e349779f` |
 
 오래 걸리는 단계(관측 다운로드, metgrid, OBSGRID)는 `tmux` 안에서 실행한다. 접속이 끊겨도 작업이 계속된다.
 
@@ -1793,20 +1803,13 @@ ls -lh wrfinput_d0? wrfbdy_d01 wrffdda_d0? wrfsfdda_d0?
 
 <a id="wrf-run"></a>
 
-## 20. WRF 실행 (PX/ACM2; 2026-12-17 실행 중)
+## 20. WRF 실행 (PX/ACM2; 2026-12-24 완료)
 
-43일 18시간(1050시간) 연속 실행 사례이다. restart 파일은 3일마다(`restart_interval = 4320`) 남는다.
+43일 18시간(1050시간) 연속 모의이다. restart 파일은 3일마다(`restart_interval = 4320`) 남고, wrfout은 하루 24개 시각씩(`history_interval = 60`, `frames_per_outfile = 24`) 파일 하나로 묶인다.
 
-2026-12-17 진행 기록 (실행 중, 결과 미확인):
+### 20.1 실행
 
-| 항목 | 내용 |
-|---|---|
-| 시작 | 약 14:00 (`mpirun -np 4`, 4코어 모두 사용) |
-| 속도 | 15:14 기준 모델 시간 2025-12-20 08:47 — 실제 1시간에 모델 약 7.2시간 |
-| 예상 소요 | 약 6일 (속도가 유지되면 2026-12-23 전후 종료) |
-| 시작 시 확인 | 4개 도메인 `wrfsfdda` 읽기, d01·d02 `wrffdda` 읽기 확인. `ghg_input available only for ...` 안내 1줄은 단파 복사 방안(Goddard, `ra_sw_physics = 2`)이 온실가스 입력을 지원하지 않는다는 뜻이며 실행에는 영향이 없다 |
-
-실행 중에는 4코어를 모두 쓰므로 다른 모델(CMAQ 등)을 동시에 돌리지 않는다. 종료 후 아래 확인 결과와 기상 점검 결과를 이 절에 추가한다.
+실행 중에는 4코어를 모두 쓰므로 다른 모델(CMAQ 등)을 동시에 돌리지 않는다. real.exe 로그를 먼저 보존한 뒤 실행한다.
 
 ```bash
 cd /home/woogon/CMAQ_MODEL/CASES/BUSAN/202601/WRF
@@ -1815,34 +1818,146 @@ mkdir -p "$real_log_archive"
 cp -p rsl.error.* rsl.out.* "$real_log_archive"/
 source /etc/profile.d/modules.sh
 module load mpi/openmpi-x86_64
-mpirun -np 4 /home/woogon/CMAQ_MODEL/WRFV4.5.1/main/wrf.exe
+nohup mpirun --mca pml ob1 --mca btl self,vader -np 4 /home/woogon/CMAQ_MODEL/WRFV4.5.1/main/wrf.exe > wrf_run.log 2>&1 &
+echo $! > wrf_run.pid
 ```
 
-별도 터미널에서 모델 시간이 증가하는지 확인한다.
+- **`--mca pml ob1 --mca btl self,vader`:** 서버(AQM)는 무선랜만 쓴다. 옵션 없이 `mpirun -np 4`로 실행하면 OpenMPI가 UCX 통신 계층을 고르고, UCX는 무선랜 장치도 사용한다. 202601 첫 실행은 무선 모뎀이 꺼진 순간 `ucx send failed: Connection reset`으로 멈췄다([부록 A.4](#px-run-troubleshooting) 3번). 한 대 안의 4코어 통신은 공유 메모리(`vader`)로 충분하므로 이 옵션으로 네트워크와 분리한다. 재시작 후 같은 옵션으로 끝까지 정상 실행했다.
+- **`nohup … &`:** ssh 접속이 끊겨도 계속 돈다. `tmux` 안에서 실행해도 된다.
+
+### 20.2 진행 확인
+
+d01의 wrfout 시각만 골라 보여 주고, wrf.exe가 끝나면 화면도 저절로 멈춘다.
 
 ```bash
 cd /home/woogon/CMAQ_MODEL/CASES/BUSAN/202601/WRF
-tail -f rsl.error.0000
-# 실행 종료 후 별도 터미널에서 확인
-grep "SUCCESS COMPLETE WRF" rsl.error.0000
-grep -niE 'FATAL|segmentation|MPI_ABORT' rsl.error.* rsl.out.*
-ls -lh wrfout_d0*
+tail -n +1 -f --pid=$(cat wrf_run.pid) rsl.error.0000 | grep --line-buffered -E "Writing wrfout_d01|Writing restart|SUCCESS COMPLETE WRF|FATAL|ucx"
+grep -q "SUCCESS COMPLETE WRF" rsl.error.0000 && echo ">>>>> WRF 정상 종료" || echo ">>>>> WRF 중단: rsl.error.* 확인"
 ```
 
-4개 도메인 wrfout의 Times 마지막 시각이 2026-02-01 18 UTC까지 도달하는지 확인한다. PX 토양수분·온도, 지상 기온·습도·풍속, 너징 적용, 강수 및 restart 연속성을 점검하고 MCIP로 넘긴다. 실제 검증 성공 기록 및 확정 namelist는 추후 추가한다.
+`Ctrl+C`로 보기를 멈춰도 wrf.exe는 계속 돈다. 종료 뒤 확인:
 
+```bash
+grep "SUCCESS COMPLETE WRF" rsl.error.0000
+grep -niE 'FATAL|segmentation|MPI_ABORT|ucx' rsl.error.* rsl.out.* | head
+ls -lh wrfout_d0* | tail
+```
+
+<a id="wrf-run-record"></a>
+
+### 20.3 202601 실행 기록
+
+| 항목 | 내용 |
+|---|---|
+| 첫 실행 | 2026-12-17 약 14:00 시작 (`mpirun -np 4`, 옵션 없음) |
+| 속도 | 실제 1시간에 모델 약 7.2시간 |
+| 중단 | 2026-12-18 19:55, 모델 시각 2025-12-28 20:47에서 `ucx send failed: Connection reset` — 무선 모뎀 꺼짐 |
+| 재시작 | `wrfrst_d0?_2025-12-26_00:00:00`에서 [`namelist.input.restart`](files/obsgrid/202601/namelist.input.restart)와 §20.1의 `nohup mpirun --mca pml ob1 --mca btl self,vader -np 4`로 재시작 ([§20.4](#wrf-restart)) |
+| 종료 | 2026-12-24 14:10 `SUCCESS COMPLETE WRF` |
+| 시작 시 확인 | 4개 도메인 `wrfsfdda` 읽기, d01·d02 `wrffdda` 읽기 확인. `ghg_input available only for ...` 안내 1줄은 단파 복사 방안(Goddard, `ra_sw_physics = 2`)이 온실가스 입력을 지원하지 않는다는 뜻이며 실행에는 영향이 없다(TEST_20260901에서도 같은 안내) |
+
+<a id="wrf-restart"></a>
+
+### 20.4 중간에 멈췄을 때: restart 파일로 이어 돌리기
+
+처음부터 다시 돌리지 않고 마지막 restart 파일에서 이어 간다. `wrfinput`·`wrfbdy`·`wrffdda`·`wrfsfdda`·`wrflowinp`와 `metoa_em` 링크는 재시작에도 쓰이므로 지우지 않는다.
+
+**1) 이어 갈 restart 시각 고르기.** 4개 도메인 파일이 모두 있고 크기가 같은 시각 중 가장 늦은 것을 고른다. 3일 간격이라 202601에서는 12-28 20:47 중단 → `2025-12-26_00:00:00`.
+
+```bash
+cd /home/woogon/CMAQ_MODEL/CASES/BUSAN/202601/WRF
+ls -l --time-style=long-iso wrfrst_d0?_*
+```
+
+**2) 첫 실행 로그와 namelist 보관.**
+
+```bash
+mkdir -p ../LOG/wrf_run1_rsl
+mv rsl.error.* rsl.out.* ../LOG/wrf_run1_rsl/
+cp -p namelist.input namelist.input.run1
+```
+
+**3) namelist 세 값만 바꾼다.** 1월 사례는 [`namelist.input.restart`](files/obsgrid/202601/namelist.input.restart)를 그대로 올린다.
+
+| 항목 | 처음 시작 | 재시작 (2025-12-26 00 UTC) |
+|---|---|---|
+| `start_day` (4도메인) | 20 | **26** |
+| `run_days` | 43 | **37** (`run_hours = 18` 그대로 → 남은 37일 18시간) |
+| `restart` | `.false.` | **`.true.`** |
+
+종료 시각(`end_*`), FDDA 시간창(`gfdda_end_h`·`sgfdda_end_h = 1080`, 모의 시작 기준)과 나머지 값은 바꾸지 않는다.
+
+```bash
+md5sum namelist.input            # 1월 사례: 6afef31f8e160be990304133e349779f
+diff namelist.input.run1 namelist.input
+```
+
+**4) §20.1 명령으로 실행**하고 §20.2로 확인한다. 로그 첫 부분에 restart 파일을 읽었다는 줄과 모델 시각이 재시작 시각부터 늘어나는지 본다.
+
+<a id="wrf-restart-overlap"></a>
+
+### 20.5 restart 뒤 wrfout 겹침 정리
+
+**왜 생기나:** restart 실행은 시작 시각(12-26 00)의 wrfout을 쓰지 않는다(`write_hist_at_0h_rst` 기본값 `.false.`). 그래서 새 파일 이름이 하루씩 1시간 밀려 `wrfout_d0X_2025-12-26_01:00:00`(26일 01시 ~ 27일 00시), `…_27_01:00:00` … 이 된다. 첫 실행이 남긴 `…_26_00:00:00`, `…_27_00:00:00`, `…_28_00:00:00`(28일은 20시까지만)은 같은 시각을 겹쳐 담는다.
+
+**202601에서 한 정리 (2026-12-24):**
+
+1. 첫 실행의 26·27·28일 파일을 `overlap_run1/`로 옮겼다.
+2. 첫 실행 26일 파일에서 **26일 00시 한 시각만** 뽑아 `wrfout_d0X_2025-12-26_00:00:00`으로 만들었다(netCDF4 파이썬, 값은 원본 시각과 같음 확인). 12-26 00시는 restart 파일 시각이므로 두 실행의 값이 같다.
+3. 아래 점검으로 도메인마다 1051개 시각이 1시간 간격으로 빠짐·중복 없이 이어짐을 확인했다. 누적 강수(`RAINC`+`RAINNC`)도 재시작 전후로 끊기지 않았다.
+4. MCIP 정상 종료 후 `overlap_run1/`을 지웠다.
+
+```bash
+cd /home/woogon/CMAQ_MODEL/CASES/BUSAN/202601/WRF
+python3 - <<'PY'
+import glob, datetime as dt, netCDF4 as nc
+for d in range(1, 5):
+    t = []
+    for f in sorted(glob.glob(f'wrfout_d0{d}_*')):
+        t += [b''.join(x).decode() for x in nc.Dataset(f)['Times'][:]]
+    tt = [dt.datetime.strptime(s, '%Y-%m-%d_%H:%M:%S') for s in t]
+    bad = sum(1 for a, b in zip(tt, tt[1:]) if b - a != dt.timedelta(hours=1))
+    print(f'd0{d} n={len(t)} unique={len(set(t))} {t[0]} ~ {t[-1]} gaps/dups={bad}')
+PY
+```
+
+정상 결과: 4개 도메인 모두 `n=1051 unique=1051 2025-12-20_00:00:00 ~ 2026-02-01_18:00:00 gaps/dups=0`.
+
+> **다음 재시작부터 권장 (202601에서는 미검증):** 재시작 namelist의 `&time_control`에 `write_hist_at_0h_rst = .true.`를 넣으면 재시작 시각부터 wrfout을 쓰므로 파일 이름이 첫 실행과 같은 `…_00:00:00`으로 이어지고 겹치는 파일을 새 파일이 덮어쓴다. 적용하면 위 1~2번 정리가 필요 없는지 점검으로 확인한다.
+
+### 20.6 결과 확인 (2026-12-24)
+
+| 항목 | 결과 |
+|---|---|
+| 종료 메시지 | `SUCCESS COMPLETE WRF` |
+| wrfout 시각 | 4개 도메인 각 1051개, 2025-12-20_00 ~ 2026-02-01_18, 빠짐·중복 없음 (§20.5) |
+| PX 변수 | `LAI_PX`, `VEGF_PX`, `WSAT_PX`, `CLAY_PX`, `CSAND_PX`, `FMSAND_PX` 존재 — MCIP가 PX로 인식(§21) |
+| 적운 | d04 `CU_PHYSICS = 0` (3·1km 끔 적용) |
+| 지상 기상 성능 (ASOS 비교) | 평가 단계에서 수행 예정 (§21: 너징에 넣은 관측과 평가 관측 구분) |
+
+### 20.7 WRF 자료 정리
+
+MCIP 4개 도메인 정상 종료를 확인한 뒤(2026-12-24) 지웠다. CMAQ는 MCIP 산출물만 쓰므로 wrfout이 더 필요 없고, 다시 필요하면 남긴 namelist·입력자료 기준으로 재생성한다.
+
+| 구분 | 파일 |
+|---|---|
+| 지움 | `wrfout_d0*`, 앞선 `wrfrst_*`, `wrfinput`·`wrfbdy`·`wrffdda`·`wrflowinp`, `overlap_run1/`, `met_em`·`metoa_em` |
+| 남김 | `wrfrst_d0?_2026-01-31_00:00:00` (161 / 53 / 39 / 31 MB; 2월 CASE를 이어서 시작할지 정할 때까지), `namelist.input`·`namelist.input.run1`, rsl 로그, OBSGRID `wrfsfdda`·`namelist.oa`·로그 |
 
 ---
+
+<a id="wrf-mcip-link"></a>
 
 ## 21. MCIP 연계 및 자료 관리
 
 - 너징(OBSGRID)에 넣은 관측과 기상 성능 평가용 관측(기상청 ASOS)을 구분한다. 넣은 관측으로 다시 평가하면 독립 평가가 아니다.
 - 기상청 ASOS·AWS 상세 관측을 OBSGRID에 넣는 것은 개선 과제로 둔다(little_r 변환 프로그램 필요).
-- WRF 결과(`wrfout`)는 그 달 CCTM 정상 완료 및 기상 성능평가·재실행 필요 여부를 확인한 뒤 정리한다. `namelist`·`rsl` 로그와 평가에 필요한 기상자료는 보존한다.
+- WRF 결과(`wrfout`)는 **MCIP 4개 도메인 정상 종료를 확인한 뒤 정리한다**(2026-12-24 결정·실행, §20.7). 디스크(499 GB)에 대용량 wrfout과 MCIP(약 130 GB)를 계속 함께 둘 수 없고, CMAQ는 MCIP만 쓰기 때문이다. 다시 필요하면 남긴 namelist·입력으로 재생성한다. 기상 성능평가는 MCIP 산출물(METCRO2D 등)과 ASOS로 한다. `namelist`·`rsl` 로그는 보존한다.
 
-- **MCIP·CCTM 시작 시각 (권장, 결정 필요):** WRF가 2025-12-20 00 UTC에 시작하므로 MCIP와 CCTM을 **2025-12-21 00 UTC**부터 시작하면 CCTM 첫날이 00 UTC가 된다(`DAY1_HH 00`). 그러면 `TEST_20260901`에서 쓴 `bcon_add_00z.py` 보완 없이 공식 ICON·BCON 절차만으로 실행된다([CMAQ 03 I-2](../cmaq/03_Busan_CMAQ_Limitations_and_Improvements.md)). 이때 CMAQ 스핀업은 평가 시작(2025-12-31 15 UTC)까지 약 10.6일이다.
+- **MCIP 실행 (2026-12-24 완료):** wrfout 전체 기간을 **한 세트로** 만들었다. stamp `2025122001`(2025-12-20 01 UTC부터 1시간 간격 1050개, `SDATE 2025354`, `STIME 010000`), 도메인마다 9개 파일, 4개 도메인 `NORMAL TERMINATION`(약 45분). MCIP 로그에서 PX 지표모델 인식(`LAI_PX`·`WSAT_PX` 등) 확인. 실행 스크립트 `CMAQv5.5/PREP/mcip/scripts/run_mcip_busan.csh`(도메인·시작·종료를 인자로 받아 필요한 wrfout만 고름)의 상세는 MCIP 문서에 반영한다.
+- **CCTM 시작 시각 (CMAQ 단계에서 확정):** MCIP가 2025-12-20 01 UTC부터 시작하므로 CCTM 첫날을 00 UTC로 맞추려면 2025-12-21 00 UTC 시작이 공식 ICON·BCON 절차에 맞는다([CMAQ 03 I-2](../cmaq/03_Busan_CMAQ_Limitations_and_Improvements.md)). 배출량(SMOKE)은 2025-12-20~31(스핀업, BASE_YEAR 2025)과 2026-01-01~02-01(BASE_YEAR 2026)로 나눠 만들고 있으며, CCTM도 2025년 구간 뒤 2026년 구간을 이어 돌린다. 평가 시작은 2025-12-31 15 UTC(KST 1월 1일 00시)이다.
 - 표준 후속 단계는 [MCIP §10.9](../mcip/MCIP_Installation_Guide.md#px-mcip-case) → 기상 의존 배출량 검토 → [CMAQ 5.5 표준 CASE](../cmaq/02_Busan_CMAQ_Case_Run_Guide.md#standard-cmaq-case) (`PX_VERSION Y`, `NOAH_VERSION N`, `CTM_WB_DUST Y` 목표)이다. PX 기반 MCIP 산출물 및 날림먼지 실행·배출량·황사일 재현성 검증 전에는 완료로 표기하지 않는다.
-- met_em 및 metoa_em은 WRF 정상 완료와 입력 검증, 재실행 필요 여부 확인 전에는 삭제하지 않는다. 월별 CASE의 실제 namelist, md5, 자료 기간, 정상 종료 로그를 보존한다.
+- met_em 및 metoa_em은 WRF 정상 완료와 입력 검증, 재실행 필요 여부 확인 전에는 삭제하지 않는다(202601은 MCIP 완료 뒤 삭제). 월별 CASE의 실제 namelist, md5, 자료 기간, 정상 종료 로그를 보존한다.
 
 ---
 
@@ -1972,6 +2087,17 @@ done
 - CASE 폴더에 WRF `run/` 전체를 심볼릭 링크하지 않는다.
 - 현재 물리설정에 필요한 기본 runtime 파일만 링크한다.
 - 물리옵션을 바꾸면 추가 runtime 자료가 필요한지 다시 확인한다.
+
+<a id="px-run-troubleshooting"></a>
+
+### A.4 PX 표준 CASE(202601) 실행 중 발생한 문제 기록
+
+| 순서 | 단계 | 증상 | 원인 | 해결 |
+|---|---|---|---|---|
+| 1 | real.exe | namelist 읽기 오류로 시작 직후 종료 (`pxlsm_soil_nudge` 부근) | `pxlsm_soil_nudge`를 `&physics`에 넣음. WRF Registry상 `&fdda` 항목 | `&fdda`로 옮김. 이후 namelist 139개 항목을 Registry와 대조해 위치 확인 |
+| 2 | wrf.exe 시작 | `Error in rinblw` | 지표 분석 너징·PX 토양 조정에 쓰는 관측 신뢰 반경 `rinblw` 미지정 | `&fdda`에 `rinblw = 250., 250., 250., 250.` 추가 |
+| 3 | wrf.exe 실행 중 | 2026-12-18 19:55 모델 2025-12-28 20:47에서 `ucx send failed: Connection reset`로 중단 | 서버가 무선랜만 쓰는데 무선 모뎀이 꺼짐. 옵션 없는 `mpirun`이 UCX(네트워크 장치 사용)를 고름 | 2025-12-26 restart 파일로 재시작, `mpirun --mca pml ob1 --mca btl self,vader -np 4`와 `nohup` 사용 (§20.1, §20.4) |
+| 4 | restart 뒤 wrfout | 26~28일 wrfout이 두 벌(첫 실행 `_00:00:00`, 재시작 `_01:00:00`) | restart 실행은 시작 시각 출력을 쓰지 않아 파일 이름이 1시간 밀림 | 첫 실행 26~28일 파일 제외, 26일 00시 한 시각만 따로 보존, 1051개 시각 연속 확인 (§20.5) |
 
 ---
 
