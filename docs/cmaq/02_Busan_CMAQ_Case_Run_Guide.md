@@ -12,6 +12,8 @@
 
 아래 표는 운영 목표이며 FNL/PX CCTM은 아직 검증 전이다. 기존 TEST_20260901 시험용 스크립트·입력·MD5는 그대로 보존한다. 기존 Noah 시험은 GFS 예보 자체의 검증 완료를 뜻하지 않는다.
 
+**202601 최신 상태(2026-12-26):** PX WRF·MCIP 4개 도메인 정상 종료(12-24), MCIP stamp `2025122001`, 실제 기록 2025-12-20 01 UTC~2026-02-01 18 UTC(1050개). SMOKE 배출량 처리 중이며 CCTM 정상 종료·날림먼지 진단은 미검증이다.
+
 | 항목 | FNL 과거 재현 표준 | GFS 예보 표준 |
 |---|---|---|
 | 기상 | FNL + 지상관측 → WPS/OBSGRID → WRF(PX/ACM2) | GFS → WPS → 기존 WRF(Noah) |
@@ -23,9 +25,9 @@
 
 ### 신규 CASE 실행 순서 및 중단 기준
 
-1. WRF 정상 종료 및 [MCIP](../operations/MCIP_CASE_RUN.md) 검증 후 CASE·GRID·층·시각·지표모델을 확정한다. 202601의 MCIP/CCTM 시작은 2025-12-21 00 UTC 권장안이며 아직 확정 전이다.
-2. MCIP 실제 TFLAG를 기준으로 START_DATE, END_DATE, MCIPSTAMP 및 DAY1_HH/STTIME/NSTEPS를 맞춘다. 00 UTC 시작이면 bcon_add_00z.py를 사용하지 않는다. CCTM의 일 단위 종료 및 필요한 경계 시각은 WRF/MCIP의 마지막 기록 안에 있어야 한다.
-3. 국내·국외 인위 배출, 점오염원 inline, MEGAN 고정 지도, 해양 월별 자료와 CAMS IC/BC를 새 기간·격자에 맞춘다. 2025년 12월 스핀업까지 포함하므로 SMOKE 날짜/공휴일 파일과 실제 배출 날짜 범위를 검증한다. MEGAN 고정 지도는 격자·식생·설정 일치 시 재사용을 검토한다.
+1. `202601` WRF·[MCIP](../operations/MCIP_CASE_RUN.md) 정상 종료 기록을 확인했다. CCTM 실행 전 CASE·GRID·층·시각·지표모델 및 입력 필드 상세 QA를 완료한다. MCIP 실제 시작은 2025-12-20 01 UTC, CCTM 시작은 2025-12-21 00 UTC 권장안(미확정)이다.
+2. MCIP 실제 TFLAG(stamp `2025122001`)를 기준으로 START_DATE, END_DATE, MCIPSTAMP 및 DAY1_HH/STTIME/NSTEPS를 맞춘다. CCTM을 00 UTC에 시작하고 공식 ICON·BCON 자료가 해당 시각을 포함하면 bcon_add_00z.py를 사용하지 않는다. CCTM의 일 단위 종료 및 필요한 경계 시각은 WRF/MCIP의 마지막 기록 안에 있어야 한다.
+3. 국내·국외 인위 배출, 점오염원 inline, MEGAN 고정 지도, 해양 월별 자료와 CAMS IC/BC를 새 기간·격자에 맞춘다. SMOKE는 2025-12-20~31(BASE_YEAR 2025)과 2026-01-01~02-01(BASE_YEAR 2026) 구간으로 처리 중이다. 날짜/공휴일 파일과 실제 배출 날짜·TFLAG를 확인하고 CCTM의 2025년 구간에서 2026년 구간으로 CGRID·MEGAN 토양 상태 등 재시작 입력을 이어받는지 확인한다. 1월 평가 시작은 2025-12-31 15 UTC(KST 1월 1일 00시)이다. MEGAN 고정 지도는 격자·식생·설정 일치 시 재사용을 검토한다.
 4. 설치 원본 CCTM 실행 스크립트 사본을 작성하고 모델별 옵션을 명시한다. **현재 mk_cctm.py는 과거 Noah 시험용이다. PX용으로 검증되지 않은 생성기/사본으로 CCTM을 실행하지 않는다.** PX/Noah 선택 기능과 공식 스크립트에 대한 정확한 옵션 치환·입력 파일 요구사항 확인은 실행 전 별도 작업이다.
 5. PX 기반 MCIP의 토양수분·온도·토양유형·토지이용·풍속 등 날림먼지 요구 필드와 CCTM 빌드 호환성을 확인한다. 설치 소스/스크립트에서 필요한 파일·변수·단위를 확인하고, 실제 생성 스크립트 diff 및 시작 로그로 PX/Noah/날림먼지 설정을 대조한다. 옵션 불일치 시 중단한다.
 6. 27KM부터 정상 종료 및 날림먼지 배출 진단을 확인한 뒤 하위 09→03→01KM을 연계한다. CAMS의 도메인 외부 유입과 도메인 내부 날림먼지 배출은 구분하여 중복 여부, 공간분포, 단위, 음수·결측 및 황사일 PM10 재현성을 점검한다. 실제 검증 전 완료로 표시하지 않는다.
@@ -551,5 +553,5 @@ for f in $C/scripts/FLOOR_*; do G=$(basename $f | grep -o -E '[0-9]{2}KM'); mv $
   - 임시 파일(`*.tmp00z`)에 먼저 쓰고 끝난 뒤 원래 파일과 바꾼다. 중간에 실패해도 원래 파일이 손상되지 않는다.
   - 보완 전 파일(01시 시작)은 상위 도메인 CONC, 기상 입력자료, 실행 스크립트와 환경을 동일하게 보존한 경우 `run_bcon_busan.csh`를 다시 실행해 재생성할 수 있다.
 
-  보완 뒤에는 다음을 확인한다: 그날 파일이 00시에 시작하고 25개 기록인지(`ncdump -h` 결과의 `:STIME = 0`, `TSTEP = UNLIMITED ; // (25 currently)`), 00시 기록이 전날 마지막 기록과 같은지, TFLAG가 1시간 간격으로 이어지는지, 결측값·이상값이 없는지, CCTM이 그날 BCON을 정상으로 읽는지. 장기 운영은 MCIP 00 UTC 시작 방식([03 I-2](03_Busan_CMAQ_Limitations_and_Improvements.md))으로 전환해 이 보완이 필요 없게 한 뒤 검증한다.
+  보완 뒤에는 다음을 확인한다: 그날 파일이 00시에 시작하고 25개 기록인지(`ncdump -h` 결과의 `:STIME = 0`, `TSTEP = UNLIMITED ; // (25 currently)`), 00시 기록이 전날 마지막 기록과 같은지, TFLAG가 1시간 간격으로 이어지는지, 결측값·이상값이 없는지, CCTM이 그날 BCON을 정상으로 읽는지. 장기 운영은 WRF 선행 계산 및 CCTM 00 UTC 시작 방식([03 I-2](03_Busan_CMAQ_Limitations_and_Improvements.md))으로 전환해 이 보완이 필요 없게 한 뒤 검증한다.
 - `mk_cctm.py`와 `mk_icbc.py`의 CASE 경로·기간 등 고정값을 새 CASE에 맞게 확인한다. 매개변수화는 별도 개선 버전에서 재시험한다. 다운로드 시 재현성을 위해 검증된 커밋 SHA를 기록한다.

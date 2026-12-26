@@ -1462,7 +1462,7 @@ cd /home/woogon/CMAQ_MODEL/SCRIPTS
 | OBSGRID d01 (§18) | **완료** — `metoa_em` 176개, `wrfsfdda_d01` (2026-12-16, 약 65분) | `202601/OBSGRID/obsgrid_d01.log` |
 | OBSGRID d02~d04 (§18) | **완료** — 도메인마다 `metoa_em` 176개, `wrfsfdda` 1개 (2026-12-17 11:04~11:23) | `202601/OBSGRID/obsgrid_d0[2-4].log` |
 | real.exe (PX, §19) | **완료** — `SUCCESS COMPLETE REAL_EM INIT` (2026-12-17 13:06~13:11) | `202601/WRF/real_logs/` |
-| wrf.exe (PX, §20) | **완료** — `SUCCESS COMPLETE WRF` (2026-12-17 시작, 12-18 네트워크 끊김으로 중단 → 12-26 restart 파일로 재시작 → 2026-12-24 14:10 종료) | [§20.3](#wrf-run-record), `202601/WRF/rsl.error.0000` |
+| wrf.exe (PX, §20) | **완료** — `SUCCESS COMPLETE WRF` (2026-12-17 시작, 12-18 네트워크 끊김으로 중단 → 모델 시각 2025-12-26 00 UTC restart 파일로 재시작 → 2026-12-24 14:10 종료) | [§20.3](#wrf-run-record), `202601/WRF/rsl.error.0000` |
 | wrfout 연속성 | **확인** — 도메인마다 1시간 간격 1051개 시각(2025-12-20_00 ~ 2026-02-01_18), 빠짐·중복 없음 | [§20.5](#wrf-restart-overlap) |
 | MCIP (PX) | **완료** — 전체 기간 한 세트(stamp `2025122001`, 1050시간), 4개 도메인 `NORMAL TERMINATION` (2026-12-24) | [§21](#wrf-mcip-link) |
 | SMOKE·CMAQ 날림먼지 | 배출량 처리 중 / 예정 | — |
@@ -1952,11 +1952,11 @@ MCIP 4개 도메인 정상 종료를 확인한 뒤(2026-12-24) 지웠다. CMAQ�
 
 - 너징(OBSGRID)에 넣은 관측과 기상 성능 평가용 관측(기상청 ASOS)을 구분한다. 넣은 관측으로 다시 평가하면 독립 평가가 아니다.
 - 기상청 ASOS·AWS 상세 관측을 OBSGRID에 넣는 것은 개선 과제로 둔다(little_r 변환 프로그램 필요).
-- WRF 결과(`wrfout`)는 **MCIP 4개 도메인 정상 종료를 확인한 뒤 정리한다**(2026-12-24 결정·실행, §20.7). 디스크(499 GB)에 대용량 wrfout과 MCIP(약 130 GB)를 계속 함께 둘 수 없고, CMAQ는 MCIP만 쓰기 때문이다. 다시 필요하면 남긴 namelist·입력으로 재생성한다. 기상 성능평가는 MCIP 산출물(METCRO2D 등)과 ASOS로 한다. `namelist`·`rsl` 로그는 보존한다.
+- 202601 WRF 결과(`wrfout`)는 **MCIP 4개 도메인 정상 종료를 확인한 뒤 정리했다**(2026-12-24 결정·실행, §20.7). 다음 CASE에서는 MCIP 출력 상세 QA, 재생성 가능성 및 평가자료 보존 여부를 먼저 확인한 뒤 정리한다. 디스크(499 GB)에 대용량 wrfout과 MCIP(약 130 GB)를 계속 함께 둘 수 없고, CMAQ는 MCIP만 쓰기 때문이다. 다시 필요하면 남긴 namelist·입력으로 재생성한다. 기상 성능평가는 MCIP 산출물(METCRO2D 등)과 ASOS로 한다. `namelist`·`rsl` 로그는 보존한다.
 
-- **MCIP 실행 (2026-12-24 완료):** wrfout 전체 기간을 **한 세트로** 만들었다. stamp `2025122001`(2025-12-20 01 UTC부터 1시간 간격 1050개, `SDATE 2025354`, `STIME 010000`), 도메인마다 9개 파일, 4개 도메인 `NORMAL TERMINATION`(약 45분). MCIP 로그에서 PX 지표모델 인식(`LAI_PX`·`WSAT_PX` 등) 확인. 실행 스크립트 `CMAQv5.5/PREP/mcip/scripts/run_mcip_busan.csh`(도메인·시작·종료를 인자로 받아 필요한 wrfout만 고름)의 상세는 MCIP 문서에 반영한다.
+- **MCIP 실행 (2026-12-24 완료):** wrfout 전체 기간을 **한 세트로** 만들었다. stamp `2025122001`(2025-12-20 01 UTC부터 1시간 간격 1050개, `SDATE 2025354`, `STIME 010000`), 도메인마다 9개 파일, 4개 도메인 `NORMAL TERMINATION`(약 45분). MCIP 로그에서 PX 지표모델 인식(`LAI_PX`·`WSAT_PX` 등) 확인. 실행 스크립트 `CMAQv5.5/PREP/mcip/scripts/run_mcip_busan.csh`(도메인·시작·종료를 인자로 받아 필요한 wrfout만 고름)의 기록은 [MCIP §10.9](../mcip/MCIP_Installation_Guide.md#px-mcip-case)에 반영했다. 최신 스크립트 원문·실제 명령은 확보 후 별도 기록한다.
 - **CCTM 시작 시각 (CMAQ 단계에서 확정):** MCIP가 2025-12-20 01 UTC부터 시작하므로 CCTM 첫날을 00 UTC로 맞추려면 2025-12-21 00 UTC 시작이 공식 ICON·BCON 절차에 맞는다([CMAQ 03 I-2](../cmaq/03_Busan_CMAQ_Limitations_and_Improvements.md)). 배출량(SMOKE)은 2025-12-20~31(스핀업, BASE_YEAR 2025)과 2026-01-01~02-01(BASE_YEAR 2026)로 나눠 만들고 있으며, CCTM도 2025년 구간 뒤 2026년 구간을 이어 돌린다. 평가 시작은 2025-12-31 15 UTC(KST 1월 1일 00시)이다.
-- 표준 후속 단계는 [MCIP §10.9](../mcip/MCIP_Installation_Guide.md#px-mcip-case) → 기상 의존 배출량 검토 → [CMAQ 5.5 표준 CASE](../cmaq/02_Busan_CMAQ_Case_Run_Guide.md#standard-cmaq-case) (`PX_VERSION Y`, `NOAH_VERSION N`, `CTM_WB_DUST Y` 목표)이다. PX 기반 MCIP 산출물 및 날림먼지 실행·배출량·황사일 재현성 검증 전에는 완료로 표기하지 않는다.
+- 표준 후속 단계는 [MCIP §10.9](../mcip/MCIP_Installation_Guide.md#px-mcip-case) → 기상 의존 배출량 검토 → [CMAQ 5.5 표준 CASE](../cmaq/02_Busan_CMAQ_Case_Run_Guide.md#standard-cmaq-case) (`PX_VERSION Y`, `NOAH_VERSION N`, `CTM_WB_DUST Y` 목표)이다. MCIP 정상 종료와 CCTM 입력 상세 QA를 구분하며, 날림먼지 실행·배출량·황사일 재현성 검증 전에는 PX CCTM 완료로 표기하지 않는다.
 - met_em 및 metoa_em은 WRF 정상 완료와 입력 검증, 재실행 필요 여부 확인 전에는 삭제하지 않는다(202601은 MCIP 완료 뒤 삭제). 월별 CASE의 실제 namelist, md5, 자료 기간, 정상 종료 로그를 보존한다.
 
 ---

@@ -23,7 +23,7 @@ Rocky Linux 기반 CMAQ 통합 대기질 모델링 시스템의 Phase 4(MCIP) �
 
 현재 상태(2026-10-09 실행 검증 기준): **Phase 4 MCIP 완료.** CASE `TEST_20260901`의 d01~d04 wrfout을 MCIP 5.5로 변환했고, 네 영역 모두 `NORMAL TERMINATION`으로 종료되었다. 생성된 `GRIDDESC_27KM/09KM/03KM/01KM`의 원점·격자 크기·셀 수가 이전 운영체계 GRIDDESC와 완전히 일치함을 확인했다. 연직층은 WRF 34층, 출력 시간은 48개(2026-08-31 01 UTC ~ 09-02 00 UTC)이다.
 
-완료 상태는 사용자 제공 실행 기록과 기존 문서에 기재된 종료 메시지·시간·격자 확인 결과를 근거로 한다. 이번 문서 검토에서는 Linux 서버의 원본 로그·netCDF 파일을 직접 열거나 모델을 재실행하지 않았다. 과거 Noah CCTM 시험의 34층 입력 연계는 2026-12-11 완료했다. 물리량 상세 QA 및 기존 15층 자료의 직접 재사용은 별도 검증 대상이며, 신규 PX 기반 MCIP·CCTM 연계는 미검증이다.
+완료 상태는 사용자 제공 실행 기록과 기존 문서에 기재된 종료 메시지·시간·격자 확인 결과를 근거로 한다. 이번 문서 검토에서는 Linux 서버의 원본 로그·netCDF 파일을 직접 열거나 모델을 재실행하지 않았다. 과거 Noah CCTM 시험의 34층 입력 연계는 2026-12-11 완료했다. 물리량 상세 QA 및 기존 15층 자료의 직접 재사용은 별도 검증 대상이며, 신규 `202601` PX MCIP는 2026-12-24 4도메인 정상 종료했다(§10.9). PX CCTM 입력 호환성 및 상세 물리량 QA는 미검증이다.
 
 ## 2. 구축 환경
 
@@ -924,28 +924,31 @@ WRF 도메인(`e_we`, `e_sn`, `i_parent_start`, `j_parent_start`, `dx`, `ref_lat
 
 <a id="px-mcip-case"></a>
 
-### 10.9 표준 FNL/PX CASE 연계 (2026-12-17, 실행 검증 전)
+### 10.9 표준 FNL/PX CASE 연계 (2026-12-24 실행 완료 기록)
 
-과거 Noah 시험의 설치본·격자 절단·I/O API 처리 방식은 보존한다. 신규 `202601`은 [WRF §20](../wrf/WRF_WPS_Installation_Guide.md#wrf-run)의 정상 종료 후 진행한다. GFS 예보는 Noah 입력으로 별도 CASE를 유지한다. PX MCIP 성공으로 기록하지 않는다.
+과거 Noah 시험의 설치본·격자 절단·I/O API 처리 방식은 보존한다. 신규 `202601`은 [WRF §20](../wrf/WRF_WPS_Installation_Guide.md#wrf-run) 정상 종료 후 2026-12-24 MCIP 4개 도메인 `NORMAL TERMINATION` 및 PX 인식을 확인했다(사용자 실행 기록). GFS 예보는 Noah 입력으로 별도 CASE를 유지한다. 상세 물리량 검증 및 CCTM 연계는 별도이다.
 
-| 항목 | 202601 적용안 (시작·종료는 확정 필요) |
+| 항목 | 202601 실제 실행 기록 / 후속 확인 |
 |---|---|
 | CASE_DIR | `/home/woogon/CMAQ_MODEL/CASES/BUSAN/202601` |
 | WRF 기간 | 2025-12-20 00 UTC ~ 2026-02-01 18 UTC |
-| MCIP_START | 2025-12-21 00 UTC 권장 (CCTM 첫날 00 UTC와 일치; 결정 필요) |
-| MCIP_END | 실제 CCTM 종료 및 필요한 경계 시각을 포함하도록 결정; WRF 마지막 시각 이내 |
-| DATE_TAG | 실제 생성 스크립트의 파일명 태그를 확인하고 CCTM·ICON·BCON의 MCIPSTAMP와 일치 (예: WRF 시작 태그 `2025122000`) |
-| MetDates | 각 도메인 wrfout의 실제 파일명·Times로 목록 구성. 선행 기록 및 종료 기록 포함 |
-| 격자·층 | 기존 4개 격자와 34층 계획; 출력 GRIDDESC·VGLVLS로 확인 |
+| MCIP_START | 2025-12-20 01 UTC (실제 첫 출력) |
+| MCIP_END | 2026-02-01 18 UTC (실제 마지막 출력; 1시간 간격 1050개) |
+| DATE_TAG / MCIPSTAMP | `2025122001` (실제 stamp, SDATE 2025354 / STIME 010000); CCTM·ICON·BCON의 참조 태그와 일치 확인 |
+| MetDates | 도메인별 wrfout Times 1051개 연속성 확인 후 전체 기간 한 세트로 변환. 재시작으로 달라진 파일 경계도 확인 |
+| 격자·층 | 27·09·03·01KM; 34층 계획, 실제 GRIDDESC·VGLVLS 상세 QA 필요 |
+| 실행/출력 | 약 45분, 도메인별 9개 파일, 27KM 71 GB / 09KM 18 GB / 03KM 23 GB / 01KM 약 19 GB |
 
-기존 §10.4 스크립트를 새 CASE 전용 사본으로 만들고 위 값과 입력 파일 목록을 수정한다. WRF 출력은 하루 단위 24개 기록 설정이나 restart 후 파일 경계가 달라질 수 있으므로 이름만으로 기간을 추정하지 않는다. 긴 월별 파일의 저장공간도 확인한다. `DAY1_HH=00` 적용은 MCIP 첫 기록과 ICON·BCON 생성 범위를 확인한 뒤 확정한다.
+실제 실행 스크립트는 `CMAQv5.5/PREP/mcip/scripts/run_mcip_busan.csh`(도메인·시작·종료를 인자로 받아 필요한 wrfout 선택)이다. 최신 스크립트 원문·정확한 실행 명령은 확보되지 않아 과거 §10.4 예시를 새 검증본으로 간주하지 않는다. CCTM 첫날 2025-12-21 00 UTC는 권장안(미확정)으로, MCIP 실제 첫 시각과 구분한다. `DAY1_HH=00` 적용은 TFLAG 및 ICON·BCON 생성 범위를 확인한 뒤 확정한다.
 
-**PX 연계 확인표 (미실행):**
+202601은 디스크 제약으로 MCIP 정상 종료 후 wrfout을 삭제했다([WRF §20.7 및 §21](../wrf/WRF_WPS_Installation_Guide.md#wrf-mcip-link)). 다음 CASE도 삭제 전에 필요한 기상 성능평가 자료, MCIP 출력 상세 QA 및 재생성 가능성, 실제 namelist·로그·원자료 보존 상태를 확인한다.
+
+**PX 연계 확인표 (실행 완료와 상세 QA 구분):**
 
 | 검증 항목 | 확인 기준 |
 |---|---|
-| WRF 입력 | 4도메인 정상 종료, Times 연속성, SF_SURFACE_PHYSICS=7, 토양층 2개, 지표·토양변수 유효값 |
-| MCIP 출력 | 도메인별 NORMAL TERMINATION, GRIDDESC, 34층, TFLAG 및 시작·끝 시각, 토지이용 비율·토양 유형 |
+| WRF 입력 | 4도메인 정상 종료·Times 연속성 확인 기록, 설정 SF_SURFACE_PHYSICS=7·토양층 2개; 지표·토양변수 유효값 상세 QA 필요 |
+| MCIP 출력 | 도메인별 NORMAL TERMINATION·PX 인식 확인 기록; GRIDDESC, 34층, 실제 TFLAG, 토지이용 비율·토양 유형 상세 QA 필요 |
 | 토양 및 지표 | METCRO2D의 SOIM1·SOIT1·SLTYP, 풍속·강수·LAI·지표 특성의 존재·단위·결측·물리 범위 확인 |
 | 날림먼지 입력 | 설치된 CMAQ 5.5 및 MCIP 소스/공식 스크립트에서 요구하는 토지이용·토양·기상 필드와 파일(필요 시 SOI_CRO·MOSAIC_CRO 등)을 확인하고 실제 헤더와 대조. 파일 존재만으로 호환성 판정 금지 |
 | CCTM 연결 | PX_VERSION Y, NOAH_VERSION N, CTM_WB_DUST Y, BDSNP_MEGAN N; 실제 로그 및 날림먼지 배출 진단 확인 |

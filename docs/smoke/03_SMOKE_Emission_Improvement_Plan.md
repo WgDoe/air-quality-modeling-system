@@ -357,7 +357,7 @@ SPECIATE 5.3을 현재 공개 최신판으로 간주하지 않는다. EPA는 [SP
 | SMOKE 생물성 부문 | **실행하지 않음** (`normbeis4`·`tmpbeis4` 미사용) | 생물성은 CCTM 안에서 더해지므로 SMOKE 병합은 국내+국외 인위 배출만 대상 |
 | 기존 입력 | MEGAN v2.04·BEIS3 입력은 **재사용하지 않음** | 결과 비교용 참고자료로만 보존 |
 
-**2026-12-17 표준 결정:** FNL 재현은 OBSGRID·PX/ACM2 및 CMAQ 날림먼지를 적용하고 GFS 예보는 기존 Noah를 유지한다. BDSNP만 별도 개선 과제로 보류한다. 과거 Noah 시험은 2026-12-11 완료, PX WRF 실행 중이며 PX 기반 MEGAN·날림먼지 연계는 검증 예정이다.
+**2026-12-17 표준 결정:** FNL 재현은 OBSGRID·PX/ACM2 및 CMAQ 날림먼지를 적용하고 GFS 예보는 기존 Noah를 유지한다. BDSNP만 별도 개선 과제로 보류한다. 과거 Noah 시험은 2026-12-11 완료, 202601 PX WRF·MCIP 완료(2026-12-24, stamp `2025122001`), 2025년 12월 스핀업과 2026년 구간의 SMOKE 배출량 처리 중이며 PX 기반 MEGAN·날림먼지 연계는 검증 예정이다.
 
 ### 9.3 CCTM 실행 시 설정 (공통 표준 및 지표모델별 구분)
 
@@ -394,6 +394,6 @@ SPECIATE 5.3을 현재 공개 최신판으로 간주하지 않는다. EPA는 [SP
 | 화학 메커니즘 확정 | **`cb6r5_ae7_aq` 확정(2026-11-25, §7.3)**. MEGAN 출력 물질도 이 메커니즘에 맞춰 대응됨 | 완료 |
 | MEGAN 입력 자료 | 전처리기 버전과 식생·배출계수 원자료는 MEGAN 가이드 §3.2에 기록. LAI는 MCIP 사용 | 운영 LDF 일치 확인 완료(2026-11-16). CCTM 시험 실행 완료; 정량 진단 필요 |
 | LAI 자료 | 부산 기준은 MCIP LAI(`USE_MEGAN_LAI=N`) | 첫 CCTM 로그에서 확인 |
-| MCIP 토양 변수 | PX 재현 및 Noah 예보 각각의 `METCRO2D` 토양수분·온도·유형과 CCTM 읽기 확인. WRF `ISLTYP` → MCIP `SLTYP` 대응 확인 | PX MCIP 이후 검증 |
+| MCIP 토양 변수 | PX 재현 및 Noah 예보 각각의 `METCRO2D` 토양수분·온도·유형과 CCTM 읽기 확인. WRF `ISLTYP` → MCIP `SLTYP` 대응 확인 | PX MCIP 실행 완료; 대상 변수·CCTM 읽기 상세 검증 예정 |
 | 기타 자연배출 | 해염 표준 적용(`CTM_OCEAN_CHEM`, OCEAN 파일). FNL/PX 재현 날림먼지 `Y`, GFS/Noah 예보 `N`. 번개 NOx는 과거 시험 `N` 유지 및 자료 확보 후 검토, 산불 별도 검토 | PX CCTM 전 입력 검증 |
 | BDSNP | PX는 표준 채택, BDSNP만 보류. YL95 유지 | 별도 민감도 검토 시 |

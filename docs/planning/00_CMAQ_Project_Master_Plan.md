@@ -1,7 +1,7 @@
 # CMAQ 통합 대기질 모델링 시스템 구축 기본계획 및 요구사항
 
 작성일: 2026-09-23  
-수정일: 2026-12-17 (FNL 재현·GFS 예보 표준 구분, OBSGRID·PX 진행 기록 및 문서 정합성 반영)
+수정일: 2026-12-26 (202601 PX WRF·MCIP 완료 기록 및 월별 연계 문서 정합성 반영)
 문서 성격: 프로젝트 기본계획 / 요구사항 정의 / 공식 참고자료 인덱스  
 적용 대상: Linux Desktop 기반 CMAQ 독립 운영환경 구축
 
@@ -347,7 +347,7 @@ df -h /home/woogon/CMAQ_MODEL
 | WRF/WPS/OBSGRID 빌드와 표준 CASE 실행 | [WRF/WPS 가이드](../wrf/WRF_WPS_Installation_Guide.md) §4~21 |
 | CMAQ 소스·설정·MCIP 빌드·격자·사례 실행 | [MCIP 가이드](../mcip/MCIP_Installation_Guide.md) §5~10 |
 
-이미 설치된 프로그램은 새 CASE에서 재사용한다. 기존 `txt2ioapi`로 만든 LDF는 가이드의 수정된 `setup_megan32.sh`로 변환기를 다시 빌드하고 교체한다. MCIP는 제공 기록 기준 완료이며 SMOKE는 설치·컴파일 및 공식 예제 검증을 완료했다(2026-10-19). 부산 CAPSS 2023은 4개 도메인, HTAP_v3.2는 27·09·03KM 처리 완료(사용자 실행 기록 기준). 01KM 국외 제외. [06 공식 병합](../smoke/06_SMOKE_Busan_Sector_Merge_Guide.md)과 운영 LDF 일치 확인은 완료됐다. 과거 Noah CCTM 시험 실행은 2026-12-11 완료했다. 표준 PX CCTM 및 날림먼지, ISAM과 자동화는 후속 검증 단계이다. 실제로 성공한 명령이 확보되는 즉시 해당 기존 문서 체계에 기록한다. FNL 다운로드 스크립트 원문·파일 생성·시작/종료 UTC 인자·기간별 검사 명령은 [WRF/WPS §15.2](../wrf/WRF_WPS_Installation_Guide.md#fnl-download)에 통합했다.
+이미 설치된 프로그램은 새 CASE에서 재사용한다. 기존 `txt2ioapi`로 만든 LDF는 가이드의 수정된 `setup_megan32.sh`로 변환기를 다시 빌드하고 교체한다. MCIP는 제공 기록 기준 완료이며 SMOKE는 설치·컴파일 및 공식 예제 검증을 완료했다(2026-10-19). 부산 CAPSS 2023은 4개 도메인, HTAP_v3.2는 27·09·03KM 처리 완료(사용자 실행 기록 기준). 01KM 국외 제외. [06 공식 병합](../smoke/06_SMOKE_Busan_Sector_Merge_Guide.md)과 운영 LDF 일치 확인은 완료됐다. 과거 Noah CCTM 시험 실행은 2026-12-11 완료했다. 202601 PX WRF·MCIP는 2026-12-24 완료했으며, 표준 PX CCTM 및 날림먼지, ISAM과 자동화는 후속 검증 단계이다. 실제로 성공한 명령이 확보되는 즉시 해당 기존 문서 체계에 기록한다. FNL 다운로드 스크립트 원문·파일 생성·시작/종료 UTC 인자·기간별 검사 명령은 [WRF/WPS §15.2](../wrf/WRF_WPS_Installation_Guide.md#fnl-download)에 통합했다.
 
 # 5. Linux 기본 환경
 
@@ -549,11 +549,11 @@ wrfout_d02_*
 - WRF용 `NETCDF`는 별도 설치된 C/Fortran 라이브러리를 묶은 `libs/netCDF-WRF` 통합 링크 디렉터리로 구성 완료했다. 이번 CMAQ 프로젝트 설정도 §3.5.3의 통합 링크 경로를 사용한다.
 - WPS GRIB2 라이브러리 libpng 1.2.50, JasPer 1.900.1은 `libs/grib2`에 설치 완료했다. 현재 FNL GRIB2 입력을 사용한 ungrib·metgrid 성공이 확인되었다.
 - 빌드 스크립트용 `tcsh`(csh)를 설치하고 `perl`, `m4`를 확인했다.
-- 표준 구성은 WRF PX LSM·ACM2 PBL, OBSGRID 및 CMAQ 날림먼지이다. 세부 namelist와 연계 검증은 진행 중이며, [표준 가이드 §15~21](../wrf/WRF_WPS_Installation_Guide.md#case-run)을 따른다.
+- 표준 구성은 WRF PX LSM·ACM2 PBL, OBSGRID 및 CMAQ 날림먼지이다. 202601 namelist와 WRF·MCIP 실행은 검증 기록을 확보했으며, CCTM 연계는 별도 검증이 필요하므로, [표준 가이드 §15~21](../wrf/WRF_WPS_Installation_Guide.md#case-run)을 따른다.
 
 현재 상태: **과거 Noah 기반 WRF/WPS 재현 검증 완료.** `TEST_20260901_REPEAT`에서 WPS→real.exe→WRF dmpar 4코어가 정상 종료했고 `SUCCESS COMPLETE WRF` 및 d01~d04 종료시각 `2026-09-02_00:00:00`을 확인했다. 이는 [WRF/WPS 가이드 부록 B](../wrf/WRF_WPS_Installation_Guide.md#legacy-noah-case)에 기록된 검증이며 공식 benchmark 완료를 뜻하지 않는다. Phase 4 MCIP 완료 입력은 별도 CASE `TEST_20260901`이다.
 
-표준 OBSGRID·window_obs 설치, 1월 관측 176/176 시각·WPS met_em 704개·OBSGRID d01~d04·PX real.exe 완료 기록(2026-12-17 기준). PX WRF는 실행 중이며 MCIP 및 날림먼지 연계 검증은 예정이다. 이 표준은 FNL 과거 재현 CASE용이며 GFS 예보 체계는 기존 Noah를 유지한다.
+표준 OBSGRID·window_obs 설치, 1월 관측 176/176 시각·WPS met_em 704개·OBSGRID d01~d04·PX real.exe 완료. 2026-12-24 PX WRF 1050시간 정상 종료(재시작 1회), 도메인별 1051개 시각 연속성 및 MCIP 4개 도메인 정상 종료 기록을 확보했다. CMAQ 날림먼지 연계·성능 검증은 예정이며 FNL 과거 재현 CASE용이다. GFS 예보 체계는 기존 Noah를 유지한다.
 
 설치 시 확인한 중요 사항(상세 기록: [WRF/WPS 설치 가이드](../wrf/WRF_WPS_Installation_Guide.md)):
 
@@ -741,7 +741,7 @@ REAS 원자료
 
 ## 13.2 기타 자연배출
 
-표준 포함: Sea salt(공통), Windblown dust(FNL/PX 재현 `CTM_WB_DUST=Y`, GFS/Noah 예보 `N`; PX 기반 MCIP 연계 검증 예정).
+표준 포함: Sea salt(공통), Windblown dust(FNL/PX 재현 `CTM_WB_DUST=Y`, GFS/Noah 예보 `N`; PX MCIP 완료, CCTM 입력·날림먼지 연계 검증 예정).
 
 추가 필요 시 포함:
 - Wildfire / biomass burning
@@ -1021,7 +1021,7 @@ ncdump -h filename.nc
 
 # 22. 단계별 구축 계획
 
-## 현재 진행상황 (2026-12-17 기준)
+## 현재 진행상황 (2026-12-26 기준)
 
 실제 설치 명령과 확인 결과는 [공통 라이브러리 구축 기록](../libraries/Common_Libraries_Installation_Guide.md) 및 [WRF/WPS 설치 가이드](../wrf/WRF_WPS_Installation_Guide.md)을 기준으로 한다.
 
@@ -1031,12 +1031,13 @@ ncdump -h filename.nc
 - I/O API include: `/home/woogon/CMAQ_MODEL/libs/ioapi-3.2-20200828/ioapi/fixed_src`.
 - **모델 버전 확정 (2026-10-03)**: CMAQ 5.5(`CMAQv5.5.0.3_11Jul2025`)를 기준으로 MCIP(CMAQ 포함), WRF 4.5.1, WPS 4.5로 결정. 상세 기준은 §3.5.
 - **Phase 3 WRF/WPS 재현 검증 완료**: `TEST_20260901_REPEAT`에서 WPS·real.exe·WRF dmpar 4코어 정상 종료. `SUCCESS COMPLETE WRF` 및 d01~d04 종료시각 `2026-09-02_00:00:00` 확인. 원본 CASE `TEST_20260901`의 MCIP 변환 기록과 구분한다.
-- **Phase 3 표준 FNL/PX (2026-12-17)**: OBSGRID·window_obs 설치, 지상관측 176/176, met_em 704개, OBSGRID d01~d04 및 PX real.exe 정상 종료. PX wrf.exe 실행 중; [WRF §18~20](../wrf/WRF_WPS_Installation_Guide.md#obsgrid-run). PX MCIP·날림먼지는 미검증.
+- **Phase 3 표준 FNL/PX (2026-12-24 완료)**: OBSGRID·window_obs 설치, 지상관측 176/176, met_em 704개, OBSGRID d01~d04 및 PX real.exe·wrf.exe 정상 종료(1050시간, restart 1회). 도메인별 1051개 시각 연속성 확인; [WRF §20](../wrf/WRF_WPS_Installation_Guide.md#wrf-run).
 - **Phase 4 MCIP 과거 Noah 시험 완료 (2026-10-09)**: CMAQ 5.5 저장소(`src/CMAQ_REPO`)와 프로젝트 폴더(`CMAQv5.5`) 생성, `config_cmaq.csh` gcc 경로 설정, MCIP gfortran 컴파일 완료. `TEST_20260901` d01~d04를 이전 운영체계 격자(EASTASIA 27KM/09KM/03KM/01KM)로 변환해 GRIDDESC 일치, 34층, 48개 시간 기록(47시간 구간) 출력 확인. 상세는 [MCIP 구축 가이드](../mcip/MCIP_Installation_Guide.md).
+- **Phase 4 표준 PX MCIP (2026-12-24 완료)**: `202601` 4도메인 NORMAL TERMINATION, PX 인식, stamp `2025122001`(2025-12-20 01 UTC~2026-02-01 18 UTC, 1050개 시각). 물리량 상세 QA와 PX CCTM 입력 호환성은 별도 검증; [MCIP §10.9](../mcip/MCIP_Installation_Guide.md#px-mcip-case).
 - **소스 기준**: MCIP 설치에는 당시 `main`을 사용했다. CCTM은 `CMAQv5.5.0.3_11Jul2025` 태그로 빌드·벤치마크를 마쳤다. 2026-10-08 UTC(한국시간 10-09) 공개된 `CMAQv5.5.0.4_08Oct2026`은 §3.5.4 재검토 대상이다.
 - **Phase 5 SMOKE 공식 예제 검증 완료 (2026-10-19)**: 설치·컴파일 및 공식 SMOKE-ExampleCase-v3 검증 완료(2026-10-19, 사용자 제공 문서 기준). 최종 병합 31개·굴뚝/inline 파일 1,032개 생성 기록. 부산 CAPSS 2023은 4개 도메인, HTAP_v3.2는 27·09·03KM 처리 완료(사용자 실행 기록 기준). 01KM 국외 제외. [06 공식 병합](../smoke/06_SMOKE_Busan_Sector_Merge_Guide.md) 4개 도메인 × 2일 완료(부문 합계 일치). 운영 LDF와 사례 수정본의 일치 확인 및 인라인 MEGAN의 CCTM 연결·시험 실행은 완료되었다(2026-12-10~11). 실제 식생배출량의 정량적 적정성은 별도 검증이 필요하다. `procar2pt.f` 지역 포인터 초기화 수정 후 전 부문·최종 병합 완료. EPA Intel 보조 실행파일 사용 예외와 수정본 4개(`docs/smoke/files/`)는 [SMOKE 가이드](../smoke/01_SMOKE_Installation_Guide.md)에 기록한다.
 - **Phase 6 부산 CCTM 시험 실행 완료 (2026-12-10~11)**: CAMS → 27KM ICON·BCON 변환, 27 → 09 → 03 → 01KM CCTM 2일 정상 종료(병합 배출·점오염원 inline·inline MEGAN·해양 DMS 연결). 절차는 [CMAQ 02](../cmaq/02_Busan_CMAQ_Case_Run_Guide.md), 자료 한계와 개선 과제는 [CMAQ 03](../cmaq/03_Busan_CMAQ_Limitations_and_Improvements.md).
-- **다음 작업**: 1년 계산 준비(OMI 갱신, WRF 선행 실행으로 MCIP 00 UTC 시작, 스핀업, 디스크 관리, 연속 실행 자동화)와 관측 비교, ISAM(Phase 7).
+- **다음 작업**: 202601 SMOKE 배출량 처리(2025-12-20~31 BASE_YEAR 2025, 2026-01-01~02-01 BASE_YEAR 2026), PX CCTM 생성기·입력·날림먼지 검증. CCTM 시작은 2025-12-21 00 UTC 권장(미확정), 종료는 MCIP 범위 내에서 결정. 2026년 전체 기간을 월 단위로 수행하여 기존 운영 CMAQ 4.7.1 및 관측자료와 비교한다. OMI 갱신, 월 경계 연속성·스핀업·디스크 관리, 자동화와 ISAM(Phase 7)은 후속 과제이다.
 
 완료 상태는 사용자 제공 실행 기록과 기존 문서에 기재된 종료 메시지·시간·격자 확인 결과를 근거로 한다. 이번 문서 검토에서는 Linux 서버의 원본 로그·netCDF 파일을 직접 열거나 모델을 재실행하지 않았다. CMAQ CCTM 시험 실행은 제공 기록상 완료되었다. 입력 결측값·물리량의 상세 QA 및 기존 15층 자료를 새 34층 체계에 직접 재사용할 수 있는지는 별도 검증 대상이다.
 
@@ -1084,11 +1085,11 @@ ncdump -h filename.nc
 | OBSGRID·window_obs 설치 및 관측/WPS | 완료; 1월 CASE 176 시각, met_em 704개 |
 | OBSGRID d01~d04 | 완료; 도메인별 metoa_em 176개, wrfsfdda Time 175 |
 | PX real.exe | 완료(2026-12-17) |
-| PX wrf.exe | 실행 중(2026-12-17); 최종 결과 미검증 |
+| PX wrf.exe | 완료(2026-12-24); 1050시간, 4도메인 각 1051개 시각 연속성 확인 |
 | official test | 미완료 |
 | 현재 동아시아·부산 4중 격자 사례 | 반복 사례 WRF 및 원본 사례 MCIP 완료(제공 기록 기준); CMAQ base run 시험 완료(2026-12-10~11) |
 
-표준 후속 검증: OBSGRID·window_obs 설치와 1월 관측·WPS·OBSGRID d01~d04·PX real.exe 완료, PX WRF 실행 중(2026-12-17). 과거 Noah 반복 검증 CASE는 FNL GRIB2 → FNL:* → met_em → real.exe → WRF 정상 종료까지 완료로 기록되었다. official test는 미완료이며 현재 동아시아·부산 4중 격자 사례 검증과 구분한다.
+표준 후속 검증: OBSGRID·window_obs 설치와 1월 관측·WPS·OBSGRID d01~d04·PX real.exe 완료, PX WRF 및 MCIP 4도메인 완료(2026-12-24); CCTM 날림먼지와 기상 성능 검증은 후속 과제. 과거 Noah 반복 검증 CASE는 FNL GRIB2 → FNL:* → met_em → real.exe → WRF 정상 종료까지 완료로 기록되었다. official test는 미완료이며 현재 동아시아·부산 4중 격자 사례 검증과 구분한다.
 
 ## Phase 4. MCIP
 
@@ -1096,6 +1097,7 @@ ncdump -h filename.nc
 |---|---|
 | compile | 완료. `CMAQv5.5/PREP/mcip/src/mcip.exe` (gfortran) |
 | WRF output 변환 | 완료. `TEST_20260901` d01~d04, 2026-08-31 01 UTC ~ 09-02 00 UTC, 34층 |
+| PX WRF output 변환 | `202601` 4도메인 정상 종료(2026-12-24), stamp `2025122001`, 도메인별 9개 파일·1050개 시각. 상세 QA 및 CCTM 호환성 검증 예정 |
 | 수평 격자 검증 | 완료. 이전 운영체계 GRIDDESC(EASTASIA 27KM/09KM/03KM/01KM)와 원점·셀 수 일치 |
 
 이전 운영체계의 연직층 묶기(`CTMLAYS`, 15층)는 MCIP 5.x에서 삭제된 기능이므로 WRF 34층을 그대로 사용한다. 실행 절차는 [MCIP 구축 가이드](../mcip/MCIP_Installation_Guide.md) §10을 따른다.
@@ -1113,6 +1115,7 @@ ncdump -h filename.nc
 - [x] 국내외 인위 배출 병합 및 CCTM 입력 시험 연계
 - [x] [06 공식 병합](../smoke/06_SMOKE_Busan_Sector_Merge_Guide.md) 및 부문 합계 QA, CCTM 메커니즘 `cb6r5_ae7_aq` 확정과 배출종·단위 대응 확인([03 §7.3](../smoke/03_SMOKE_Emission_Improvement_Plan.md#busan-mechanism))
 - [x] 실제 CCTM 입력 연결 및 실행 검증 (2026-12-10~11, [CMAQ 02](../cmaq/02_Busan_CMAQ_Case_Run_Guide.md))
+- [ ] 202601 스핀업(2025년)과 2026년 구간 배출량 처리/병합 및 날짜별 QA (처리 중)
 
 ## Phase 6. CMAQ
 
@@ -1122,7 +1125,7 @@ CCTM `cb6r5_ae7_aq`·`m3dry` 빌드와 EPA 12NE3 벤치마크 2일 정상 종료
 - compile
 - official benchmark
 - 실제 domain base run
-- 표준 날림먼지 `CTM_WB_DUST=Y` 및 PX 기반 MCIP 입력 검증 (예정)
+- 표준 날림먼지 `CTM_WB_DUST=Y` 및 완료된 PX MCIP 산출물의 CCTM 입력 호환성 검증 (예정)
 
 ## Phase 7. ISAM
 

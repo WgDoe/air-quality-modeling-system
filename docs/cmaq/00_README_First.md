@@ -11,7 +11,8 @@
 ## 현재 작업 재개 위치
 
 - **완료(2026-12-10~11):** 부산 `TEST_20260901` 27 → 09 → 03 → 01KM CCTM 2일 실행. 4개 도메인 모두 프로세서 로그 8/8 정상 종료, NaN 없음, 계산 시간 합계 약 12시간 50분(4코어)([02 §5~7](02_Busan_CMAQ_Case_Run_Guide.md)). 목적은 시스템이 끝까지 오류 없이 도는지 확인하는 것이며 관측 비교는 하지 않았다.
-- **다음:** 1년 계산 준비 — OMI 갱신, WRF를 미리 돌려 MCIP 00 UTC 시작, 스핀업, 디스크 관리, 연속 실행 자동화([03 §7](03_Busan_CMAQ_Limitations_and_Improvements.md)). CMAQ-ISAM 빌드는 Phase 7.
+- **202601 진행 기록(2026-12-26):** PX WRF·MCIP 4도메인 정상 종료(12-24, MCIP stamp `2025122001`), SMOKE 배출량 처리 중, PX CCTM·날림먼지 검증 예정([현재 상태](../operations/CMAQ_CASE_STATUS.md)).
+- **다음:** 2026년 월별 계산 — CCTM 첫날 00 UTC 시작안 확정(MCIP 실제 시작과 구분), OMI 갱신, 스핀업·월 경계 연결·디스크 관리, 연속 실행 자동화([03 §7](03_Busan_CMAQ_Limitations_and_Improvements.md)). CMAQ-ISAM 빌드는 Phase 7.
 - **파일:** [files/](files/)에 벤치마크 실행 스크립트 패치, CAMS 다운로드(`download_cams.py`)·변환(`cams2cmaq_icbc.py`), 해양 DMS 추가(`add_dms_to_ocean.py`)와 원본 해양 파일(`ocean/orig/`), 실행 스크립트 생성기(`mk_cctm.py`, `mk_icbc.py`)와 BCON 보조 스크립트(`bcon_add_00z.py`)가 있다. MD5는 [`files/md5sum.txt`](files/md5sum.txt).
 
 > 번호는 **읽는 순서**를 의미하며 모델 실행의 Phase 번호와는 별개입니다. `files/`는 설치·실행용 파일이므로 문서 순서에 포함하지 않습니다.

@@ -1,6 +1,6 @@
 # 부산 CMAQ 실행: 자료가 없는 부분의 처리와 개선 과제
 
-> **2026-12-17 표준 운영 결정:** 이 문서의 날림먼지 미적용은 2026-09 Noah 시험의 한계이다. 신규 FNL 과거 재현 운영에서는 [OBSGRID·PX](../wrf/WRF_WPS_Installation_Guide.md#case-run) 및 CMAQ `CTM_WB_DUST=Y`를 필수 표준으로 채택했으며, PX WRF·MCIP·날림먼지 실제 실행은 검증 예정이다. GFS 예보는 Noah 및 날림먼지 N을 유지한다. 토양 NO는 두 체계 모두 YL95를 유지하고 BDSNP는 별도 개선 과제로 둔다.
+> **2026-12-17 표준 운영 결정:** 이 문서의 날림먼지 미적용은 2026-09 Noah 시험의 한계이다. 신규 FNL 과거 재현 운영에서는 [OBSGRID·PX](../wrf/WRF_WPS_Installation_Guide.md#case-run) 및 CMAQ `CTM_WB_DUST=Y`를 필수 표준으로 채택했으며, 202601 PX WRF·MCIP는 2026-12-24 완료했다. PX CCTM·날림먼지 실행 및 성능은 검증 예정이다. GFS 예보는 Noah 및 날림먼지 N을 유지한다. 토양 NO는 두 체계 모두 YL95를 유지하고 BDSNP는 별도 개선 과제로 둔다.
 
 > **문서 순서:** 00 목차 → 01 설치 → 02 부산 CASE 실행 → **03 자료 한계·개선 과제(이 문서)**. [CMAQ 문서 목차](00_README_First.md)를 확인하세요.
 >
@@ -146,8 +146,8 @@ CCTM 로그에 `The emission variable or member of family … was not found in t
 | 번호 | 과제 | 내용 | 우선순위 |
 |---|---|---|---|
 | I-1 | OMI 자료 갱신 | CMAQ에 들어 있는 `PREP/create_omi` 도구로 최신 OMI 자료(2020년 이후)를 만들어 CCTM에 연결. 장기 계산 전에 | 높음 |
-| I-2 | WRF 미리 돌려 MCIP를 00시부터 | WRF를 계산 첫날보다 앞(예: 하루 전)부터 돌려 MCIP와 CCTM 첫날을 00 UTC에 시작. 그러면 `DAY1_HH 00`으로 두고 `bcon_add_00z.py` 없이 공식 절차만으로 실행된다. 1년 계산 표준으로 정한다. 2026년 1월 CASE는 WRF가 2025-12-20 00 UTC에 시작하므로 MCIP·CCTM을 2025-12-21 00 UTC부터 시작하는 것을 권장한다([WRF §21](../wrf/WRF_WPS_Installation_Guide.md#21-mcip-연계-및-자료-관리), 결정 필요) | 높음 |
-| I-3 | 바람 날림 먼지·BDSNP | 표준 OBSGRID·PX 기상장 및 CMAQ 날림먼지를 적용하고 WRF·MCIP·기상 의존 입력을 재생성해 검증한다. BDSNP는 동시에 변경하지 않고 별도 검토하며 YL95를 유지한다. 기본 날림먼지 재현성이 부족할 경우 도메인 내부 먼지 배출 보정 등을 별도 검토한다. CAMS 농도를 배출량으로 직접 사용하지 않으며, 경계 유입과의 중복계상을 검토한다 | 높음 (봄철 현업) |
+| I-2 | WRF 선행 계산 및 CCTM 00 UTC 시작 | WRF를 앞서 시작하여 CCTM 첫날 00 UTC에 필요한 MCIP 자료를 확보한다. `202601` WRF는 2025-12-20 00 UTC 시작, MCIP 실제 시작 2025-12-20 01 UTC(stamp `2025122001`)이다. CCTM은 2025-12-21 00 UTC 시작 권장(미확정), `DAY1_HH 00` 및 `bcon_add_00z.py` 불필요 여부는 실제 ICON·BCON 생성 범위로 확인한다. [WRF §21](../wrf/WRF_WPS_Installation_Guide.md#wrf-mcip-link) | 높음 |
+| I-3 | 바람 날림 먼지·BDSNP | 표준 OBSGRID·PX 기상장 및 CMAQ 날림먼지를 적용하고 202601 PX WRF·MCIP 실행은 완료했다. 기상 의존 입력 호환성과 CCTM 날림먼지 배출을 검증한다. BDSNP는 동시에 변경하지 않고 별도 검토하며 YL95를 유지한다. 기본 날림먼지 재현성이 부족할 경우 도메인 내부 먼지 배출 보정 등을 별도 검토한다. CAMS 농도를 배출량으로 직접 사용하지 않으며, 경계 유입과의 중복계상을 검토한다 | 높음 (봄철 현업) |
 | I-4 | 스핀업 | 장기·현업 계산은 분석 대상 기간보다 10~15일 앞서 27KM 모의를 시작하고, 초기조건 영향 감소 여부에 따라 적정 기간을 확정한다. 분석에서 스핀업 기간 제외; 초기조건 영향 감소 여부 및 하위 도메인 스핀업 검증 | 높음 |
 | I-5 | 경계 물질 보강 | CAMS의 다른 데이터셋(재분석 EAC4 등)이나 다른 전지구 모델(GEOS-CF 등)에 NH3·추가 VOC가 있는지 확인해 대응 물질을 늘림. 프로파일로 채우는 물질 수를 줄인다 | 중간 |
 | I-6 | 해양 파일 SURF 재작성 | 해안선 자료로 4개 도메인의 OPEN·SURF를 다시 만들고 기존 값과 비교 | 중간 |
