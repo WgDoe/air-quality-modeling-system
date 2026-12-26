@@ -1,6 +1,6 @@
 # 표준 WPS/WRF/OBSGRID CASE 반복 실행 (설치 이후)
 
-신규 CMAQ 5.5 운영 표준은 OBSGRID·PX 및 날림먼지를 필수로 포함한다. 2026-12-17 기준 1월 CASE 관측·WPS·OBSGRID d01~d04·PX real.exe 완료, PX wrf.exe 실행 중이며 MCIP 이후는 검증 예정이다. 이 표준은 FNL 과거 재현 CASE용이며, GFS 예보 체계는 기존 Noah를 유지한다([§1.3](../wrf/WRF_WPS_Installation_Guide.md#scope-forecast)). 설치·컴파일은 [설치 목차](INSTALLATION_INDEX.md)를 따른다.
+신규 CMAQ 5.5 운영 표준은 OBSGRID·PX 및 날림먼지를 필수로 포함한다. 2026-12-24 기준 1월 CASE 관측·WPS·OBSGRID d01~d04·PX real.exe·**PX wrf.exe(1050시간, restart 1회)**·MCIP 4개 도메인 완료, CMAQ 날림먼지 연계는 검증 예정이다. 이 표준은 FNL 과거 재현 CASE용이며, GFS 예보 체계는 기존 Noah를 유지한다([§1.3](../wrf/WRF_WPS_Installation_Guide.md#scope-forecast)). 설치·컴파일은 [설치 목차](INSTALLATION_INDEX.md)를 따른다.
 
 | 순서 | 작업 | 원문 |
 |---|---|---|
@@ -12,4 +12,4 @@
 | 6 | WRF(PX), 정상 종료·Times·restart 검증 | [§20](../wrf/WRF_WPS_Installation_Guide.md#wrf-run) |
 | 7 | MCIP 및 기상 의존 배출량, CMAQ 날림먼지 연계 | [§21](../wrf/WRF_WPS_Installation_Guide.md#21-mcip-연계-및-자료-관리) |
 
-CASE마다 날짜·스핀업·UTC/KST·격자·경로·자료 목록·실제 namelist 및 로그를 확인한다. OBSGRID의 진단 출력 기본값은 .FALSE.이며 필요한 경우 .TRUE.로 확인한다. PX `namelist.input`은 [1월 CASE 사용본](../wrf/files/obsgrid/202601/namelist.input)을 기준으로 날짜·모의 길이·FDDA 시간창·restart 및 입력자료 기간·개수를 함께 확인하고 필요한 값을 수정한다. wrf.exe 정상 종료가 확인되기 전까지 PX 설정은 검증 중으로 본다. 이전 Noah 시험은 [부록 B](../wrf/WRF_WPS_Installation_Guide.md#legacy-noah-case)에 보존한다.
+CASE마다 날짜·스핀업·UTC/KST·격자·경로·자료 목록·실제 namelist 및 로그를 확인한다. OBSGRID의 진단 출력 기본값은 .FALSE.이며 필요한 경우 .TRUE.로 확인한다. PX `namelist.input`은 [1월 CASE 사용본](../wrf/files/obsgrid/202601/namelist.input)을 기준으로 날짜·모의 길이·FDDA 시간창·restart 및 입력자료 기간·개수를 함께 확인하고 필요한 값을 수정한다. 이 PX 설정은 202601에서 wrf.exe 정상 종료로 검증되었다. wrf.exe는 `nohup mpirun --mca pml ob1 --mca btl self,vader -np 4`로 실행하고(무선랜 끊김 대비), 중간에 멈추면 [§20.4](../wrf/WRF_WPS_Installation_Guide.md#wrf-restart) restart 절차와 [§20.5](../wrf/WRF_WPS_Installation_Guide.md#wrf-restart-overlap) wrfout 겹침 점검을 따른다. 이전 Noah 시험은 [부록 B](../wrf/WRF_WPS_Installation_Guide.md#legacy-noah-case)에 보존한다.
