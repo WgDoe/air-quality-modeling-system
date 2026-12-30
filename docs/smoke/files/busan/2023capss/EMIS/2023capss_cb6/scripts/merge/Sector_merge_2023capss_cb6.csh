@@ -9,6 +9,7 @@
 #   smoke5.2/scripts/emf/smk_sectormerge_emf.csh must have the Busan date patch (06 guide 5.2)
 # Usage (bash, from this folder):
 #   GRID=27KM ./Sector_merge_2023capss_cb6.csh      (GRID = 27KM | 09KM | 03KM | 01KM)
+#   Year-split case: GRID=27KM SMK_PERIOD="2025354 2025365" ./Sector_merge_2023capss_cb6.csh
 
 limit stacksize unlimited
 
@@ -43,6 +44,17 @@ setenv GZIP_OUTPUTS "N"
 if (! -e $SECTORLIST) then
   echo "ERROR: sector list not found: $SECTORLIST"; exit 1
 endif
+
+## Year-split runs (Busan patch 2026-12-27): smk_sectormerge_emf.csh looks up each date as
+##   <sectbaseyr><MM><DD> in smk_dates/<sectbaseyr>/, so sectbaseyr (3rd column of the sector list)
+##   must equal the run year BASE_YEAR. The sector lists keep "2026"; a copy with BASE_YEAR is made here.
+mkdir -p $CASESCRIPTS/logs
+set _sl = $CASESCRIPTS/logs/`basename $SECTORLIST`_${GRID}_${BASE_YEAR}.csv
+awk -F, -v OFS=, -v y=$BASE_YEAR 'NR>1 && NF>2 {$3="\"" y "\""} {print}' $SECTORLIST > $_sl
+if ( $status != 0 || -z $_sl ) then
+  echo "ERROR: cannot make sector list for BASE_YEAR $BASE_YEAR: $_sl"; exit 1
+endif
+setenv SECTORLIST $_sl
 grep -q 'Busan patch (2026-11-24)' $RUNSCRIPTS/emf/smk_sectormerge_emf.csh
 if ( $status != 0 ) then
   echo "ERROR: Busan date patch not applied: $RUNSCRIPTS/emf/smk_sectormerge_emf.csh"; exit 1

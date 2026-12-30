@@ -1,6 +1,6 @@
 # 표준 WPS/WRF/OBSGRID CASE 반복 실행 (설치 이후)
 
-신규 CMAQ 5.5 운영 표준은 OBSGRID·PX 및 날림먼지를 필수로 포함한다. 2026-12-24 기준 1월 CASE 관측·WPS·OBSGRID d01~d04·PX real.exe·**PX wrf.exe(1050시간, restart 1회)**·MCIP 4개 도메인 완료, CMAQ 날림먼지 연계는 검증 예정이다. 이 표준은 FNL 과거 재현 CASE용이며, GFS 예보 체계는 기존 Noah를 유지한다([§1.3](../wrf/WRF_WPS_Installation_Guide.md#scope-forecast)). 설치·컴파일은 [설치 목차](INSTALLATION_INDEX.md)를 따른다.
+신규 CMAQ 5.5 운영 표준은 OBSGRID·PX 및 날림먼지를 필수로 포함한다. 2026-12-24 기준 1월 CASE 관측·WPS·OBSGRID d01~d04·PX real.exe·**PX wrf.exe(1050시간, restart 1회)**·MCIP 4개 도메인 완료, 202601 SMOKE 국내 4부문(12-25)·HTAP 8묶음(12-26)·병합(12-27, 176개 합계 검사 통과) 완료, 27KM CAMS ICON·BCON 생성 및 PX CCTM 1시간 시험 성공(12-30). 날림먼지 초기화 확인(첫 1시간 배출 0); 4도메인 일별 연결·실제 날림먼지 배출 및 성능 검증은 예정. 이 표준은 FNL 과거 재현 CASE용이며, GFS 예보 체계는 기존 Noah를 유지한다([§1.3](../wrf/WRF_WPS_Installation_Guide.md#scope-forecast)). 설치·컴파일은 [설치 목차](INSTALLATION_INDEX.md)를 따른다.
 
 | 순서 | 작업 | 원문 |
 |---|---|---|

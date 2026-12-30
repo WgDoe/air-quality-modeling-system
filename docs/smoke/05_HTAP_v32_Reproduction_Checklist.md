@@ -246,7 +246,7 @@ python3 "$F/smoke_patch/apply_htap_v32_patches.py" --smkinven "$S" --assigns "$B
 [ "$(m "$B/smoke5.2/assigns/ASSIGNS.emf")" = 058cffcc054f4ad9440b28f24640494e ] || { echo 'ERROR: ASSIGNS.emf 해시'; exit 1; }
 [ -e "$C/scripts/directory_definitions.csh.before_htap" ] || cp -p "$C/scripts/directory_definitions.csh" "$C/scripts/directory_definitions.csh.before_htap"
 cp "$F/EMIS/2023capss_cb6/scripts/directory_definitions.csh" "$C/scripts/"
-[ "$(m "$C/scripts/directory_definitions.csh")" = 9a5c4c8a894661af75b6e815e77f676f ] || { echo 'ERROR: directory_definitions.csh 해시'; exit 1; }
+[ "$(m "$C/scripts/directory_definitions.csh")" = 19696e535f99a15fdff3fbdb5de06f39 ] || { echo 'ERROR: directory_definitions.csh 해시'; exit 1; }
 mkdir -p "$C/scripts/htap" "$C/scripts/logs"
 cp "$F/EMIS/2023capss_cb6/scripts/htap/Annual_htap_2023capss_cb6.csh" "$C/scripts/htap/"
 chmod +x "$C/scripts/htap/Annual_htap_2023capss_cb6.csh"
@@ -256,7 +256,7 @@ echo "inputs/htap 파일 수: $(find "$C/inputs/htap" -maxdepth 1 -type f | wc -
 )
 ```
 
-**CASE별 경로 필수 수정:** 저장소의 `directory_definitions.csh`에는 `INSTALL_DIR`가 `TEST_20260901/EMIS`로 고정되어 있다. **새 CASE라면 복사 후 해당 CASE의 실제 EMIS 경로로 수정**하고 아래처럼 확인한다. `ASSIGNS.emf` MD5 3종 중 해당 파일·`directory_definitions.csh` MD5는 수정 *전* 기준이며, 경로를 변경한 후의 MD5가 달라지는 것은 정상이다. 나머지 스크립트 내 고정 경로도 §7 실행 전 검사한다.
+**CASE별 경로 필수 수정:** 저장소의 `directory_definitions.csh`에는 `INSTALL_DIR`가 `202601/EMIS`로 고정되어 있다(2026-12-24판). **복사·원본 해시 확인 후 실제 CASE의 EMIS 경로로 수정**하고 아래처럼 확인한다. `ASSIGNS.emf` MD5 3종 중 해당 파일·`directory_definitions.csh` MD5는 수정 *전* 기준이며, 경로를 변경한 후의 MD5가 달라지는 것은 정상이다. 나머지 스크립트 내 고정 경로도 §7 실행 전 검사한다.
 
 ```bash
 # 앞 블록은 서브셸이므로 이 점검 블록에서도 CASE 경로를 다시 지정한다.
@@ -266,7 +266,11 @@ grep -n 'INSTALL_DIR' "$C/scripts/directory_definitions.csh"
 grep -n 'TEST_20260901' "$C/scripts/directory_definitions.csh" "$C/scripts/htap/Annual_htap_2023capss_cb6.csh" || true
 ```
 
-정상 기준: CASE `ASSIGNS.emf`와 복사 직후 `directory_definitions.csh`의 MD5 일치, HTAP 입력 19개, `INSTALL_DIR`가 **실제 CASE를 가리킴**. `--final`과 패키지의 경로도 새 CASE와 일치해야 한다. 기존 출력물의 덮어쓰기·혼합을 방지하도록 사전 백업한다. 이 단계는 성공한 테스트의 절차를 분리한 것으로, **새 CASE 경로에서의 독립 재현은 미검증**이다.
+정상 기준: CASE `ASSIGNS.emf`와 복사 직후 `directory_definitions.csh`의 MD5 일치, HTAP 입력 19개, `INSTALL_DIR`가 **실제 CASE를 가리킴**. `--final`과 패키지의 경로도 새 CASE와 일치해야 한다. 기존 출력물의 덮어쓰기·혼합을 방지하도록 사전 백업한다. 이 단계는 성공한 테스트의 절차를 분리한 것으로, **202601은 기존 EMIS 폴더 복사 방식으로 실행 확인**했으며, 신규 CASE의 최초 설치 과정 전체를 독립 재현한 것은 아니다.
+
+202601은 TEST_20260901 EMIS 폴더를 rsync로 복사해 §6.2 결과가 이미 들어 있었다(확인 2026-12-26):
+`smkinven.f` `23530fc0…`, `ASSIGNS.emf` `058cffcc…`, HTAP 입력 19개, `smk_ar_gridded_annual_emf.csh` 존재,
+TEST 경로 없음. 재설치·재컴파일 없이 실행했다.
 
 ## 7. 실행
 
@@ -335,6 +339,36 @@ done
 ```
 
 01KM은 실행하지 않는다(8.4).
+
+#### 장기 CASE: 회차마다 중간 파일 삭제 (필수)
+
+HTAP은 0.1° 격자 하나하나가 배출원이라 Temporal 중간 파일이 크다. 회차(묶음·도메인·구간)마다
+하루에 `atmp_*.ncf` 약 1.5 GB + `atsup_*.txt` 약 1.0 GB가 생긴다(27KM AVIATION 12일 = 30 GB).
+202601 첫 실행은 11회차 만에 /home이 100%가 되어 09KM INDUSTRY가 `Error 28: No space left on device`로
+멈췄다(intermed 176 GB: atmp 98 GB, atsup 71 GB). Smkmerge가 끝난 회차의 중간 파일만 지운다.
+
+아래 루프는 당시 사용한 방식의 기록이다. 단순 오류 문자열 검사 또는 반복문 종료만으로 성공 판정하지 않는다. 실제 운영에서는 회차별 정상 종료 로그, 예상 날짜별 최종 파일 수(12/32개), TFLAG 및 파일 유효성을 확인한 뒤에만 해당 도메인·묶음의 중간 파일을 삭제한다. 비정상 종료 코드는 원인이 확인된 AVIATION 경고에 한하여 개별 판정하며, 그 외 오류 또는 출력 누락 시 삭제 전 중단한다. 경로의 `…`는 실제 경로로 치환해야 한다. 아래 명령은 **과거 실행 기록 보존용이며 그대로 재실행하지 않는다.** 검증 후 수동 정리하거나 검증·삭제 절차를 별도 구현하고 성공한 실행본을 기록한다.
+
+    cd $C/scripts/htap
+    LOG=…/LOG/D3-4_htap.log
+    nohup bash -c '
+    I=…/2023capss_cb6/intermed
+    for P in "2025354 2025365" "2026001 2026032"; do Y=${P:0:4}
+     for G in 27KM 09KM 03KM; do
+      for g in INTSHIP AVIATION ENERGY INDUSTRY TRANSPORT RESIDENT WASTE AGRICULTURE; do
+       FREE=$(df -BG --output=avail /home | tail -1 | tr -dc 0-9)
+       [ $FREE -lt 100 ] && { echo "STOP-ERROR disk ${FREE}G"; exit 1; }
+       L=../logs/htap_${g,,}_${G}_${Y}.log
+       GRID=$G HTAP_GROUP=$g SMK_PERIOD="$P" ./Annual_htap_2023capss_cb6.csh > $L 2>&1; rc=$?
+       grep -Eq "ERROR detected in|Segmentation fault|ERROR ABORT" $L && { echo "=== $g $G [$P] STOP-ERROR"; exit 1; }
+       rm -f $I/$G/htap_${g,,}/atmp_*.ncf $I/$G/htap_${g,,}/atsup_*.txt
+       echo "=== $g $G [$P] exit=$rc"
+      done; done; done; echo "##### ALL DONE"' > $LOG 2>&1 &
+
+202601 결과 (2026-12-26, 처음부터 다시 실행): 48회 = 정상 42 + 경고 6(모두 AVIATION, 로그 분석기) + 오류 0,
+17:38 종료. 확인 시점(16:30)까지 회차 시작 시 남은 공간 최저 122 GB(가장 큰 AVIATION 03KM 2026 진행 중 49 GB까지 내려감), 전체 종료 후 113 GB,
+intermed 15 GB 유지. 8묶음 × 3도메인 모두 파일 12/32개, 프로그램 로그 1,200개 `Normal Completion`.
+HTAP 최종 파일 묶음당 약 7.2 GB(합계 약 57 GB).
 
 ## 8. 확인
 
@@ -496,6 +530,16 @@ PY
 
 **AVIATION의 비영 종료코드 1은 자동으로 성공을 의미하지 않는다.** 이 시험에서는 로그의 명시적 오류 0건, 예상 일별 출력파일 2개, 해당 격자의 모든 관련 배출종이 0인 것을 함께 확인한 경우에 한해 조건부 정상으로 판단하였다. 같은 경고가 다른 부문·도메인·입력에서 나타나면 원인을 다시 검증한다.
 
+### 8.6 202601 국외·국내 배출량 확인
+
+| 도메인 | HTAP NO (2026-01-15 하루, mol) | 국내 면+이동+선박 | 국외 비중 |
+|---|---|---|---|
+| 27KM | 1.55e9 | 3.52e7 | 97.8% |
+| 09KM | 1.64e7 | 3.49e7 | 31.9% |
+| 03KM | 1.61e5 | 1.23e7 | 1.3% |
+
+남한 0 확인(에너지+수송+주거 NO, 3×3 격자): 서울 09KM 0 / 부산 09KM 0 / 부산 03KM 0, 후쿠오카 09KM 3.23e5(국내 0).
+
 ## 9. 완료 현황
 
 | 단계 | 상태 |
@@ -507,6 +551,8 @@ PY
 | 01KM | 제외 (제공된 시험 결과상 영역 안 국외 0; 새 시스템에서는 §8.4 파일 존재·전 물질 0 검사 필수) |
 | 국내·국외 병합, CMAQ 연계 | 병합 완료(2026-11-24, [06 부문 병합 가이드](06_SMOKE_Busan_Sector_Merge_Guide.md), 01KM은 국외 제외). CMAQ 연계·시험 실행 완료(2026-12-11). 인위 배출 병합과 별도로 CMAQ 인라인 MEGAN 3.2 입력을 준비한다. 전처리와 운영 LDF 교체 상태는 [MEGAN 3.2 입력 전처리 가이드](../megan/01_MEGAN32_Input_Preprocessing_Guide.md)를 따른다. |
 
+**202601 장기 실행:** 8묶음 × 3도메인 × 2구간(48회), 2026-12-26 완료. 정상 42·경고 6·오류 0.
+
 ## 부록 A. 실행 중 발생한 문제 기록
 
 | 날짜 | 증상 | 원인 | 조치 |
@@ -517,6 +563,7 @@ PY
 | 11-10 | PEC/POC INVTABLE keep flag 오류 | MOVES 전용 PEC 행을 먼저 선택 | 일반 `PEC PEC`, `POC POC` 행만 채택 |
 | 11-10 | 탄소 분리 후 PM2.5가 원자료보다 약 26만 t 큼 | 일부 부문의 BC+OC가 PM2.5 초과 | BC·OC 비례 축소. FUGITIVE 플레어링 BC 축소는 남는 한계 |
 | 11-11 | 03·01KM AVIATION `exit=1` | 영역 안 국외 항공 배출 0 → Smkinven 경고를 로그 분석기가 순위 0으로 분류 | 조치 없음 (8.5) |
+| 202601-1 | /home 100%, Error 28 | 회차별 atmp·atsup 누적 | 회차 종료 후 최종 산출물 검증·정리, 시작 전 잔여 공간 100 GB 확인 |
 
 ## 부록 B. 재현 기록 양식
 

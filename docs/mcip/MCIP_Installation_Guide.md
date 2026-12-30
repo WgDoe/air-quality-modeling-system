@@ -23,7 +23,7 @@ Rocky Linux 기반 CMAQ 통합 대기질 모델링 시스템의 Phase 4(MCIP) �
 
 현재 상태(2026-10-09 실행 검증 기준): **Phase 4 MCIP 완료.** CASE `TEST_20260901`의 d01~d04 wrfout을 MCIP 5.5로 변환했고, 네 영역 모두 `NORMAL TERMINATION`으로 종료되었다. 생성된 `GRIDDESC_27KM/09KM/03KM/01KM`의 원점·격자 크기·셀 수가 이전 운영체계 GRIDDESC와 완전히 일치함을 확인했다. 연직층은 WRF 34층, 출력 시간은 48개(2026-08-31 01 UTC ~ 09-02 00 UTC)이다.
 
-완료 상태는 사용자 제공 실행 기록과 기존 문서에 기재된 종료 메시지·시간·격자 확인 결과를 근거로 한다. 이번 문서 검토에서는 Linux 서버의 원본 로그·netCDF 파일을 직접 열거나 모델을 재실행하지 않았다. 과거 Noah CCTM 시험의 34층 입력 연계는 2026-12-11 완료했다. 물리량 상세 QA 및 기존 15층 자료의 직접 재사용은 별도 검증 대상이며, 신규 `202601` PX MCIP는 2026-12-24 4도메인 정상 종료했다(§10.9). PX CCTM 입력 호환성 및 상세 물리량 QA는 미검증이다.
+완료 상태는 사용자 제공 실행 기록과 기존 문서에 기재된 종료 메시지·시간·격자 확인 결과를 근거로 한다. 이번 문서 검토에서는 Linux 서버의 원본 로그·netCDF 파일을 직접 열거나 모델을 재실행하지 않았다. 과거 Noah CCTM 시험의 34층 입력 연계는 2026-12-11 완료했다. 물리량 상세 QA 및 기존 15층 자료의 직접 재사용은 별도 검증 대상이며, 신규 `202601` PX MCIP는 2026-12-24 4도메인 정상 종료했다(§10.9). PX CCTM 27KM 1시간 입력 읽기 시험 성공(12-30), 하위 도메인·장기 호환성과 상세 물리량 QA는 미검증이다.
 
 ## 2. 구축 환경
 
@@ -926,7 +926,7 @@ WRF 도메인(`e_we`, `e_sn`, `i_parent_start`, `j_parent_start`, `dx`, `ref_lat
 
 ### 10.9 표준 FNL/PX CASE 연계 (2026-12-24 실행 완료 기록)
 
-과거 Noah 시험의 설치본·격자 절단·I/O API 처리 방식은 보존한다. 신규 `202601`은 [WRF §20](../wrf/WRF_WPS_Installation_Guide.md#wrf-run) 정상 종료 후 2026-12-24 MCIP 4개 도메인 `NORMAL TERMINATION` 및 PX 인식을 확인했다(사용자 실행 기록). GFS 예보는 Noah 입력으로 별도 CASE를 유지한다. 상세 물리량 검증 및 CCTM 연계는 별도이다.
+과거 Noah 시험의 설치본·격자 절단·I/O API 처리 방식은 보존한다. 신규 `202601`은 [WRF §20](../wrf/WRF_WPS_Installation_Guide.md#wrf-run) 정상 종료 후 2026-12-24 MCIP 4개 도메인 `NORMAL TERMINATION` 및 PX 인식을 확인했다(사용자 실행 기록). GFS 예보는 Noah 입력으로 별도 CASE를 유지한다. 상세 물리량 검증 및 4도메인 장기 CCTM 연계는 별도이다(27KM 1시간 시험 성공 2026-12-30).
 
 | 항목 | 202601 실제 실행 기록 / 후속 확인 |
 |---|---|
@@ -939,7 +939,23 @@ WRF 도메인(`e_we`, `e_sn`, `i_parent_start`, `j_parent_start`, `dx`, `ref_lat
 | 격자·층 | 27·09·03·01KM; 34층 계획, 실제 GRIDDESC·VGLVLS 상세 QA 필요 |
 | 실행/출력 | 약 45분, 도메인별 9개 파일, 27KM 71 GB / 09KM 18 GB / 03KM 23 GB / 01KM 약 19 GB |
 
-실제 실행 스크립트는 `CMAQv5.5/PREP/mcip/scripts/run_mcip_busan.csh`(도메인·시작·종료를 인자로 받아 필요한 wrfout 선택)이다. 최신 스크립트 원문·정확한 실행 명령은 확보되지 않아 과거 §10.4 예시를 새 검증본으로 간주하지 않는다. CCTM 첫날 2025-12-21 00 UTC는 권장안(미확정)으로, MCIP 실제 첫 시각과 구분한다. `DAY1_HH=00` 적용은 TFLAG 및 ICON·BCON 생성 범위를 확인한 뒤 확정한다.
+실제 실행 스크립트: [`files/202601/run_mcip_busan.csh`](files/202601/run_mcip_busan.csh) (md5 `2970218a3e9d0052ae151a8daa83a6de`).
+과거 §10.4 판(TEST_20260901, 기간 고정)은 서버에 `run_mcip_busan.csh.TEST_20260901`로 보관했다.
+
+- 사용법: `./run_mcip_busan.csh <d01|d02|d03|d04> <시작 YYYY-MM-DD-HH> <끝 YYYY-MM-DD-HH>`
+- stamp는 시작 시각(YYYYMMDDHH)이다. 로그 `MCIP/<GRID>/mcip_<dom>_<stamp>.log`, 작업 폴더 `work_<stamp>`
+- 파일 이름 날짜가 (시작−1일)~끝 사이인 wrfout을 모두 넘기고 시각은 MCIP가 고른다. restart 뒤 이름이 `_01:00:00`으로 밀린 파일도 그대로 처리한다.
+- `DRYRUN=1`이면 고른 wrfout 목록과 기간만 출력하고 MCIP는 실행하지 않는다.
+
+202601 실행 명령 (2026-12-24):
+
+    cd /home/woogon/CMAQ_MODEL/CMAQv5.5/PREP/mcip/scripts
+    DRYRUN=1 ./run_mcip_busan.csh d04 2025-12-20-01 2026-02-01-18      # 목록 확인
+    for d in d01 d02 d03 d04; do ./run_mcip_busan.csh $d 2025-12-20-01 2026-02-01-18 || break; done
+
+d04 1일 시험(5초) 후 전체 실행, 4개 도메인 `NORMAL TERMINATION`(약 45분). 시험 출력은 지웠다.
+
+CCTM 시작 2025-12-20 01 UTC(첫날 23시간), 이후 00 UTC부터 24시간, 계획 종료 경계 2026-02-01 00 UTC(43일자, 1031시간). SMOKE·CAMS·27KM BCON 입력 준비는 44일(2025-12-20~2026-02-01); 평가기간은 KST 2026-01-01 00~02-01 00(종료 경계 미포함). 27KM PX CCTM 1시간 입력 호환성은 확인되었고 하위·장기 실행은 별도 검증한다.
 
 202601은 디스크 제약으로 MCIP 정상 종료 후 wrfout을 삭제했다([WRF §20.7 및 §21](../wrf/WRF_WPS_Installation_Guide.md#wrf-mcip-link)). 다음 CASE도 삭제 전에 필요한 기상 성능평가 자료, MCIP 출력 상세 QA 및 재생성 가능성, 실제 namelist·로그·원자료 보존 상태를 확인한다.
 

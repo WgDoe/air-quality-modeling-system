@@ -44,7 +44,7 @@
 
 ### 3.1 저장소에서 필요한 파일만 받기
 
-저장소 전체를 받지 않고, 이 절차에 필요한 48개 파일만 GitHub에서 내려받아 `~/busan_smoke_files`에 저장소와 같은 폴더 구조로 둔다. 받을 파일 목록은 저장소의 `docs/smoke/files/busan/2023capss/file_list.txt`에 있다.
+저장소 전체를 받지 않고, 이 절차에 필요한 60개 파일만 GitHub에서 내려받아 `~/busan_smoke_files`에 저장소와 같은 폴더 구조로 둔다. 받을 파일 목록은 저장소의 `docs/smoke/files/busan/2023capss/file_list.txt`에 있다.
 
 ```bash
 (
@@ -63,12 +63,12 @@ while IFS= read -r p || [ -n "$p" ]; do
   mv -- "$F/$p.part" "$F/$p"
   count=$((count + 1))
 done < "$F/file_list.txt"
-[ "$count" -eq 48 ] || { echo "ERROR: expected 48 files, got $count"; exit 1; }
+[ "$count" -eq 60 ] || { echo "ERROR: expected 60 files, got $count"; exit 1; }
 echo "Downloaded $count files (+ file_list.txt)"
 )
 ```
 
-정상 기준: `Downloaded 48 files (+ file_list.txt)`가 나온다. curl 실패 시 블록은 즉시 중단하며 `.part` 파일은 정상 파일로 교체하지 않는다. 파일이 바뀌었을 때는 같은 명령을 다시 실행하면 최신 파일로 덮어쓴다.
+정상 기준: `Downloaded 60 files (+ file_list.txt)`가 나온다. curl 실패 시 블록은 즉시 중단하며 `.part` 파일은 정상 파일로 교체하지 않는다. 파일이 바뀌었을 때는 같은 명령을 다시 실행하면 최신 파일로 덮어쓴다.
 
 받는 파일 (`~/busan_smoke_files/` 기준, 저장소의 `docs/smoke/files/busan/`과 같은 구조):
 
@@ -85,7 +85,7 @@ echo "Downloaded $count files (+ file_list.txt)"
 | `invtable_busan_2017capss_20261021.txt` | 오염물질 8종 정의 |
 | `holidays_korea_2012_2026_20261021.txt` | 한국 공휴일 |
 | `temporal/tpro_{monthly,weekly,hourly}_busan_2020ver_*.csv` | 월·요일·시간 배분 프로파일 (시간은 UTC) |
-| `smk_dates/2026/` | 2026년 날짜 파일 12개 |
+| `smk_dates/2025/`, `smk_dates/2026/` | 연도별 날짜 파일 각 12개(총 24개) |
 | `2023capss/generators/make_busan_htap_v32_inputs.py` | 국외 HTAP_v3.2 생성기 (05 §5) |
 | `2023capss/EMIS/2023capss_cb6/scripts/htap/Annual_htap_2023capss_cb6.csh` | 국외 연간 실행기 (05 §7) |
 | `2023capss/smoke_patch/apply_htap_v32_patches.py`, `smkinven_htap_v32.patch` | 소스 패치 및 변경 내역 (05 §6.1) |
@@ -158,7 +158,7 @@ ls -l "$B"; ls "$B"/met
 CASES/BUSAN/TEST_20260901/EMIS/
 ├── met -> ../MCIP
 ├── smoke5.2/                        예제 실행 체계 (scripts/run/set_days_v5.csh는 패치본)
-│   └── scripts/smk_dates/2026/
+│   └── scripts/smk_dates/{2025,2026}/
 ├── ge_dat/                          공통 입력
 │   ├── costcy_busan_2023capss_20261022.txt, invtable_busan_2017capss_20261021.txt
 │   ├── gridding/   griddesc_busan_4domains.txt, srgdesc_kor_2023capss_<GRID>_20261022.txt,
@@ -254,6 +254,7 @@ cp "$F"/griddesc_busan_4domains.txt           "$PKG"/EMIS/ge_dat/gridding/
 cp "$F"/invtable_busan_2017capss_20261021.txt "$PKG"/EMIS/ge_dat/
 cp "$F"/holidays_korea_2012_2026_20261021.txt "$PKG"/EMIS/ge_dat/temporal/
 cp "$F"/temporal/tpro_*.csv                   "$PKG"/EMIS/ge_dat/temporal/
+cp -r "$F"/smk_dates/2025                     "$PKG"/EMIS/smoke5.2/scripts/smk_dates/
 cp -r "$F"/smk_dates/2026                     "$PKG"/EMIS/smoke5.2/scripts/smk_dates/
 cp -r "$F"/2023capss/EMIS/.                   "$PKG"/EMIS/
 cp "$F"/2023capss/install_busan_2023capss.sh "$PKG"/
@@ -263,6 +264,8 @@ ls "$PKG"/EMIS/2023capss_cb6/scripts "$PKG"/EMIS/smoke5.2/scripts/run
 정상 기준: `scripts`에 `directory_definitions.csh merge nonpoint point run_settings.txt sectorlist_2023capss_cb6 sectorlist_2023capss_cb6_01KM utils`, `run`에 `set_days_v5.csh`.
 
 ## 7. 입력 설치
+
+> 새 CASE는 설치 스크립트의 CASE_DIR 및 배포본 `directory_definitions.csh`의 INSTALL_DIR을 실제 경로와 맞춘다. 202601 배포본은 202601/EMIS가 기본이며 과거 TEST는 경로 변경 전 원본 해시를 기록한다. 설치 스크립트의 기존 확인 예시는 TEST 기간 기준이다. 202601에는 2025·2026 날짜 파일 각 12개와 공휴일 파일, 실제 `SMK_PERIOD` 두 구간을 별도 확인한다. 연도 분할 설치·검증 자동화는 아직 재실행하지 않았다.
 
 ```bash
 ( set -euo pipefail
@@ -596,6 +599,55 @@ done
 
 2026-10-29 확인: 3개 부문 × 4개 도메인 모두 위 기대값과 일치(7.1 패치, 부문별 `agref` 적용).
 
+<a id="smoke-year-split"></a>
+
+### 8.6 해를 넘는 CASE: 연도별로 나눠 실행 (202601)
+
+SMOKE는 한 번에 한 해(BASE_YEAR)만 처리한다(EPI 기간·`smk_dates/<BASE_YEAR>`·공휴일). 202601 MCIP는
+2025-12-20 01 UTC ~ 2026-02-01 18 UTC라서 두 구간으로 나눠 돌렸다. 구간은 `SMK_PERIOD`로 지정한다.
+
+| 구간 | SMK_PERIOD | BASE_YEAR | 월 | 용도 |
+|---|---|---|---|---|
+| ① | `2025354 2025365` | 2025 | 12 | 스핀업 |
+| ② | `2026001 2026032` | 2026 | 1 2 | 평가 기간 |
+
+선행: 2025년 공휴일(공휴일 파일), `smk_dates/2025/`(12개). 확인:
+
+    C=/home/woogon/CMAQ_MODEL/CASES/BUSAN/202601/EMIS/2023capss_cb6
+    cd "$C/scripts"
+    csh -c 'setenv GRID 09KM; setenv SMK_PERIOD "2025354 2025365"; source directory_definitions.csh'
+    # Run period: 2025354 - 2025365 (BASE_YEAR 2025, months: 12)
+    csh -c 'setenv GRID 09KM; source directory_definitions.csh'
+    # ERROR: run period 2025354 - 2026032 crosses a year; set SMK_PERIOD ...
+
+실행 예시(긴 작업은 nohup, 진행 확인은 PID를 기록한 로그에 한해 `tail --pid` 사용). `##### ALL DONE`은 반복문 종료 표시일 뿐 개별 정상 종료의 증거가 아니므로 프로그램 로그, 날짜별 출력 수·합계를 확인한다. 아래 경로·로그 PID 설정은 재현성을 위해 보완한 예시이며 별도 재실행하지 않았다:
+
+    C=/home/woogon/CMAQ_MODEL/CASES/BUSAN/202601/EMIS/2023capss_cb6
+    LOG=/home/woogon/CMAQ_MODEL/CASES/BUSAN/202601/LOG/point_onetime.log
+    mkdir -p "$(dirname "$LOG")"
+    # 점오염원 onetime (날짜 무관, 도메인별 1회)
+    cd "$C/scripts/point"
+    nohup bash -c 'for G in 27KM 09KM 03KM 01KM; do GRID=$G SMK_PERIOD="2026001 2026032" ./Annual_kor_point_onetime_2023capss_cb6.csh; echo "=== $G exit=$?"; done; echo "##### ALL DONE"' > "$LOG" 2>&1 &
+    echo $! > "$LOG.pid"
+    # onetime 정상 종료 확인 후 점오염원 daily / 면·이동·선박: 구간 2개 × 도메인 4개
+    for P in "2025354 2025365" "2026001 2026032"; do for G in 27KM 09KM 03KM 01KM; do
+      GRID=$G SMK_PERIOD="$P" ./Annual_kor_point_daily_2023capss_cb6.csh      # nonpoint는 Annual_kor_{area,mobile,sea}_…
+    done; done
+    # 진행 확인
+    tail -n +1 -f --pid="$(cat "$LOG.pid")" "$LOG" | grep --line-buffered -E "^===|Run period|ALL DONE"
+
+202601 결과 (2026-12-24~25):
+
+| 부문 | 실행 | 시간 | 결과 |
+|---|---|---|---|
+| 점 onetime | 4회 | 도메인당 약 11초 | 6개 프로그램 `Normal Completion` |
+| 점 daily | 8회 | 7분 30초 | 도메인마다 `inln_mole` 44개(2025년 12 + 2026년 32) + `stack_groups` |
+| 면·이동·선박 | 24회 | 2시간 54분 (area 27KM 4분, 09KM 11분, 03KM 19분, 01KM 14분) | 부문·도메인마다 `emis_mole` 44개 |
+
+- 점 daily의 Temporal은 대표 주간 7일 + 크리스마스(12/25)와 다음 날을 계산해 2025년 공휴일이 반영됨을 확인했다.
+- 면·이동 03·01KM, 선박 01KM은 `exit=1`이었다. 원인은 로그 분석기(priority 0)의 `WARNING: The surrogate NNNN does not exist within a modeling domain`(도메인 밖 지역 대리변수 → 배출 0)이며 프로그램은 모두 정상 종료. 202601에서는 로그·파일 수·합계를 확인하여 정상으로 판정했다. 다른 CASE의 exit=1은 자동으로 무시하지 않고 동일 원인인지 확인한다.
+- 하루 합계(2026-01-15 NO): 27KM와 09KM가 같음(area 1.064e7, mobile 2.017e7 mol) → 국내 배출 누락 없음. 03·01KM은 포함 지역만큼 작다. 선박 01KM 배출 격자 2,990개.
+
 ## 9. 완료 현황
 
 | 단계 | 상태 (국내 실행 2026-10-29, 국외 실행 2026-11-10~11, 문서 갱신 2026-11-11) |
@@ -606,6 +658,7 @@ done
 | 8.3 국내 이동 4개 도메인 | 완료 (격자 합계 일치) |
 | 8.4 바다 4개 도메인 | 완료 (격자 합계 일치) |
 | 8.5 격자 배분 합계 | 완료 (3개 부문 × 4개 도메인 기대값 일치) |
+| 202601 국내 4부문 × 4도메인 × 44일 입력 | 완료(2026-12-25), 연도별 분할 |
 | 입력 자료 최신화 (종분배 연결, 시간 프로파일 등) | 계획 수립 ([03 개선 계획 §7](03_SMOKE_Emission_Improvement_Plan.md)), 기준 메커니즘 확정 및 기준 결과 확보 후 진행 |
 | 다른 시스템의 국내 처리 재현 | 2026-11-05 사용자 보고. 설치부터 전체 재구축 여부와 날짜·도메인 범위는 실행 기록에 명시 필요 (§10) |
 | 05 §3~6 국외 HTAP_v3.2 원자료·생성·패치·설치 | 완료 (2026-11-10 사용자 실행 기록) |
@@ -639,13 +692,15 @@ done
 | 10-29 | 바다 01KM Smkreport `Gridding matrix dimension is inconsistent with records count`, `NMATX`에 여유를 둔 패치에서는 바다 27KM Smkreport `Segmentation fault` | **근본 원인:** `genagmat.f`가 도메인 안에 대리자료가 없는 번호(5001·5002)에서 배출원 반복을 건너뛰지 않아, 앞 대리자료(902)의 격자 2,990칸에 `FRAC=1.0E-36` 항목을 기록 → `sizgmat.f`의 개수와 불일치. 행렬 길이에 여유를 두면 남는 칸(배출원 0번)을 읽다가 Smkreport가 죽음 | `sizgmat.f`는 원본으로 되돌리고 `genagmat.f`에 `CYCLE` 한 줄 추가(7.1). 10-24·10-25의 `sizgmat.f` 패치는 폐기. `1.0E-36` 항목의 질량 영향은 극히 작지만, 이전 합계 검증은 오류 없이 생성된 보고서에 한정하며 패치 후 재확인 |
 | 11-01 | 면 03KM 실행 후 `ERROR: 03KM 실행 실패`로 반복이 멈추고 01KM이 실행되지 않음 | 종료 코드로 중단하던 반복이 영역 밖 SCC 경고에 따른 로그 분석기 비영 종료도 실행 실패로 처리함 | 종료 코드만으로 반복을 중단하지 않고, 실행 기록의 `ERROR detected in` 또는 `Segmentation fault` 발견 시 중단하는 단순 방식으로 변경(4장, 8.1~8.4). 정상 여부는 각 절의 확인 명령, 8.5 및 10장 기준으로 판단. 01KM의 이전 결과 파일은 이번 실행 성공 근거로 사용하지 않음 |
 | 11-25 | 병합 파일을 CMAQ `cb6r5_ae7_aq` 배출 대응표와 대조하니 국내 부문의 `SOAALK`가 0(국외 HTAP에는 있음) | 국내 실행 스크립트에 EPA 예제가 쓰는 tracer 종분배(`gspro_CB6R3_AE7_criteria_tracer_…_v1.txt`)가 빠져 있었음 | 국내 5개 실행 스크립트에 `GSPROTMP_D1` 추가, 설치 스크립트 복사 목록에 추가(3.3) 후 국내 4개 부문 × 4개 도메인 재실행. `SOAALK` 외 모든 배출종은 이전과 같음(03 §7.3) |
+| 202601-1 | 연도 경계 | SMOKE가 BASE_YEAR 한 해만 처리, MCIP 기간이 2025-12~2026-02 | `SMK_PERIOD`·`mcip_period.py` 구간 인자로 연도별 2회 실행 (§8.6) |
+| 202601-2 | 면·이동·선박 03·01KM `exit=1` | 로그 분석기가 도메인 밖 대리변수 경고를 priority 0으로 분류 | 프로그램 정상 종료·파일 수·합계 확인 후 정상 판정 |
 
 ## 10. 검토 근거 및 관련 문서
 
 - 완료는 사용자 제공 2026-10-23~29 Linux 실행 기록에 근거한다. 이번 저장소 갱신에서 CAPSS 원자료·서버 로그·NetCDF를 독립 재검증하거나 모델을 재실행한 것은 아니다. 2026-11-05 사용자 보고에 따르면 다른 시스템에서 저장소 문서를 따라 국내 배출량 처리를 재현했다. 이번 문서 갱신에서는 해당 시스템의 환경정보·실행 로그·NetCDF를 독립 확인하지 않았으며, 설치부터 전체 재구축했는지와 재현한 날짜·도메인 범위는 실행 기록에 명시할 사항이다. CMAQ 연계 검증은 별도이다.
 - 결과 확인 전 필수 프로그램 로그·log_analyzer 보고서·인벤토리/격자 보고서의 존재와 갱신 시각을 먼저 확인한다. 파일 누락은 오류 0건으로 간주하지 않는다. 출력은 날짜 20260831/20260901, GRID, 시간 차원 및 TFLAG를 확인한다. NOx 합계 일치는 모든 오염물질·시간별 값의 검증을 뜻하지 않는다.
 - 다른 시스템 재현 기록에는 실행한 Git 커밋, 운영체제·컴파일러·라이브러리 버전, 변경한 설치 경로, 시험 날짜·도메인, 출력 갱신 시각과 비교 결과를 남긴다. `/home/woogon/...`는 본 사례 경로이므로 다른 사용자·서버에서는 문서와 설치·실행 스크립트의 대응 경로를 함께 조정한다.
-- 다운로드 REF, file_list.txt와 모든 취득 파일의 SHA-256, CAPSS 원본 해시, Python 패키지 버전, 예제 버전, 소스·바이너리 해시를 실행 기록과 함께 보관한다. 다운로드 폴더에 과거 파일이 남을 수 있으므로 파일 총수 대신 현재 목록의 48개를 확인한다.
+- 다운로드 REF, file_list.txt와 모든 취득 파일의 SHA-256, CAPSS 원본 해시, Python 패키지 버전, 예제 버전, 소스·바이너리 해시를 실행 기록과 함께 보관한다. 다운로드 폴더에 과거 파일이 남을 수 있으므로 파일 총수 대신 현재 목록의 60개를 확인한다.
 
 - 8장 결과(국내 점·면·이동·바다 × 4개 도메인)와 8.5 격자 합계는 2026-10-23~29 Linux 실행 기록·보고서로 확인했다. 8.5 기대값은 생성 자료(FF10·대리자료·`agref`)만으로 SMOKE와 같은 방식으로 따로 계산한 값이다.
 - 6장 생성 결과는 작성 환경에서 CAPSS 원본 4개를 원본 폴더에 그대로 두고 생성기를 실행해 확인했다. 7장 설치 점검은 작성 환경의 모의 경로로 확인했다. 8장 결과는 사용자가 제공한 Linux 실행 기록으로 확인했다.
@@ -684,4 +739,4 @@ done
 - **별도 기록:** [91 Smkinven 오류 수정](91_SMOKE_smkinven_Fix.md). 기존 국내 [§7.1 Grdmat 패치](#busan-grdmat-patch)는 보존한다.
 - **남은 작업:** 국내외 병합, CMAQ 연계 검증(생물성은 CCTM 인라인 MEGAN 3.2, [03 §9](03_SMOKE_Emission_Improvement_Plan.md#busan-inline-megan)). 국외 실행 완료를 CMAQ-ready 입력 검증 완료로 표현하지 않는다.
 
-이전 04 §11의 국외 상세 절차는 중복과 유지보수 충돌을 막기 위해 05로 이관했다. **기존 04 §3.1의 GitHub 파일 다운로드(2026-11-25 병합 파일 포함 48개), 국내 입력 생성·설치, 4개 도메인 재현 절차 및 원래 소스 파일은 그대로 유지**한다.
+이전 04 §11의 국외 상세 절차는 중복과 유지보수 충돌을 막기 위해 05로 이관했다. **기존 04 §3.1의 GitHub 파일 다운로드(2026-11-25 병합 파일 포함 48개, 2026-12-30에는 2025 날짜 파일 12개를 추가해 총 60개), 국내 입력 생성·설치, 4개 도메인 재현 절차 및 원래 소스 파일은 그대로 유지**한다.

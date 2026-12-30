@@ -2,7 +2,7 @@
 
 > **설치/소스 패치는 별도** [설치 목차](INSTALLATION_INDEX.md). 이 문서에서는 새 Case에서 다시 만들어야 하는 입력과 실행 단계를 안내한다. 전체 실제 명령은 연결된 검증 원문을 사용한다.
 
-2026-12-17 기준 FNL 과거 재현은 OBSGRID·PX 및 날림먼지 Y, GFS 예보는 Noah 및 날림먼지 N이다. 새 CASE의 MCIP 기간과 기상 의존 입력을 다시 연결한다. 202601 PX MCIP는 2026-12-24 완료(stamp `2025122001`, 2025-12-20 01 UTC~2026-02-01 18 UTC). SMOKE는 2025-12-20~31(BASE_YEAR 2025)과 2026-01-01~02-01(BASE_YEAR 2026)로 나누어 처리 중이며, 배출 날짜·공휴일·참조 파일과 실제 TFLAG 연속성을 확인한다. BASE_YEAR는 처리 대상 연도이며 CAPSS 2023/HTAP 인벤토리 기준연도를 바꾸었다는 뜻이 아니다. MEGAN 3.2/YL95는 공통 유지하며 날림먼지는 CCTM 내부 과정으로 SMOKE 인위 배출에 별도 중복 추가하지 않는다. [CMAQ 표준 운영](../cmaq/02_Busan_CMAQ_Case_Run_Guide.md#standard-cmaq-case).
+2026-12-17 기준 FNL 과거 재현은 OBSGRID·PX 및 날림먼지 Y, GFS 예보는 Noah 및 날림먼지 N이다. 새 CASE의 MCIP 기간과 기상 의존 입력을 다시 연결한다. 202601 PX MCIP는 2026-12-24 완료(stamp `2025122001`, 2025-12-20 01 UTC~2026-02-01 18 UTC). SMOKE는 2025-12-20~31(BASE_YEAR 2025)과 2026-01-01~02-01(BASE_YEAR 2026)로 나누어 처리·병합 완료(2026-12-27, 176개 합계 검사 통과)했으며, 배출 날짜·공휴일·참조 파일과 실제 TFLAG 연속성을 확인한다. BASE_YEAR는 처리 대상 연도이며 CAPSS 2023/HTAP 인벤토리 기준연도를 바꾸었다는 뜻이 아니다. MEGAN 3.2/YL95는 공통 유지하며 날림먼지는 CCTM 내부 과정으로 SMOKE 인위 배출에 별도 중복 추가하지 않는다. [CMAQ 표준 운영](../cmaq/02_Busan_CMAQ_Case_Run_Guide.md#standard-cmaq-case).
 
 ## 1. 국내 CAPSS 2023 — SMOKE 5.3
 **기존 상태:** 4부문(점·면·이동·바다) × 4도메인 27·09·03·01KM 완료(제공 실행기록). 공식 병합은 §4 참조. CCTM 연결·시험 실행 완료(2026-12-11).
@@ -19,7 +19,7 @@
 
 - 날짜는 [`mcip_period.py`](../smoke/files/busan/2023capss/EMIS/2023capss_cb6/scripts/utils/mcip_period.py)가 해당 CASE의 MCIP 파일에서 읽는다. 기간을 직접 여러 스크립트에 일괄 하드코딩하지 않는다.
 - CASE 경로: [국내 가이드 §5](../smoke/04_SMOKE_Busan_Case_Run_Guide.md)의 `B=`, §8.0의 `C=`·`expected=`, §8.1–8.5의 경로 및 `directory_definitions.csh`의 `INSTALL_DIR`를 새 CASE로 변경·검사한다.
-- 2026년 이외 기간의 CASE라면 `smk_dates/<연도>` 파일과 공휴일 참조파일을 먼저 준비하고 실제 연도 범위를 검사한다. **다른 연도의 실행은 아직 검증되지 않았다.**
+- 2026년 이외 기간의 CASE라면 `smk_dates/<연도>` 파일과 공휴일 참조파일을 먼저 준비하고 실제 연도 범위를 검사한다. **2025년 스핀업·2026년 구간 분할 실행은 202601에서 검증했다([04 §8.6](../smoke/04_SMOKE_Busan_Case_Run_Guide.md#smoke-year-split)). 2025·2026 이외 연도는 공휴일·smk_dates를 먼저 준비한다.**
 
 **주의:** §7.1 genagmat.f 패치는 설치/소스 교체 시 작업이지 Case마다 재컴파일하는 단계가 아니다. §8.0 삭제·초기화 명령은 기존 산출물 보존 후 실제 Case 위치를 검증한다.
 
@@ -57,4 +57,4 @@
 | 실행 | 09KM 시험 → 27·03·01KM | [§6](../smoke/06_SMOKE_Busan_Sector_Merge_Guide.md#merge-run) |
 | QA | `check_merge_totals.py` 부문 합계·시간·층·음수 | [§7](../smoke/06_SMOKE_Busan_Sector_Merge_Guide.md#merge-verify) |
 
-새 CASE에서 바꾸는 값은 [§4.1](../smoke/06_SMOKE_Busan_Sector_Merge_Guide.md#merge-case-settings) (CASE 경로, 기상 연도가 2026이 아니면 부문 목록의 `sectbaseyr`; 202601은 2025/2026 처리 구간별 설정·배출 날짜를 확인). **화학 메커니즘은 `cb6r5_ae7_aq`로 확정했다(2026-11-25, [03 §7.3](../smoke/03_SMOKE_Emission_Improvement_Plan.md#busan-mechanism)). CCTM 연결 전에 생물성 이중계상 확인([03 §9.3](../smoke/03_SMOKE_Emission_Improvement_Plan.md#busan-inline-megan))을 먼저 한다.** 원문에서 미실행으로 기록한 작업을 임의의 성공 명령으로 채우지 않는다.
+새 CASE에서 바꾸는 값은 [§4.1](../smoke/06_SMOKE_Busan_Sector_Merge_Guide.md#merge-case-settings) (CASE 경로, 연도별 `SMK_PERIOD` 지정; 신규 병합기는 부문 목록 사본의 `sectbaseyr`를 BASE_YEAR로 자동 변경; 실제 배출 날짜 확인). **화학 메커니즘은 `cb6r5_ae7_aq`로 확정했다(2026-11-25, [03 §7.3](../smoke/03_SMOKE_Emission_Improvement_Plan.md#busan-mechanism)). CCTM 연결 전에 생물성 이중계상 확인([03 §9.3](../smoke/03_SMOKE_Emission_Improvement_Plan.md#busan-inline-megan))을 먼저 한다.** 원문에서 미실행으로 기록한 작업을 임의의 성공 명령으로 채우지 않는다.

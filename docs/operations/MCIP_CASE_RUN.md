@@ -9,7 +9,9 @@ MCIP 5.5, `TEST_20260901` d01~d04(27·09·03·01KM) 변환 및 기존 GRIDDESC�
 
 ## 표준 PX CASE 준비
 
-[MCIP §10.9](../mcip/MCIP_Installation_Guide.md#px-mcip-case)를 먼저 따른다. 1월 CASE의 MCIP 실제 출력은 2025-12-20 01 UTC~2026-02-01 18 UTC(1050개 시각, stamp `2025122001`)이다. CCTM 시작은 2025-12-21 00 UTC 권장안으로 아직 미확정이다. 실제 TFLAG, 격자·층, PX 토양·토지이용·날림먼지 필요 필드를 확인한 뒤 CCTM에 전달한다. 202601에서는 도메인·시작·종료를 인자로 받는 `run_mcip_busan.csh`를 사용했으나 최신 스크립트 원문/실행 명령은 확보 후 별도 반영한다.
+[MCIP §10.9](../mcip/MCIP_Installation_Guide.md#px-mcip-case)를 먼저 따른다. 1월 CASE MCIP 실제 출력은 2025-12-20 01 UTC~2026-02-01 18 UTC(1050개 시각, stamp `2025122001`). CCTM 시작 2025-12-20 01 UTC(첫날 23시간), 이후 00 UTC부터 24시간, 계획 종료 경계 2026-02-01 00 UTC(43일자, 1031시간). SMOKE·CAMS·27KM BCON 입력 준비는 44일(2025-12-20~2026-02-01); 평가기간은 KST 2026-01-01 00~02-01 00(종료 경계 미포함). 실제 MCIP 스크립트는 [202601 실행본](../mcip/files/202601/run_mcip_busan.csh)(MD5 `2970218a3e9d0052ae151a8daa83a6de`)이다. 도메인·시작·종료를 인자로 받는다.
+
+동일 도메인·격자·설치경로의 새 CASE에서는 202601판의 CASE_DIR을 변경하고 기간 인자로 실행한다(도메인 매핑·입력 파일·실제 Times는 별도 확인)([MCIP §10.9](../mcip/MCIP_Installation_Guide.md#px-mcip-case)).
 
 ## 과거 Noah 시험 방식: 원문 §10.7 Case settings 5개
 
@@ -44,4 +46,4 @@ MCIP 5.5, `TEST_20260901` d01~d04(27·09·03·01KM) 변환 및 기존 GRIDDESC�
 | 토지이용 | 해당 도메인의 `geo_em` 파일과 LANDUSEF |
 | 출력 | Case의 `MCIP/<GRID>`와 로그 경로 |
 
-WRF 출력이 보존되어 있고 변경되지 않았다면 MCIP의 설정/출력만 다시 생성할 수 있다. 반대로 WRF 기간·grid가 바뀌었는데 옛 MCIP 파일을 그대로 연결하지 않는다. 새 출력이 배출량 시간분배·점오염원 플룸상승·MEGAN 및 PX 날림먼지에 미치는 영향도 확인한다. 202601의 MCIP 실제 시작은 01 UTC이고, CCTM 00 UTC 시작은 별도로 확정한다. wrfout 삭제 후 MCIP 재생성이 필요하면 보존 입력·namelist로 WRF를 재생성해야 하므로 삭제 전에 출력 QA와 필요한 평가자료 보존 여부를 확인한다.
+WRF 출력이 보존되어 있고 변경되지 않았다면 MCIP의 설정/출력만 다시 생성할 수 있다. 반대로 WRF 기간·grid가 바뀌었는데 옛 MCIP 파일을 그대로 연결하지 않는다. 새 출력이 배출량 시간분배·점오염원 플룸상승·MEGAN 및 PX 날림먼지에 미치는 영향도 확인한다. 202601 MCIP 및 CCTM 실제 첫 시작은 01 UTC이며, 이후 CCTM은 00 UTC부터 연속 실행할 계획이다. wrfout 삭제 후 MCIP 재생성이 필요하면 보존 입력·namelist로 WRF를 재생성해야 하므로 삭제 전에 출력 QA와 필요한 평가자료 보존 여부를 확인한다.

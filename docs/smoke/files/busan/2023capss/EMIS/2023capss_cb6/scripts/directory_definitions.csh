@@ -1,13 +1,13 @@
 #!/bin/csh -f
 # Busan SMOKE case: based on SMOKE-ExampleCase-v3 directory_definitions.csh
-# Location: CASES/BUSAN/TEST_20260901/EMIS/2023capss_cb6/scripts
+# Location: CASES/BUSAN/202601/EMIS/2023capss_cb6/scripts
 
 if (! $?SECTOR ) setenv SECTOR ''
 
 ## Domain (MCIP grid name: 27KM, 09KM, 03KM, 01KM)
 if (! $?GRID ) setenv GRID "09KM"
 
-setenv INSTALL_DIR "/home/woogon/CMAQ_MODEL/CASES/BUSAN/TEST_20260901/EMIS"
+setenv INSTALL_DIR "/home/woogon/CMAQ_MODEL/CASES/BUSAN/202601/EMIS"
 setenv MET_ROOT    "$INSTALL_DIR/met/$GRID"
 setenv MET_ROOT_3D $MET_ROOT
 
@@ -55,7 +55,15 @@ setenv EMF_JOBID "1"
 
 ## Run period from MCIP (all domains share the same period; read from the selected domain)
 ##   RUN_SDATE/RUN_EDATE (YYYYDDD) limit the "all" dates in smoke5.2/scripts/run/set_days_v5.csh (Busan patch)
-set _per = ( `python3 $CASESCRIPTS/utils/mcip_period.py $MET_ROOT` )
+##   Year-split runs (Busan patch 2026-12-24): before running a script, set
+##     setenv SMK_PERIOD "2025354 2025365"   (part 1, BASE_YEAR 2025)
+##     setenv SMK_PERIOD "2026001 2026032"   (part 2, BASE_YEAR 2026)
+##   Without SMK_PERIOD the whole MCIP period is used (it must then lie in one year).
+if ( $?SMK_PERIOD ) then
+  set _per = ( `python3 $CASESCRIPTS/utils/mcip_period.py $MET_ROOT $SMK_PERIOD` )
+else
+  set _per = ( `python3 $CASESCRIPTS/utils/mcip_period.py $MET_ROOT` )
+endif
 if ( $#_per < 4 ) then
   echo "ERROR: cannot read run period from MCIP files in $MET_ROOT"; exit 1
 endif
@@ -63,4 +71,7 @@ setenv RUN_SDATE  $_per[1]
 setenv RUN_EDATE  $_per[2]
 setenv BASE_YEAR  $_per[3]
 setenv RUN_MONTHS "$_per[4-]"
-echo "Run period from MCIP: $RUN_SDATE - $RUN_EDATE (months: $RUN_MONTHS)"
+if ( $RUN_SDATE / 1000 != $RUN_EDATE / 1000 ) then
+  echo "ERROR: run period $RUN_SDATE - $RUN_EDATE crosses a year; set SMK_PERIOD (see directory_definitions.csh)"; exit 1
+endif
+echo "Run period: $RUN_SDATE - $RUN_EDATE (BASE_YEAR $BASE_YEAR, months: $RUN_MONTHS)"

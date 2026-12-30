@@ -1,6 +1,6 @@
 # 부산 CMAQ 표준 CASE 운영 및 과거 시험 실행 가이드
 
-> **2026-12-17 표준 운영 결정:** 신규 FNL 과거 재현 CASE에는 [OBSGRID→WRF(PX)→MCIP](../wrf/WRF_WPS_Installation_Guide.md#case-run)를 적용하고 CCTM의 `PX_VERSION Y`, `NOAH_VERSION N`, `CTM_WB_DUST Y`를 표준 목표로 한다. `BDSNP_MEGAN N` 및 YL95 토양 NO는 유지한다. 아래 2026-09 Noah 시험의 스크립트·옵션과 성공 이력은 재현용이며 그대로 표준 CASE에 적용하지 않는다. PX 기반 MCIP 입력의 호환성, 날림먼지 관련 입력·배출량·농도·경계 유입 중복 여부 및 정상 종료를 검증한 뒤 표준 실행 스크립트를 확정한다. 현재 `files/mk_cctm.py`는 Noah 시험 설정(`PX_VERSION N`, `NOAH_VERSION Y`)으로 고정되어 있고 `CTM_WB_DUST`는 공식값 `N` 그대로이므로, PX CASE 전에 PX·Noah를 고르는 선택 항목을 추가하고 다시 검증한다. 이 표준은 FNL 과거 재현 CASE용이며, GFS 예보 체계는 Noah 설정을 유지한다([WRF §1.3](../wrf/WRF_WPS_Installation_Guide.md#scope-forecast)).
+> **2026-12-17 표준 운영 결정:** 신규 FNL 과거 재현 CASE에는 [OBSGRID→WRF(PX)→MCIP](../wrf/WRF_WPS_Installation_Guide.md#case-run)를 적용하고 CCTM의 `PX_VERSION Y`, `NOAH_VERSION N`, `CTM_WB_DUST Y`를 표준 목표로 한다. `BDSNP_MEGAN N` 및 YL95 토양 NO는 유지한다. 아래 2026-09 Noah 시험의 스크립트·옵션과 성공 이력은 재현용이며 그대로 표준 CASE에 적용하지 않는다. PX 기반 MCIP 입력의 호환성, 날림먼지 관련 입력·배출량·농도·경계 유입 중복 여부 및 정상 종료를 검증한 뒤 표준 실행 스크립트를 확정한다. `files/mk_cctm.py`는 Noah 시험용으로 보존하고 신규 PX CASE는 [mk_cctm_px.py](files/mk_cctm_px.py)를 사용한다(27KM 1시간 성공; 장기 및 하위 연계 검증 예정). 이 표준은 FNL 과거 재현 CASE용이며, GFS 예보 체계는 Noah 설정을 유지한다([WRF §1.3](../wrf/WRF_WPS_Installation_Guide.md#scope-forecast)).
 
 > **문서 순서:** 00 목차 → 01 설치 → **02 부산 CASE 실행(이 문서)** → 03 자료 한계·개선 과제. [CMAQ 문서 목차](00_README_First.md)를 확인하세요.
 >
@@ -10,25 +10,28 @@
 
 ## 표준 CASE 운영 (FNL 재현 / GFS 예보, 2026-12-17)
 
-아래 표는 운영 목표이며 FNL/PX CCTM은 아직 검증 전이다. 기존 TEST_20260901 시험용 스크립트·입력·MD5는 그대로 보존한다. 기존 Noah 시험은 GFS 예보 자체의 검증 완료를 뜻하지 않는다.
+아래 표는 운영 목표이며 FNL/PX CCTM 27KM 1시간 시험은 성공했다. 4도메인 일별 연계와 실제 먼지 배출은 검증 전이다. 기존 TEST_20260901 시험용 스크립트·입력·MD5는 그대로 보존한다. 기존 Noah 시험은 GFS 예보 자체의 검증 완료를 뜻하지 않는다.
 
-**202601 최신 상태(2026-12-26):** PX WRF·MCIP 4개 도메인 정상 종료(12-24), MCIP stamp `2025122001`, 실제 기록 2025-12-20 01 UTC~2026-02-01 18 UTC(1050개). SMOKE 배출량 처리 중이며 CCTM 정상 종료·날림먼지 진단은 미검증이다.
+**202601 최신 상태(2026-12-30):** PX WRF·MCIP 완료(12-24), SMOKE 국내·HTAP·병합 완료(12-27, 합계 검사 176개 통과),
+27KM CAMS ICON·BCON 생성(12-30), PX CCTM 생성기(`mk_cctm_px.py`)로 27KM 1시간 시험 통과(12-30).
+CCTM 시작 2025-12-20 01 UTC로 확정, 계획 종료 경계 2026-02-01 00 UTC(43일자). 하루 단위 연결 실행(`run_daily_chain.sh`) 첫날 및 2일차 재시작 검증 예정.
 
 | 항목 | FNL 과거 재현 표준 | GFS 예보 표준 |
 |---|---|---|
 | 기상 | FNL + 지상관측 → WPS/OBSGRID → WRF(PX/ACM2) | GFS → WPS → 기존 WRF(Noah) |
 | MCIP | PX WRF에서 생성, [PX 확인 절차](../mcip/MCIP_Installation_Guide.md#px-mcip-case) | Noah WRF에서 생성 |
 | PX_VERSION / NOAH_VERSION | Y / N | N / Y |
-| CTM_WB_DUST | Y (연계 검증 전) | N |
+| CTM_WB_DUST | Y (27KM 초기화·1시간 시험 성공, 실제 배출 검증 예정) | N |
 | MEGAN 및 토양 NO | 인라인 MEGAN 3.2 / YL95, BDSNP_MEGAN N | 동일 |
 | IC/BC | 27KM CAMS, 하위 공식 ICON·BCON regrid | 같은 입력 생성 원칙, 예보 자료 가용성 별도 확인 |
 
 ### 신규 CASE 실행 순서 및 중단 기준
 
-1. `202601` WRF·[MCIP](../operations/MCIP_CASE_RUN.md) 정상 종료 기록을 확인했다. CCTM 실행 전 CASE·GRID·층·시각·지표모델 및 입력 필드 상세 QA를 완료한다. MCIP 실제 시작은 2025-12-20 01 UTC, CCTM 시작은 2025-12-21 00 UTC 권장안(미확정)이다.
-2. MCIP 실제 TFLAG(stamp `2025122001`)를 기준으로 START_DATE, END_DATE, MCIPSTAMP 및 DAY1_HH/STTIME/NSTEPS를 맞춘다. CCTM을 00 UTC에 시작하고 공식 ICON·BCON 자료가 해당 시각을 포함하면 bcon_add_00z.py를 사용하지 않는다. CCTM의 일 단위 종료 및 필요한 경계 시각은 WRF/MCIP의 마지막 기록 안에 있어야 한다.
-3. 국내·국외 인위 배출, 점오염원 inline, MEGAN 고정 지도, 해양 월별 자료와 CAMS IC/BC를 새 기간·격자에 맞춘다. SMOKE는 2025-12-20~31(BASE_YEAR 2025)과 2026-01-01~02-01(BASE_YEAR 2026) 구간으로 처리 중이다. 날짜/공휴일 파일과 실제 배출 날짜·TFLAG를 확인하고 CCTM의 2025년 구간에서 2026년 구간으로 CGRID·MEGAN 토양 상태 등 재시작 입력을 이어받는지 확인한다. 1월 평가 시작은 2025-12-31 15 UTC(KST 1월 1일 00시)이다. MEGAN 고정 지도는 격자·식생·설정 일치 시 재사용을 검토한다.
-4. 설치 원본 CCTM 실행 스크립트 사본을 작성하고 모델별 옵션을 명시한다. **현재 mk_cctm.py는 과거 Noah 시험용이다. PX용으로 검증되지 않은 생성기/사본으로 CCTM을 실행하지 않는다.** PX/Noah 선택 기능과 공식 스크립트에 대한 정확한 옵션 치환·입력 파일 요구사항 확인은 실행 전 별도 작업이다.
+1. `202601` WRF·[MCIP](../operations/MCIP_CASE_RUN.md) 정상 종료 기록을 확인했다. CCTM 시작 2025-12-20 01 UTC(첫날 23시간), 이후 00 UTC부터 24시간, 계획 종료 경계 2026-02-01 00 UTC(43일자, 1031시간). SMOKE·CAMS·27KM BCON 입력 준비는 44일(2025-12-20~2026-02-01); 평가기간은 KST 2026-01-01 00~02-01 00(종료 경계 미포함). 입력 필드·격자·층·시각 상세 QA는 유지한다.
+2. `MCIPSTAMP=2025122001`, `CASE_START=2025-12-20`, `CASE_END=2026-01-31` 및 MCIP TFLAG를 기준으로 일별 시각을 맞춘다. 하위 도메인 2일차 이후 BCON의 00 UTC 기록은 `bcon_add_00z.py`로 보완할 계획이며 TFLAG·전날 경계값 일치 검증이 필요하다.
+3. SMOKE 2025/2026 연도 분할·병합 및 27KM CAMS ICON·BCON 생성 완료. MEGAN 고정 지도 및 해양 입력의 27KM 1시간 읽기 확인. 날짜·TFLAG·격자·연도 경계 재시작 파일의 연속성을 확인한다.
+4. PX CASE는 [`mk_cctm_px.py`](files/mk_cctm_px.py)로 공식 스크립트 사본을 만든다(`mk_cctm.py`는 Noah TEST용으로 보존).
+   생성 결과 diff 243줄, 1시간 시험 통과(§12.3).
 5. PX 기반 MCIP의 토양수분·온도·토양유형·토지이용·풍속 등 날림먼지 요구 필드와 CCTM 빌드 호환성을 확인한다. 설치 소스/스크립트에서 필요한 파일·변수·단위를 확인하고, 실제 생성 스크립트 diff 및 시작 로그로 PX/Noah/날림먼지 설정을 대조한다. 옵션 불일치 시 중단한다.
 6. 27KM부터 정상 종료 및 날림먼지 배출 진단을 확인한 뒤 하위 09→03→01KM을 연계한다. CAMS의 도메인 외부 유입과 도메인 내부 날림먼지 배출은 구분하여 중복 여부, 공간분포, 단위, 음수·결측 및 황사일 PM10 재현성을 점검한다. 실제 검증 전 완료로 표시하지 않는다.
 
@@ -545,6 +548,9 @@ for f in $C/scripts/FLOOR_*; do G=$(basename $f | grep -o -E '[0-9]{2}KM'); mv $
 - CONC는 34층·전체 물질을 저장한다. 하위 도메인 BCON을 만드는 데 상위 도메인의 3차원 전체 농도가 필요하기 때문이다. **하위 도메인 ICON·BCON의 생성 및 시간·격자·화학종·농도 검증을 마치고 재분석·재생성 필요성과 백업 정책을 확인한 후에만 상위 CONC 삭제를 검토한다.** ACONC·AELMO·침적·CGRID·MSOILOUT(연속 재시작에 필요)·ICON·BCON·실행 로그는 보존한다. 장기 계산 전 보관 정책을 확정한다(03 문서 개선 과제).
 
 
+202601 디스크 흐름(499 GB 중 남은 공간): MCIP 후 229 GB → SMOKE 국내 후 168 GB → HTAP 중간 파일 누적으로 0(→ 삭제 후 185 GB)
+→ HTAP·병합 후 93 GB → CAMS 37 GB 반입 후 69 GB → 27KM ICBC 20 GB 후 49 GB → CAMS·시험 출력 삭제 후 86 GB(2026-12-30).
+
 ## 9. 장기 반복 실행 전 추가 확인사항 (2026-12-11 문서 검토)
 
 - `cams2cmaq_icbc.py`는 MCIP 파일 패턴에 해당하는 파일 중 정렬상 첫 번째 파일을 선택한다. 현재 시험 버전을 보존하되, 새 CASE 실행 전 각 입력 유형의 파일이 하나뿐이고 필요한 전체 기간·격자·연직층을 포함하는지 확인한다. 향후 파일 명시 또는 다중 일치 시 중단 기능을 추가하고 재시험한다.
@@ -553,5 +559,110 @@ for f in $C/scripts/FLOOR_*; do G=$(basename $f | grep -o -E '[0-9]{2}KM'); mv $
   - 임시 파일(`*.tmp00z`)에 먼저 쓰고 끝난 뒤 원래 파일과 바꾼다. 중간에 실패해도 원래 파일이 손상되지 않는다.
   - 보완 전 파일(01시 시작)은 상위 도메인 CONC, 기상 입력자료, 실행 스크립트와 환경을 동일하게 보존한 경우 `run_bcon_busan.csh`를 다시 실행해 재생성할 수 있다.
 
-  보완 뒤에는 다음을 확인한다: 그날 파일이 00시에 시작하고 25개 기록인지(`ncdump -h` 결과의 `:STIME = 0`, `TSTEP = UNLIMITED ; // (25 currently)`), 00시 기록이 전날 마지막 기록과 같은지, TFLAG가 1시간 간격으로 이어지는지, 결측값·이상값이 없는지, CCTM이 그날 BCON을 정상으로 읽는지. 장기 운영은 WRF 선행 계산 및 CCTM 00 UTC 시작 방식([03 I-2](03_Busan_CMAQ_Limitations_and_Improvements.md))으로 전환해 이 보완이 필요 없게 한 뒤 검증한다.
+  보완 뒤에는 다음을 확인한다: 그날 파일이 00시에 시작하고 25개 기록인지(`ncdump -h` 결과의 `:STIME = 0`, `TSTEP = UNLIMITED ; // (25 currently)`), 00시 기록이 전날 마지막 기록과 같은지, TFLAG가 1시간 간격으로 이어지는지, 결측값·이상값이 없는지, CCTM이 그날 BCON을 정상으로 읽는지. 202601은 01 UTC로 시작하며 이후 00 UTC 보완을 [§12.4](#px-daily-chain)에서 검증한다. 향후 첫날 00 UTC 시작 방안은 별도 개선 과제다.
 - `mk_cctm.py`와 `mk_icbc.py`의 CASE 경로·기간 등 고정값을 새 CASE에 맞게 확인한다. 매개변수화는 별도 개선 버전에서 재시험한다. 다운로드 시 재현성을 위해 검증된 커밋 SHA를 기록한다.
+
+<a id="px-202601"></a>
+
+## 12. 202601 PX CASE 실행 (2026-12-30, 서버 제공 실행 기록)
+
+CCTM 시작 2025-12-20 01 UTC(첫날 23시간), 이후 00 UTC부터 24시간, 계획 종료 경계 2026-02-01 00 UTC(43일자, 1031시간). SMOKE·CAMS·27KM BCON 입력 준비는 44일(2025-12-20~2026-02-01); 평가기간은 KST 2026-01-01 00~02-01 00(종료 경계 미포함).
+
+### 12.1 CAMS 원자료 (외장 HDD → 서버)
+
+| 항목 | 내용 |
+|---|---|
+| 기간·파일 | 2025-12-20 ~ 2026-02-01, 하루 4개(`ml_01~03`, `sfc`) = 176개, 하루 약 0.85 GB, 합계 약 37 GB |
+| 전송 | 무선랜 서버라 시간당 약 4.4 GB (전체 약 8시간) |
+| 점검 | [`cams_check.py`](files/cams_check.py) — 파일마다 GRIB 레코드를 끝까지 읽음. 176개 오류 0 |
+| 구성 | 보통 ml_01·02 9,408 레코드/12 변수, ml_03 4,704/6, sfc 8/1, 예보 0~21시간. 6일(12/26 등)은 묶음이 달라 9,702/11, 9,702/11, 7,056/8, 0~24시간이지만 변수 30개는 같아 변환 영향 없음 |
+| 주의 | 1/31 BCON 마지막 시각(2/1 00 UTC)과 MCIP 끝(2/1 18 UTC) 때문에 `cams_fc_20260201*` 4개도 필요 |
+| 자동 다운로드 | 서버 crontab `13 21 * * * SCRIPTS/cams_prefetch.sh`가 매일 밤 다음 구간(7일 단위, 진행 위치 `logs/prefetch_done_until.txt`)을 이어 받는다(유지 결정). 내려받은 달 폴더는 디스크 사정에 따라 외장 HDD로 옮긴다 |
+
+    cd …/202601/LOG
+    nohup python3 cams_check.py …/DATA/CAMS/EASTASIA/2026/01 > cams_check_202601.txt 2>&1 &
+
+### 12.2 27KM ICON·BCON (CAMS 변환, 전체 기간 1회)
+
+    C=/home/woogon/CMAQ_MODEL/CASES/BUSAN/202601
+    cd /home/woogon/CMAQ_MODEL/SCRIPTS/CAMS          # cams2cmaq_icbc.py md5 bfd50576… (저장소와 같음)
+    nohup python3 cams2cmaq_icbc.py $C 27KM > $C/CMAQ/ICBC/27KM/cams2cmaq_icbc_27KM.log 2>&1 &
+
+결과(2026-12-30 08:51 종료): MCIP 1050시간·34층·경계 608, CAMS 352개 시각. ICON 1개(`ICON_cams_27KM_2025122001`),
+BCON 44개(12/20 24시간, 중간 25시간, 2/1 19시간), 224종, 20 GB. 주요 6종 NaN·음수 0.
+지표 O3 1~81 ppb, 최상층 O3 평균 370~600 ppb, ICON 지표 CO 최대 4 ppm(화북), 2/1 경계 ASOIL 최대 336 µg/m³.
+CAMS는 CCTM이 읽지 않으므로 1시간 시험 통과 뒤 서버 사본을 지웠다(원본 외장 HDD).
+
+### 12.3 PX CCTM 스크립트와 1시간 시험
+
+[`mk_cctm_px.py`](files/mk_cctm_px.py) — `mk_cctm.py`와 다른 점:
+
+| 항목 | 내용 |
+|---|---|
+| CASE·MCIP | 202601, `MCIPSTAMP 2025122001`, 첫날 01 UTC부터 23시간 |
+| 지표모델·먼지 | `PX_VERSION Y`, `NOAH_VERSION N`, `CTM_WB_DUST Y`, `CTM_DUSTEM_DIAG Y` (27KM 시험 설정에서 별도 추가 입력 없이 MCIP LUFRAC·PX 토양 사용 확인; 다른 도메인 호환성 검증 예정) |
+| 기간 | 환경변수 `START_DATE`/`END_DATE` (기본 2025-12-20~2026-01-31). CASE 첫날이면 `NEW_START TRUE`·ICON, 그 뒤 날짜로 시작하면 전날 CGRID·MEDIA_CONC·MSOILOUT으로 재시작 |
+| MPI | `mpirun --mca pml ob1 --mca btl self,vader` |
+| 시험 | `TEST1H=1` → 첫날 1시간만 `CCTM/<GRID>_test1h` (sed 사본 불필요) |
+
+    cd $C/CMAQ/scripts
+    rsync -a …/TEST_20260901/CMAQ/OCEAN $C/CMAQ/                 # 해양 월별 DMS (DEC·JAN 포함)
+    python3 mk_cctm_px.py …/CMAQv5.5/CCTM/scripts/run_cctm_Bench_2018_12NE3_CB6R5.csh run_cctm_busan.csh
+    chmod +x run_cctm_busan.csh
+    GRID=27KM TEST1H=1 nohup ./run_cctm_busan.csh > ../CCTM/run_cctm_27KM_test1h.log 2>&1 &
+
+1시간 시험 결과(2026-12-30): 525초, 4개 PE `PROGRAM COMPLETED SUCCESSFULLY`, 생성 스크립트 md5 `1331d6ab8a40cb018ce4d68e08dff162`.
+ICON·BCON·병합 배출·점오염원·MEGAN 3종·해양(DEC)·MCIP·LUFRAC 모두 열림. 날림먼지 모듈: “Clay, coarse and fine-medium
+sand from PX LSM”, 사막 4,080칸·나지 1,601칸 인식, 첫 1시간 배출 0(마찰속도 최대 0.5 m/s). 이는 초기화 및 실행 성공 기록이며 비영 배출량·공간분포·황사 재현성 검증은 아직 완료되지 않았다. 지표 O3 3~66 ppb,
+PM2.5 최대 186 µg/m³. 27KM CONC 시각당 약 0.67 GB.
+
+<a id="px-daily-chain"></a>
+
+### 12.4 하루 단위 연결 실행 (준비본, 미검증)
+
+[`mk_icbc_px.py`](files/mk_icbc_px.py)로 `run_icon_busan.csh`·`run_bcon_busan.csh`를 만든다(`mk_icbc.py`의 202601판:
+기간 환경변수, 00시 보완을 CASE 첫날이 아닌 모든 날에 전날 BCON으로 수행). [`run_daily_chain.sh`](files/run_daily_chain.sh)
+(2026-12-30 수정판, md5 `33ba5d7d…`)가 하루마다 27KM CCTM → 09KM (첫날 ICON) BCON·CCTM → 03KM → 01KM을 돌린다.
+
+**단계별 확인 (실패 시 중단, 정리 전 검증; 실패 회차 재실행 시 해당 부분 출력은 삭제될 수 있음)**
+
+| 단계 | 확인 |
+|---|---|
+| 시작 전 | 잠금 파일(`CCTM/chain.lock`, `flock`)로 같은 CASE 중복 실행 방지. 생성 스크립트 3개 실행권한, `bcon_add_00z.py`, `nccopy`(압축 시), python3 netCDF4 확인. `TEST1H` 해제. 단계마다 남은 공간 30 GB 이상 |
+| ICON (첫날) | 종료코드 0, 기록 1개, CASE 첫날 01:00 |
+| BCON | 종료코드 0. 첫날 24개(01:00 ~ 다음 날 00:00), 이후 25개(00:00 ~ 다음 날 00:00). 이후 날짜는 00:00 기록이 전날 파일 마지막 기록과 모든 변수에서 같은지 확인 |
+| CCTM | PE 4개 `PROGRAM COMPLETED SUCCESSFULLY`. CGRID·MEDIA_CONC·MSOILOUT 읽기. ACONC 시간 수(첫날 23, 이후 24)와 첫 시각. AELMO·DUSTEMIS 시간 수(+1 허용) |
+| 압축 | 보관 파일을 netCDF-4로 압축한 뒤 TFLAG·변수 목록·모든 값이 원본과 같을 때만 교체. 다르면 원본 유지 |
+
+**보관과 정리**
+
+| 구분 | 남김 | 정리 (그날 4개 도메인이 모두 끝난 뒤, `KEEP_ALL=0`일 때만) |
+|---|---|---|
+| 27/09/03KM | ACONC, AELMO, DUSTEMIS(압축), BUDGET, LOGS | 그날 CONC, DRYDEP, WETDEP1 |
+| 01KM | ACONC, AELMO, DUSTEMIS, DRYDEP, WETDEP1(압축), BUDGET, LOGS | 그날 CONC |
+| 재시작·경계 | 그날 CGRID·MEDIA_CONC·MSOILOUT, 그날 하위 BCON | 전날 CGRID·MEDIA_CONC·MSOILOUT, 전날 하위 BCON |
+
+- 상위 CONC를 하위 BCON 직후가 아니라 하루가 끝난 뒤 지우므로, 그날 하위 도메인에서 문제가 생겨도 BCON을 다시 만들 수 있다. 대신 하루 동안 4개 도메인 CONC(약 28 GB)가 함께 남는다.
+- `KEEP_ALL=1`이면 압축만 하고 아무것도 지우지 않는다. 시험한 날은 확인 뒤 `./run_daily_chain.sh --clean <날짜>`로 정리한다(그날 4개 도메인 완료일 때만 동작, `chain_done.txt`에 `<날짜> ALL clean` 기록).
+- 단계마다 `CCTM/chain_done.txt`에 기록해 다시 실행하면 이어서 한다. 실패한 CCTM 날짜는 그 도메인·날짜의 부분 출력을 지우고 처음부터 다시 돈다.
+- 01KM CONC(하루 약 3.7 GB, 43일자 단순 환산 약 159 GB)는 보관하지 않는다. 예상 시간: 하루치 약 6시간 30분(27KM 2시간 50분), 43일자 단순 환산 약 280시간(약 11.6일, 실제 소요 미확정).
+
+**남은 검증 (B단계)**: 첫날·2일차 실제 실행에서 위 검사가 통과하는지, 2일차 00 UTC 재시작과 BCON 00시 보완, `--clean` 정리 결과, 압축본 크기, 중단 후 이어 실행.
+
+    cd $C/CMAQ/scripts
+    cp …/TEST_20260901/CMAQ/scripts/bcon_add_00z.py .
+    python3 mk_icbc_px.py /home/woogon/CMAQ_MODEL/CMAQv5.5 .
+    chmod +x run_daily_chain.sh run_cctm_busan.csh run_icon_busan.csh run_bcon_busan.csh
+    # 첫날·2일차: 아무것도 지우지 않고 하루씩 확인
+    KEEP_ALL=1 nohup ./run_daily_chain.sh 2025-12-20 2025-12-20 > ../CCTM/chain_20251220.log 2>&1 &
+    # (12/20 확인 뒤) 동시에 실행하면 잠금 파일 때문에 두 번째 실행은 바로 종료된다
+    KEEP_ALL=1 nohup ./run_daily_chain.sh 2025-12-21 2025-12-21 > ../CCTM/chain_20251221.log 2>&1 &
+    # 확인 뒤 정리하고 나머지 실행
+    ./run_daily_chain.sh --clean 2025-12-20 && ./run_daily_chain.sh --clean 2025-12-21
+    # nohup ./run_daily_chain.sh > ../CCTM/chain_all.log 2>&1 &
+
+> 연결 실행 준비본은 제공 기록상 가짜 IOAPI 파일로 내장 검사 7종을 시험했다. 정적 구문 검사는 통과했으나 실제 서버의 1·2일차, 장기 연결 및 정리 동작은 미검증이다.
+
+### 12.5 다음 검증 (B/C 단계)
+
+첫날·2일차 연결, BCON 시각 수와 00 UTC 보완, 재시작 입력 및 DUSTEMIS 변수 단위·배출 격자·최대값, 정리 후 디스크·압축 상태를 확인하고 실제 결과를 기록한다. 전체 실행 후 동일 KST 기간의 기존 CMAQ 4.7.1·AirKorea·ASOS와 비교하며, ACONC 평균 시간과 관측 종료시각의 정의(1시간 오프셋 여부)를 확인한다.

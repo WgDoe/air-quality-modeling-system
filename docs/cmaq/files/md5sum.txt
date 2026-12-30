@@ -4,3 +4,7 @@ bfd505760ed2e4a4a53811d5c08b5d6a  cams2cmaq_icbc.py
 ef9b693a7272aff25d4f79df16ef37e3  mk_icbc.py
 247d2d6c926f40c92257071a5e370d0d  bcon_add_00z.py
 74d8f19a3a6abeca02bf1c9e7fe402b6  download_cams.py
+25185640b320de404a62331c91ea8105  cams_check.py
+ae11fd04f1b0e56a644c22802216276e  mk_cctm_px.py
+e1ce40d78ede5e7a9d114f2f7bd96fa6  mk_icbc_px.py
+33ba5d7dea6d3da727351651ee6aa845  run_daily_chain.sh

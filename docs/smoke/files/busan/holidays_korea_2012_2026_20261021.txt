@@ -1,7 +1,8 @@
 # Korea holidays for SMOKE (all treated as Sunday)
 # 2012-2020: copied from legacy holidays_korea.txt (2020 version; its 2021-2030 lines had month errors and were dropped)
 # 2026: newly written 2026-10-21 - verify against official calendar before production use
-# 2021-2025: not included (not needed for TEST_20260901)
+# 2025: added 2026-12-24 for 202601 case (spinup 2025-12-20..12-31) - verify against official calendar before production use
+# 2021-2024: not included
 000000 01 01 2012 Sunday !New Year's Day
 000000 01 22 2012 Sunday !Seollal Holiday Day 1
 000000 01 23 2012 Sunday !Seollal Holiday Day 2
@@ -137,6 +138,25 @@
 000000 10 03 2020 Sunday !National Foundation Day
 000000 10 09 2020 Sunday !Hangeul Proclamation Day
 000000 12 25 2020 Sunday !Christmas Day
+000000 01 01 2025 Sunday !New Year's Day
+000000 01 27 2025 Sunday !Temporary Holiday
+000000 01 28 2025 Sunday !Seollal Holiday
+000000 01 29 2025 Sunday !Seollal
+000000 01 30 2025 Sunday !Seollal Holiday
+000000 03 01 2025 Sunday !Independence Movement Day
+000000 03 03 2025 Sunday !Substitute Holiday (Independence Movement Day)
+000000 05 05 2025 Sunday !Children's Day / Buddha's Birthday
+000000 05 06 2025 Sunday !Substitute Holiday (Children's Day / Buddha's Birthday)
+000000 06 03 2025 Sunday !Presidential Election Day
+000000 06 06 2025 Sunday !Memorial Day
+000000 08 15 2025 Sunday !Liberation Day
+000000 10 03 2025 Sunday !National Foundation Day
+000000 10 05 2025 Sunday !Chuseok Holiday
+000000 10 06 2025 Sunday !Chuseok
+000000 10 07 2025 Sunday !Chuseok Holiday
+000000 10 08 2025 Sunday !Substitute Holiday (Chuseok)
+000000 10 09 2025 Sunday !Hangeul Proclamation Day
+000000 12 25 2025 Sunday !Christmas Day
 000000 01 01 2026 Sunday !New Year's Day
 000000 02 16 2026 Sunday !Seollal Holiday
 000000 02 17 2026 Sunday !Seollal

@@ -49,9 +49,9 @@
 
 ### 3.1 저장소에서 받는 파일 (5개)
 
-**새 CASE는 따로 받을 필요가 없다.** 2026-11-25부터 아래 5개가 04 §3.1의 내려받기 목록(`file_list.txt`, 48개)에 들어 있고, 04 §6.4 패키지 → §7 설치 스크립트가 CASE에 설치하고 날짜 패치까지 적용한다.
+**새 CASE는 따로 받을 필요가 없다.** 2026-11-25부터 아래 5개가 04 §3.1의 내려받기 목록(`file_list.txt`, 2026-12-30 기준 60개)에 들어 있고, 04 §6.4 패키지 → §7 설치 스크립트가 CASE에 설치하고 날짜 패치까지 적용한다.
 
-04 §7을 다시 돌리지 않고 이미 설치된 CASE에 병합만 추가할 때는 아래 명령으로 5개만 받는다. 04 §3.1과 같은 `~/busan_smoke_files`에 저장소와 같은 폴더 구조로 받는다. 목록은 `docs/smoke/files/busan/2023capss/merge_file_list.txt`에 있다.
+04 §7을 다시 돌리지 않고 이미 설치된 CASE에 병합만 추가할 때는 아래 명령으로 5개만 받는다. 연도 경계 CASE는 04 §8.6의 신규 directory_definitions.csh·mcip_period.py, 공휴일 및 날짜 파일도 준비해야 한다. 04 §3.1과 같은 `~/busan_smoke_files`에 저장소와 같은 폴더 구조로 받는다. 목록은 `docs/smoke/files/busan/2023capss/merge_file_list.txt`에 있다.
 
 ```bash
 (
@@ -110,7 +110,10 @@ echo "Downloaded $count files (+ merge_file_list.txt)"
 ### 4.1 새 CASE에서 바꾸는 값
 
 - **CASE 경로:** 5장·6장 명령의 `B=`·`C=`와 `directory_definitions.csh`의 `INSTALL_DIR` (04 §5와 같음).
-- **기상 연도가 2026이 아닐 때:** 부문 목록 두 파일의 3번째 칸 `sectbaseyr`(`"2026"`)를 기상 연도로 바꾸고 `smk_dates/<연도>/` 날짜 파일을 준비한다. 병합 스크립트는 이 값으로 날짜 파일 줄을 찾는다. **다른 연도는 아직 검증하지 않았다.**
+- **기상 연도·연도 경계:** 병합 스크립트는 날짜를 `<sectbaseyr><MM><DD>`로 `smk_dates/<sectbaseyr>/`에서 찾는다.
+  `sectbaseyr`가 `"2026"`으로 고정이면 2025-12 날짜는 `20261220`을 찾다가 실패한다. 2026-12-27판
+  `Sector_merge_2023capss_cb6.csh`는 실행 때 부문 목록 사본을 만들어 `sectbaseyr`를 `BASE_YEAR`로 바꿔 쓰므로
+  부문 목록 파일은 그대로 두고 `SMK_PERIOD`로 연도별 실행만 하면 된다(202601에서 검증).
 - **기간:** 바꿀 필요 없음. MCIP 파일에서 자동으로 읽는다.
 - **01KM 국외:** 새 도메인·기간에서 05 §8.4 검사로 01KM 국외가 0이 아니면 `sectorlist_2023capss_cb6_01KM`을 쓰지 않도록 실행기의 01KM 분기를 지우고 HTAP 01KM을 처리한다.
 
@@ -273,6 +276,17 @@ done
 정상 기준: 도메인마다 `Running merge script for 08/31/2026`, `09/01/2026` 두 줄. 01KM은 `sector list .../sectorlist_2023capss_cb6_01KM`. `STOP` 문구 없음.
 
 <a id="merge-verify"></a>
+### 6.3 202601 연도 분할 병합
+
+    cd $C/scripts/merge
+    for P in "2025354 2025365" "2026001 2026032"; do for G in 27KM 09KM 03KM 01KM; do
+      GRID=$G SMK_PERIOD="$P" LC_ALL=C ./Sector_merge_2023capss_cb6.csh > ../logs/mrggrid_${G}_${P:0:4}.log 2>&1
+    done; done
+
+202601 (2026-12-27): 8회 모두 정상, 09:51~10:15(24분). 2025 구간 `Completed sector merge` 1개월, 2026 구간 2개월.
+`check_merge_totals.py 27KM 09KM 03KM 01KM` → 176개 파일 `RESULT: ALL OK`, 최대 상대차 5.0×10⁻⁸, 음수 0,
+모두 25시간·시작일 일치. 검사 시간 약 25분(27KM 파일이 커서 대부분 차지).
+
 ## 7. 확인
 
 ### 7.1 파일 수와 부문 합계

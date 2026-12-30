@@ -1,6 +1,6 @@
 # CMAQ 표준 기상 모델링 시스템 구축 및 운영 가이드 (WRF/WPS/OBSGRID/PX)
 
-> **표준 구성 결정 — 2026-12-17:** 개발 중인 CMAQ 5.5 시스템은 OBSGRID와 PX 지표모델을 필수 기상 처리 단계로 채택하고, CMAQ 날림먼지(windblown dust)를 표준으로 포함한다. 기존 Noah 시험은 과거 재현 기록으로만 보존한다. 표준 채택과 실행 검증은 별개이다. 2026-12-24 기준 OBSGRID·window_obs 설치, 1월 관측 176/176, WPS met_em 704개, OBSGRID d01~d04, PX real.exe, **PX wrf.exe 정상 종료(1050시간, 중간 1회 restart)**, MCIP 4개 도메인 정상 종료 기록이 있다. CMAQ 날림먼지 연계는 검증 예정이다. 이 표준은 FNL을 쓰는 과거 재현 CASE에 적용하며, GFS 예보장을 쓰는 예보 체계는 기존 Noah 설정을 유지한다([§1.3](#scope-forecast)).
+> **표준 구성 결정 — 2026-12-17:** 개발 중인 CMAQ 5.5 시스템은 OBSGRID와 PX 지표모델을 필수 기상 처리 단계로 채택하고, CMAQ 날림먼지(windblown dust)를 표준으로 포함한다. 기존 Noah 시험은 과거 재현 기록으로만 보존한다. 표준 채택과 실행 검증은 별개이다. 2026-12-24 기준 OBSGRID·window_obs 설치, 1월 관측 176/176, WPS met_em 704개, OBSGRID d01~d04, PX real.exe, **PX wrf.exe 정상 종료(1050시간, 중간 1회 restart)**, MCIP 4개 도메인 정상 종료 기록이 있다. 202601 SMOKE 국내 4부문(12-25)·HTAP 8묶음(12-26)·병합(12-27, 176개 합계 검사 통과) 완료, 27KM CAMS ICON·BCON 생성 및 PX CCTM 1시간 시험 성공(12-30). 날림먼지 초기화 확인(첫 1시간 배출 0); 4도메인 일별 연결·실제 날림먼지 배출 및 성능 검증은 예정. 이 표준은 FNL을 쓰는 과거 재현 CASE에 적용하며, GFS 예보장을 쓰는 예보 체계는 기존 Noah 설정을 유지한다([§1.3](#scope-forecast)).
 
 | 작업 | 본문 |
 |---|---|
@@ -41,7 +41,7 @@ FNL (ds083.2) → ungrib ──────┴→ metgrid → met_em ─┐
 | 경로 | 내용 | 상태 |
 |---|---|---|
 | 도메인 밖에서 들어오는 먼지 | 27KM 경계조건을 CAMS로 만들면서 황사를 미세·조대 모드로 넣음 | 적용 완료 ([CMAQ 01 §9](../cmaq/01_CCTM_Installation_Guide.md#cams-tools)) |
-| 도메인 안 발원지의 먼지 | CMAQ 날림먼지(windblown dust) 모듈 사용 | **표준 구성으로 채택** — 실행 검증 예정 |
+| 도메인 안 발원지의 먼지 | CMAQ 날림먼지(windblown dust) 모듈 사용 | **표준 구성으로 채택** — 27KM 1시간 시험 성공, 실제 배출 검증 예정 |
 
 27KM 도메인(북위 19.9~53.9°, 동경 91.7~160.3°) 안에 한반도로 오는 황사의 주요 발원지가 포함된다. MCIP GRIDCRO2D로 확인한 격자 수: 고비사막 약 560, 내몽골·오르도스 약 600, 황토고원 약 280, 만주·커얼친 약 200, 바단지린 약 150. 타클라마칸은 기존 자료에서 도메인 밖으로 판단했으며 외부 유입은 CAMS 경계조건을 활용한다. 정확한 발원지 포함 범위는 격자 마스크로 확인한다.
 
@@ -67,7 +67,7 @@ PX는 계산 중에 모델의 2m 기온·습도를 **지표 분석장**과 비�
 
 | 구분 | 기상 입력 | 지표모델·자료동화 | CMAQ 날림먼지 |
 |---|---|---|---|
-| 과거 재현 CASE (연간 평가 등) | FNL (ds083.2) + 지상 관측 (ds461.0) | **PX + OBSGRID** (지표 분석 너징·PX 토양 조정) — 이 문서의 표준 | `CTM_WB_DUST Y` (검증 예정) |
+| 과거 재현 CASE (연간 평가 등) | FNL (ds083.2) + 지상 관측 (ds461.0) | **PX + OBSGRID** (지표 분석 너징·PX 토양 조정) — 이 문서의 표준 | `CTM_WB_DUST Y` (27KM 1시간 시험 성공, 장기 검증 예정) |
 | 예보 체계 | GFS 예보장 | **기존 Noah 유지** ([부록 B](#legacy-noah-case) 설정 기준) | `N` (Noah에서는 사용하지 않음) |
 
 - 미래 예보 시각의 실제 관측은 사전에 확보할 수 없으므로, 과거 재현 CASE와 동일한 관측 기반 `wrfsfdda` 및 PX 토양 조정 절차를 그대로 적용할 수 없다. 예보용 PX 적용 가능성 자체를 배제하는 것은 아니며 별도 초기화·연속 운전 및 검증이 필요하다.
@@ -1465,7 +1465,8 @@ cd /home/woogon/CMAQ_MODEL/SCRIPTS
 | wrf.exe (PX, §20) | **완료** — `SUCCESS COMPLETE WRF` (2026-12-17 시작, 12-18 네트워크 끊김으로 중단 → 모델 시각 2025-12-26 00 UTC restart 파일로 재시작 → 2026-12-24 14:10 종료) | [§20.3](#wrf-run-record), `202601/WRF/rsl.error.0000` |
 | wrfout 연속성 | **확인** — 도메인마다 1시간 간격 1051개 시각(2025-12-20_00 ~ 2026-02-01_18), 빠짐·중복 없음 | [§20.5](#wrf-restart-overlap) |
 | MCIP (PX) | **완료** — 전체 기간 한 세트(stamp `2025122001`, 1050시간), 4개 도메인 `NORMAL TERMINATION` (2026-12-24) | [§21](#wrf-mcip-link) |
-| SMOKE·CMAQ 날림먼지 | 배출량 처리 중 / 예정 | — |
+| SMOKE | **완료** — 국내·HTAP·병합(12-27, 176개 QA) | [SMOKE 06](../smoke/06_SMOKE_Busan_Sector_Merge_Guide.md) |
+| CMAQ PX·날림먼지 | 27KM CAMS ICBC·1시간 시험 성공(12-30), 전체 연결·실제 배출 검증 예정 | [CMAQ §12](../cmaq/02_Busan_CMAQ_Case_Run_Guide.md#px-202601) |
 
 이 표의 '처리 중'·'예정' 항목은 아직 검증되지 않았다. 확인되면 이 문서에 결과를 추가한다.
 
@@ -1518,7 +1519,7 @@ cd /home/woogon/CMAQ_MODEL/SCRIPTS
 | 적운 `cu_physics` | 1, 1, 1, 1 | **1, 1, 0, 0** (3·1km 끔) | 적용·검증 (wrf.exe 정상 종료) |
 | 3차원 분석 너징 `grid_fdda` | 1, 1, 1, 1 | **1, 1, 0, 0** (안쪽 도메인 끔) | 적용·검증 (wrf.exe 정상 종료) |
 | 경계층 안 너징 | d01만 제외, d02~d04는 경계층 안까지 | 너징하는 d01·d02 모두 경계층 안 기온·습도 제외 | 적용·검증 (wrf.exe 정상 종료) |
-| CMAQ 날림먼지 `CTM_WB_DUST` | N | **Y** | 표준 채택, 실행 검증 예정 |
+| CMAQ 날림먼지 `CTM_WB_DUST` | N | **Y** | 표준 채택, 27KM 1시간 시험 성공; 실제 배출 검증 예정 |
 
 - **3·1km 적운 끔:** 격자가 작으면 모델이 대류를 직접 계산한다. 적운 모수화까지 켜면 같은 대류를 두 번 계산해 강수가 틀어지고, CMAQ 습성침착·구름 화학·일사량에 영향을 준다.
 - **안쪽 도메인 너징 조정:** FNL(약 1°)은 매끈한 장이라 1·3km가 만드는 해륙풍·산곡풍·도시 효과를 뭉개 버린다. 부산은 해륙풍이 오존·PM 분포에 중요하다.
@@ -1954,8 +1955,8 @@ MCIP 4개 도메인 정상 종료를 확인한 뒤(2026-12-24) 지웠다. CMAQ�
 - 기상청 ASOS·AWS 상세 관측을 OBSGRID에 넣는 것은 개선 과제로 둔다(little_r 변환 프로그램 필요).
 - 202601 WRF 결과(`wrfout`)는 **MCIP 4개 도메인 정상 종료를 확인한 뒤 정리했다**(2026-12-24 결정·실행, §20.7). 다음 CASE에서는 MCIP 출력 상세 QA, 재생성 가능성 및 평가자료 보존 여부를 먼저 확인한 뒤 정리한다. 디스크(499 GB)에 대용량 wrfout과 MCIP(약 130 GB)를 계속 함께 둘 수 없고, CMAQ는 MCIP만 쓰기 때문이다. 다시 필요하면 남긴 namelist·입력으로 재생성한다. 기상 성능평가는 MCIP 산출물(METCRO2D 등)과 ASOS로 한다. `namelist`·`rsl` 로그는 보존한다.
 
-- **MCIP 실행 (2026-12-24 완료):** wrfout 전체 기간을 **한 세트로** 만들었다. stamp `2025122001`(2025-12-20 01 UTC부터 1시간 간격 1050개, `SDATE 2025354`, `STIME 010000`), 도메인마다 9개 파일, 4개 도메인 `NORMAL TERMINATION`(약 45분). MCIP 로그에서 PX 지표모델 인식(`LAI_PX`·`WSAT_PX` 등) 확인. 실행 스크립트 `CMAQv5.5/PREP/mcip/scripts/run_mcip_busan.csh`(도메인·시작·종료를 인자로 받아 필요한 wrfout만 고름)의 기록은 [MCIP §10.9](../mcip/MCIP_Installation_Guide.md#px-mcip-case)에 반영했다. 최신 스크립트 원문·실제 명령은 확보 후 별도 기록한다.
-- **CCTM 시작 시각 (CMAQ 단계에서 확정):** MCIP가 2025-12-20 01 UTC부터 시작하므로 CCTM 첫날을 00 UTC로 맞추려면 2025-12-21 00 UTC 시작이 공식 ICON·BCON 절차에 맞는다([CMAQ 03 I-2](../cmaq/03_Busan_CMAQ_Limitations_and_Improvements.md)). 배출량(SMOKE)은 2025-12-20~31(스핀업, BASE_YEAR 2025)과 2026-01-01~02-01(BASE_YEAR 2026)로 나눠 만들고 있으며, CCTM도 2025년 구간 뒤 2026년 구간을 이어 돌린다. 평가 시작은 2025-12-31 15 UTC(KST 1월 1일 00시)이다.
+- **MCIP 실행 (2026-12-24 완료):** wrfout 전체 기간을 **한 세트로** 만들었다. stamp `2025122001`(2025-12-20 01 UTC부터 1시간 간격 1050개, `SDATE 2025354`, `STIME 010000`), 도메인마다 9개 파일, 4개 도메인 `NORMAL TERMINATION`(약 45분). MCIP 로그에서 PX 지표모델 인식(`LAI_PX`·`WSAT_PX` 등) 확인. 실행 스크립트 `CMAQv5.5/PREP/mcip/scripts/run_mcip_busan.csh`(도메인·시작·종료를 인자로 받아 필요한 wrfout만 고름)의 기록은 [MCIP §10.9](../mcip/MCIP_Installation_Guide.md#px-mcip-case)에 반영했다. 최신 [스크립트 원문](../mcip/files/202601/run_mcip_busan.csh)과 실제 명령은 MCIP §10.9에 반영했다.
+- **CCTM 시작 시각 (2026-12-30 확정):** CCTM 시작 2025-12-20 01 UTC(첫날 23시간), 이후 00 UTC부터 24시간, 계획 종료 경계 2026-02-01 00 UTC(43일자, 1031시간). SMOKE·CAMS·27KM BCON 입력 준비는 44일(2025-12-20~2026-02-01); 평가기간은 KST 2026-01-01 00~02-01 00(종료 경계 미포함). 202601 SMOKE 국내 4부문(12-25)·HTAP 8묶음(12-26)·병합(12-27, 176개 합계 검사 통과) 완료, 27KM CAMS ICON·BCON 생성 및 PX CCTM 1시간 시험 성공(12-30). 날림먼지 초기화 확인(첫 1시간 배출 0); 4도메인 일별 연결·실제 날림먼지 배출 및 성능 검증은 예정. [CMAQ §12](../cmaq/02_Busan_CMAQ_Case_Run_Guide.md#px-202601).
 - 표준 후속 단계는 [MCIP §10.9](../mcip/MCIP_Installation_Guide.md#px-mcip-case) → 기상 의존 배출량 검토 → [CMAQ 5.5 표준 CASE](../cmaq/02_Busan_CMAQ_Case_Run_Guide.md#standard-cmaq-case) (`PX_VERSION Y`, `NOAH_VERSION N`, `CTM_WB_DUST Y` 목표)이다. MCIP 정상 종료와 CCTM 입력 상세 QA를 구분하며, 날림먼지 실행·배출량·황사일 재현성 검증 전에는 PX CCTM 완료로 표기하지 않는다.
 - met_em 및 metoa_em은 WRF 정상 완료와 입력 검증, 재실행 필요 여부 확인 전에는 삭제하지 않는다(202601은 MCIP 완료 뒤 삭제). 월별 CASE의 실제 namelist, md5, 자료 기간, 정상 종료 로그를 보존한다.
 
