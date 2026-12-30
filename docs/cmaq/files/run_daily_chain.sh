@@ -1,20 +1,23 @@
 #!/bin/bash
 # =====================================================================
-# Busan CASE 202601: daily chaining of CCTM over the 4 nested domains (2026-12-30 revision)
+# Busan CASE 202601: daily chaining of CCTM over the 4 nested domains (2026-12-31 revision)
 #   for each day:  27KM CCTM
 #                  -> 09KM (ICON on the first day) BCON -> 09KM CCTM
 #                  -> 03KM (ICON on the first day) BCON -> 03KM CCTM
 #                  -> 01KM (ICON on the first day) BCON -> 01KM CCTM
 #   27KM ICON/BCON are made beforehand from CAMS (cams2cmaq_icbc.py).
-#   Status: prepared, NOT yet verified (first-day and second-day tests pending).
+#   Status: 27KM first-day CCTM completed (server record); full chain / day 2 still pending.
+#   This revised wrapper has not yet been tested on the modeling server.
 #
-# Checks after each step (stop on any failure, nothing is deleted on failure)
+# Checks after each step (stop on failure; a retry may remove partial output)
 #   ICON : exit code, 1 record at CASE first day 01:00
 #   BCON : exit code, first day 24 records 01:00 ~ next 00:00; later days 25 records 00:00 ~ next 00:00
 #          and the 00:00 record equals the last record of the previous day file (bcon_add_00z.py)
-#   CCTM : 4 PE logs "PROGRAM COMPLETED SUCCESSFULLY"; CGRID, MEDIA_CONC, MSOILOUT readable;
+#   CCTM : 4 PE logs "PROGRAM COMPLETED SUCCESSFULLY"; CGRID, MSOILOUT readable (MEDIA_CONC only
+#          when CTM_ABFLUX or CTM_HGBIDI is Y in run_cctm_busan.csh: CCTM writes it only then);
 #          ACONC with the expected hours (23 on the first day, 24 later) starting at the right hour;
-#          AELMO and DUSTEMIS readable with that many hours (+1 allowed)
+#          AELMO and DUSTEMIS readable with that many hours (+1 allowed);
+#          parent CONC 24/25 records from first hour through next 00 UTC for nested IC/BC
 #
 # Output kept (per domain and day; ACONC/AELMO/DUSTEMIS(+DRYDEP/WETDEP1 for 01KM) compressed to
 # netCDF-4 lossless; the compressed copy replaces the original only after TFLAG/variables/values match)
@@ -25,7 +28,12 @@
 #   nested BCON of the previous day, restart files (CGRID/MEDIA_CONC/MSOILOUT) of the previous day
 #
 # Each finished step is written to CCTM/chain_done.txt ("DATE GRID step"); a rerun continues
-# from the first step not done. A lock file prevents two chains on the same CASE.
+# from the first step not done. A CCTM day whose outputs already pass the checks (e.g. a run that
+# finished but whose chain stopped afterwards) is adopted without rerunning. A lock file prevents
+# two chains on the same CASE.
+# History: 2026-12-30 first revision; 2026-12-31 MEDIA_CONC check only with ABFLUX/HGBIDI (the
+#          12/20 27KM run stopped on this), adopt valid CCTM outputs on rerun;
+#          accept whitespace/quoted flags and check parent CONC before nested IC/BC.
 #
 # Usage (from CMAQ/scripts):
 #   KEEP_ALL=1 ./run_daily_chain.sh 2025-12-20 2025-12-20   # first tests: nothing deleted
@@ -103,11 +111,23 @@ squeeze() {   # compress one file in place, replace only if the copy is identica
   fi
 }
 
+media_required() {  # literal flags in the generated C shell script
+  grep -Eq "^[[:blank:]]*setenv[[:blank:]]+CTM_(ABFLUX|HGBIDI)[[:blank:]]+(Y|'Y'|\"Y\")([[:blank:]]|[;#]|$)" "$C/scripts/run_cctm_busan.csh"
+}
+
+parent_conc_ok() {  # date grid: exact IOAPI time span needed by nested ICON/BCON
+  local D=$1 G=$2 Y=$(ymd "$1") J=$(yj "$1") NJ=$(yj "$1 +1 day") N ST
+  if [ "$D" = "$CASE_START" ]; then N=24; ST=10000; else N=25; ST=0; fi
+  nccheck rec "$C/CCTM/$G/CCTM_CONC_${TAG}_${G}_${Y}.nc" "$N" "$J" "$ST" "$NJ" 0
+}
+
 cctm_ok() {   # date grid : PE logs, restart files, hourly outputs
   local D=$1 G=$2 Y=$(ymd $1) J=$(yj $1) O=$C/CCTM/$2 H ST
   local n=$(grep -l "PROGRAM COMPLETED SUCCESSFULLY" $O/LOGS/CTM_LOG_00?.${TAG}_${G}_${Y} 2>/dev/null | wc -l)
   [ "$n" -eq 4 ] || { say "CCTM check: $n of 4 PE logs completed"; return 1; }
-  for k in CGRID MEDIA_CONC MSOILOUT; do
+  local RST="CGRID MSOILOUT"
+  if media_required; then RST="$RST MEDIA_CONC"; fi
+  for k in $RST; do
     nccheck nrec $O/CCTM_${k}_${TAG}_${G}_${Y}.nc 1 1 > /dev/null || { say "CCTM check: $k missing/unreadable"; return 1; }
   done
   if [ $D = $CASE_START ]; then H=23; ST=10000; else H=24; ST=0; fi
@@ -115,6 +135,9 @@ cctm_ok() {   # date grid : PE logs, restart files, hourly outputs
   for k in AELMO DUSTEMIS; do
     nccheck nrec $O/CCTM_${k}_${TAG}_${G}_${Y}.nc $H $((H+1)) > /dev/null || { say "CCTM check: $k hours"; return 1; }
   done
+  if [ "$G" != 01KM ]; then
+    parent_conc_ok "$D" "$G" || { say "CCTM check: parent CONC time span"; return 1; }
+  fi
 }
 
 cleanup_day() {   # date : tidy a day whose 4 domains are all done
@@ -141,6 +164,7 @@ fi
 
 # ---- preflight
 for f in run_cctm_busan.csh run_icon_busan.csh run_bcon_busan.csh; do [ -x $f ] || stop "missing or not executable: $f"; done
+[ -r run_cctm_busan.csh ] || stop "unreadable run_cctm_busan.csh"
 [ -s bcon_add_00z.py ] || stop "missing bcon_add_00z.py"
 [ "$COMPRESS" = 1 ] && ! command -v nccopy > /dev/null && stop "nccopy not found (or set COMPRESS=0)"
 python3 -c "import netCDF4, numpy" || stop "python3 netCDF4/numpy not available"
@@ -163,6 +187,12 @@ while [ $(ymd $D) -le $(ymd $E) ]; do
 
     # ---- nested domains: IC (first day) and BC from the parent CONC of this day
     if [ $G != 27KM ]; then
+      # A parent marked done may have been cleaned or manually moved; do not run regrid
+      # without its valid CONC. Stop rather than silently changing existing state.
+      if ! isdone "$D" "$G" bcon || { [ "$D" = "$CASE_START" ] && ! isdone "$D" "$G" icon; }; then
+        P=$(parent "$G")
+        parent_conc_ok "$D" "$P" || stop "parent CONC $P $D missing/invalid for $G; restore it before retrying"
+      fi
       if [ $D = $CASE_START ] && ! isdone $D $G icon; then
         say "$D $G ICON start"
         GRID=$G START_DATE=$D END_DATE=$D ./run_icon_busan.csh > $LOGD/icon_${G}_${Y}.log 2>&1; rc=$?
@@ -185,12 +215,17 @@ while [ $(ymd $D) -le $(ymd $E) ]; do
       fi
     fi
 
-    # ---- CCTM for this domain and day (remove partial output of this day first)
-    rm -f $C/CCTM/$G/CCTM_*_${TAG}_${G}_${Y}.nc $C/CCTM/$G/LOGS/CTM_LOG_00?.${TAG}_${G}_${Y}
-    say "$D $G CCTM start (free ${F}G)"
-    GRID=$G START_DATE=$D END_DATE=$D ./run_cctm_busan.csh > $LOGD/cctm_${G}_${Y}.log 2>&1
-    cctm_ok $D $G || stop "CCTM $G $D (see $LOGD/cctm_${G}_${Y}.log)"
-    say "$D $G CCTM done ($(grep -m1 'Total Time' $LOGD/cctm_${G}_${Y}.log | tr -s ' '))"
+    # ---- CCTM for this domain and day: adopt outputs that already pass the checks,
+    #      otherwise remove partial output of this day and run
+    if cctm_ok $D $G > /dev/null 2>&1; then
+      say "$D $G CCTM outputs found and valid - adopted without rerun"
+    else
+      rm -f $C/CCTM/$G/CCTM_*_${TAG}_${G}_${Y}.nc $C/CCTM/$G/LOGS/CTM_LOG_00?.${TAG}_${G}_${Y}
+      say "$D $G CCTM start (free ${F}G)"
+      GRID=$G START_DATE=$D END_DATE=$D ./run_cctm_busan.csh > $LOGD/cctm_${G}_${Y}.log 2>&1
+      cctm_ok $D $G || stop "CCTM $G $D (see $LOGD/cctm_${G}_${Y}.log)"
+      say "$D $G CCTM done ($(grep -m1 'Total Time' $LOGD/cctm_${G}_${Y}.log | tr -s ' '))"
+    fi
 
     # ---- compress kept outputs of this domain and day
     KEEP="ACONC AELMO DUSTEMIS"; [ $G = 01KM ] && KEEP="$KEEP DRYDEP WETDEP1"

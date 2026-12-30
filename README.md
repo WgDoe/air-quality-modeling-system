@@ -1,5 +1,7 @@
 # Air Quality Modeling System
 
+> **2026-12-31 202601 첫날 시험:** 2026-12-31 제공 서버 기록: 2025-12-20 01 UTC~12-21 00 UTC 27KM PX CCTM 정상 종료(23시간, PE 4개, 9,674초). 기존 연결 실행은 미생성 MEDIA_CONC를 필수 검사하여 중단됐으며, 사용자 수정판에서 기존 출력 검사 통과. 09·03·01KM 연결, 2일차 재시작 및 추가 보완판의 서버 실행은 미검증. [실행·재개 절차](docs/cmaq/02_Busan_CMAQ_Case_Run_Guide.md#px-202601).
+
 > **2026-12-30 202601 모델링 진행 기록:** 신규 CMAQ 5.5 운영 표준은 OBSGRID·PX 기상장과 CMAQ 날림먼지를 필수 구성으로 채택한다. 2026년 전체 기간을 월별 CASE로 나누어 계산하고 기존 운영 CMAQ 4.7.1 및 관측자료와 비교한다. OBSGRID·window_obs 설치, 1월 지상관측 176/176 시각 및 WPS met_em 704개 생성, OBSGRID d01~d04 완료, PX real.exe 정상 종료(2026-12-17), PX wrf.exe 1050시간 정상 종료(재시작 1회), MCIP 4개 도메인 정상 종료(2026-12-24). MCIP stamp `2025122001`; 202601 SMOKE 국내 4부문(12-25)·HTAP 8묶음(12-26)·병합(12-27, 176개 합계 검사 통과) 완료, 27KM CAMS ICON·BCON 생성 및 PX CCTM 1시간 시험 성공(12-30). 날림먼지 초기화 확인(첫 1시간 배출 0); 4도메인 일별 연결·실제 날림먼지 배출 및 성능 검증은 예정. 이 표준은 FNL 과거 재현 CASE용이며 GFS 예보 체계는 기존 Noah를 유지한다. 절차는 [WRF 통합 가이드 §12](docs/wrf/WRF_WPS_Installation_Guide.md#obsgrid-install) 및 [§15~21](docs/wrf/WRF_WPS_Installation_Guide.md#px-case-run)을 따른다.
 
 > **2026-12-11 구축 현황 갱신:** 서버 실행 기록(2026-12-10~11) 기준, `TEST_20260901` 27→09→03→01KM CCTM 4개 도메인 × 2일(47시간, 48개 시각 기록) 정상 종료(32/32 프로세서 로그, NaN 없음). 27KM은 CAMS 초기·경계조건, 하위는 공식 ICON·BCON regrid, 국내외 병합 배출·inline 점오염원·MEGAN 3.2·해양 DMS 입력 연계 시험 완료. 관측 비교, 실제 식생배출량 정량 진단, 스핀업 및 장기 운영 검증은 미완료. 실행 절차는 [CMAQ 02](docs/cmaq/02_Busan_CMAQ_Case_Run_Guide.md), 설치·공용 입력은 [CMAQ 01 §9](docs/cmaq/01_CCTM_Installation_Guide.md#cams-tools), 자료 한계와 개선 과제는 [CMAQ 03](docs/cmaq/03_Busan_CMAQ_Limitations_and_Improvements.md), 실행 스크립트·원본 해양 파일은 [`docs/cmaq/files/`](docs/cmaq/files/)에 있다.
@@ -108,7 +110,7 @@ Master Plan §22의 구축 단계는 그대로 적용한다. §23의 산출물�
 | Phase 6. CMAQ CCTM 생물성 입력 | MEGAN 전처리 | [MEGAN 3.2 입력 전처리 가이드](docs/megan/01_MEGAN32_Input_Preprocessing_Guide.md) |
 | Phase 6. CMAQ CCTM | CCTM 빌드·벤치마크 | [CCTM 구축 가이드](docs/cmaq/01_CCTM_Installation_Guide.md) |
 
-### 구축 진행 현황 (2026-12-30 기준)
+### 구축 진행 현황 (2026-12-31 기준)
 
 | Phase | 구성요소 | 검증된 진행 상태 | 다음 확인 사항 |
 |---|---|---|---|
@@ -118,7 +120,7 @@ Master Plan §22의 구축 단계는 그대로 적용한다. §23의 산출물�
 | Phase 3 표준 구성 (202601) | OBSGRID / PX | OBSGRID d01~d04, PX real.exe 및 WRF 1050시간 정상 종료(12-24), 도메인별 1051개 시각 누락·중복 없음 | 관측 대비 기상 성능평가 및 다음 월 CASE 검증 |
 | Phase 4 | MCIP 5.5 | 과거 `TEST_20260901` 격자 일치 확인; 신규 `202601` PX 4도메인 정상 종료(12-24, stamp `2025122001`) | PX CCTM 입력 호환성·물리량 상세 QA |
 | Phase 5 | SMOKE 5.3 | 공식 예제, 국내 CAPSS 2023 4부문·4도메인, 국외 HTAP_v3.2(27·09·03KM), [공식 병합](docs/smoke/06_SMOKE_Busan_Sector_Merge_Guide.md) 4도메인 × 2일 완료(부문 합계 일치) | 과거 CCTM 시험 연계 완료; 202601 연도 분할 국내·HTAP·병합 176개 QA 완료(12-27); 정량 평가 필요 |
-| Phase 6 | CMAQ CCTM | `cb6r5_ae7_aq` 빌드·[EPA 12NE3 벤치마크 2일 정상 종료·gcc 참조 비교](docs/cmaq/01_CCTM_Installation_Guide.md#7-벤치마크-결과-비교-epa-gcc-참조-결과) 완료, 메커니즘 확정([03 §7.3](docs/smoke/03_SMOKE_Emission_Improvement_Plan.md#busan-mechanism), 2026-11-25). ICON·BCON 빌드(2026-12-08), 부산 27KM용 CAMS 자료 다운로드 완료(2026-12-09, [CMAQ 02](docs/cmaq/02_Busan_CMAQ_Case_Run_Guide.md)), 부산 4개 도메인 47시간 시험 실행 완료(2026-12-10~11) | 202601 27KM CAMS ICBC·PX CCTM 1시간 시험 완료(12-30); 4도메인 연결·날림먼지 실제 배출 검증 및 관측 비교 |
+| Phase 6 | CMAQ CCTM | `cb6r5_ae7_aq` 빌드·[EPA 12NE3 벤치마크 2일 정상 종료·gcc 참조 비교](docs/cmaq/01_CCTM_Installation_Guide.md#7-벤치마크-결과-비교-epa-gcc-참조-결과) 완료, 메커니즘 확정([03 §7.3](docs/smoke/03_SMOKE_Emission_Improvement_Plan.md#busan-mechanism), 2026-11-25). ICON·BCON 빌드(2026-12-08), 부산 27KM용 CAMS 자료 다운로드 완료(2026-12-09, [CMAQ 02](docs/cmaq/02_Busan_CMAQ_Case_Run_Guide.md)), 부산 4개 도메인 47시간 시험 실행 완료(2026-12-10~11) | 202601 27KM CAMS ICBC·PX CCTM 1시간(12-30) 및 첫날 23시간(12-31 기록) 완료; 하위 도메인 연결·2일차 재시작·날림먼지 실제 배출 검증 및 관측 비교 |
 | Phase 7 | CMAQ-ISAM | 미수행 | benchmark 및 배출원 기여도 분석 |
 
 CCTM 시작 2025-12-20 01 UTC(첫날 23시간), 이후 00 UTC부터 24시간, 계획 종료 경계 2026-02-01 00 UTC(43일자, 1031시간). SMOKE·CAMS·27KM BCON 입력 준비는 44일(2025-12-20~2026-02-01); 평가기간은 KST 2026-01-01 00~02-01 00(종료 경계 미포함). [202601 실행 기록](docs/cmaq/02_Busan_CMAQ_Case_Run_Guide.md#px-202601).

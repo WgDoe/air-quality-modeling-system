@@ -12,7 +12,8 @@
 
 - **완료(2026-12-10~11):** 부산 `TEST_20260901` 27 → 09 → 03 → 01KM CCTM 2일 실행. 4개 도메인 모두 프로세서 로그 8/8 정상 종료, NaN 없음, 계산 시간 합계 약 12시간 50분(4코어)([02 §5~7](02_Busan_CMAQ_Case_Run_Guide.md)). 목적은 시스템이 끝까지 오류 없이 도는지 확인하는 것이며 관측 비교는 하지 않았다.
 - **202601 진행 기록(2026-12-30):** 202601 SMOKE 국내 4부문(12-25)·HTAP 8묶음(12-26)·병합(12-27, 176개 합계 검사 통과) 완료, 27KM CAMS ICON·BCON 생성 및 PX CCTM 1시간 시험 성공(12-30). 날림먼지 초기화 확인(첫 1시간 배출 0); 4도메인 일별 연결·실제 날림먼지 배출 및 성능 검증은 예정. [현재 상태](../operations/CMAQ_CASE_STATUS.md).
-- **다음:** 2026년 월별 계산 — CCTM 첫날 01 UTC 시작 확정, 2일차 00 UTC 경계·재시작 검증, OMI 갱신, 스핀업·월 경계 연결·디스크 관리, 연속 실행 자동화([03 §7](03_Busan_CMAQ_Limitations_and_Improvements.md)). CMAQ-ISAM 빌드는 Phase 7.
-- **파일:** [files/](files/)에 벤치마크 실행 스크립트 패치, CAMS 다운로드(`download_cams.py`)·변환(`cams2cmaq_icbc.py`), 해양 DMS 추가(`add_dms_to_ocean.py`)와 원본 해양 파일(`ocean/orig/`), 실행 스크립트 생성기(`mk_cctm.py`, `mk_icbc.py`)와 BCON 보조 스크립트(`bcon_add_00z.py`)가 있다. MD5는 [`files/md5sum.txt`](files/md5sum.txt).
+- **202601 첫날 시험:** 2026-12-31 제공 서버 기록: 2025-12-20 01 UTC~12-21 00 UTC 27KM PX CCTM 정상 종료(23시간, PE 4개, 9,674초). 기존 연결 실행은 미생성 MEDIA_CONC를 필수 검사하여 중단됐으며, 사용자 수정판에서 기존 출력 검사 통과. 09·03·01KM 연결, 2일차 재시작 및 추가 보완판의 서버 실행은 미검증. [02 §12.4](02_Busan_CMAQ_Case_Run_Guide.md#px-202601).
+- **다음:** 2026년 월별 계산 — CCTM 첫날 하위 3개 도메인 연결, 2일차 00 UTC 경계·재시작 검증, OMI 갱신, 스핀업·월 경계 연결·디스크 관리, 연속 실행 자동화([03 §7](03_Busan_CMAQ_Limitations_and_Improvements.md)). CMAQ-ISAM 빌드는 Phase 7.
+- **파일:** [files/](files/)에 벤치마크 실행 스크립트 패치, CAMS 다운로드(`download_cams.py`)·변환(`cams2cmaq_icbc.py`), 해양 DMS 추가(`add_dms_to_ocean.py`)와 원본 해양 파일(`ocean/orig/`), 실행 스크립트 생성기(`mk_cctm.py`, `mk_icbc.py`)와 BCON 보조 스크립트(`bcon_add_00z.py`)가 있다. 202601 PX 생성기(`mk_cctm_px.py`, `mk_icbc_px.py`)와 [일별 연결 스크립트](files/run_daily_chain.sh)도 포함한다. MD5는 [`files/md5sum.txt`](files/md5sum.txt).
 
 > 번호는 **읽는 순서**를 의미하며 모델 실행의 Phase 번호와는 별개입니다. `files/`는 설치·실행용 파일이므로 문서 순서에 포함하지 않습니다.

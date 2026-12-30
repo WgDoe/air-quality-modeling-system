@@ -1,10 +1,12 @@
 # SMOKE–CMAQ 공식 스크립트 기반 CASE 반복 실행 원칙 및 검증 기록
 
-> 작성: 2026-11-24 · 갱신: 2026-12-30 · 시험 대상: BUSAN/TEST_20260901 · 상태: **공식 SMOKE 병합 검증 완료([06](../smoke/06_SMOKE_Busan_Sector_Merge_Guide.md)) / ICON·BCON·CCTM 공식 스크립트 사본 실행 검증 완료(2026-12-11, [CMAQ 02](../cmaq/02_Busan_CMAQ_Case_Run_Guide.md))**
+> 작성: 2026-11-24 · 갱신: 2026-12-31 · 시험 대상: BUSAN/TEST_20260901 · 상태: **공식 SMOKE 병합 검증 완료([06](../smoke/06_SMOKE_Busan_Sector_Merge_Guide.md)) / ICON·BCON·CCTM 공식 스크립트 사본 실행 검증 완료(2026-12-11, [CMAQ 02](../cmaq/02_Busan_CMAQ_Case_Run_Guide.md))**
 >
 > 이 문서는 기존 [배출량 반복 실행](EMISSIONS_CASE_RUN.md), [CMAQ 실행 준비 상태](CMAQ_CASE_STATUS.md)를 보완한다. **공식 도구의 미실행 명령을 성공한 절차로 기록하지 않는다.** 신규 시스템에서의 설치·컴파일과 신규 CASE의 반복 실행은 분리한다.
 >
 > 신규 `202601` FNL/PX WRF·MCIP는 2026-12-24 완료(실제 MCIP stamp `2025122001`). 202601 SMOKE 국내 4부문(12-25)·HTAP 8묶음(12-26)·병합(12-27, 176개 합계 검사 통과) 완료, 27KM CAMS ICON·BCON 생성 및 PX CCTM 1시간 시험 성공(12-30). 날림먼지 초기화 확인(첫 1시간 배출 0); 4도메인 일별 연결·실제 날림먼지 배출 및 성능 검증은 예정.
+
+> 2026-12-31 제공 서버 기록: 2025-12-20 01 UTC~12-21 00 UTC 27KM PX CCTM 정상 종료(23시간, PE 4개, 9,674초). 기존 연결 실행은 미생성 MEDIA_CONC를 필수 검사하여 중단됐으며, 사용자 수정판에서 기존 출력 검사 통과. 09·03·01KM 연결, 2일차 재시작 및 추가 보완판의 서버 실행은 미검증. [CMAQ 실행 가이드 §12](../cmaq/02_Busan_CMAQ_Case_Run_Guide.md#px-202601).
 
 ## 1. 운영 원칙
 

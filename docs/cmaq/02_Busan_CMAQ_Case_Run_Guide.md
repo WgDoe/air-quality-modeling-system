@@ -12,9 +12,9 @@
 
 아래 표는 운영 목표이며 FNL/PX CCTM 27KM 1시간 시험은 성공했다. 4도메인 일별 연계와 실제 먼지 배출은 검증 전이다. 기존 TEST_20260901 시험용 스크립트·입력·MD5는 그대로 보존한다. 기존 Noah 시험은 GFS 예보 자체의 검증 완료를 뜻하지 않는다.
 
-**202601 최신 상태(2026-12-30):** PX WRF·MCIP 완료(12-24), SMOKE 국내·HTAP·병합 완료(12-27, 합계 검사 176개 통과),
+**202601 최신 상태(2026-12-31):** PX WRF·MCIP 완료(12-24), SMOKE 국내·HTAP·병합 완료(12-27, 합계 검사 176개 통과),
 27KM CAMS ICON·BCON 생성(12-30), PX CCTM 생성기(`mk_cctm_px.py`)로 27KM 1시간 시험 통과(12-30).
-CCTM 시작 2025-12-20 01 UTC로 확정, 계획 종료 경계 2026-02-01 00 UTC(43일자). 하루 단위 연결 실행(`run_daily_chain.sh`) 첫날 및 2일차 재시작 검증 예정.
+CCTM 시작 2025-12-20 01 UTC로 확정, 계획 종료 경계 2026-02-01 00 UTC(43일자). 하루 단위 연결 실행(`run_daily_chain.sh`)의 2026-12-31 제공 서버 기록: 2025-12-20 01 UTC~12-21 00 UTC 27KM PX CCTM 정상 종료(23시간, PE 4개, 9,674초). 기존 연결 실행은 미생성 MEDIA_CONC를 필수 검사하여 중단됐으며, 사용자 수정판에서 기존 출력 검사 통과. 09·03·01KM 연결, 2일차 재시작 및 추가 보완판의 서버 실행은 미검증.
 
 | 항목 | FNL 과거 재현 표준 | GFS 예보 표준 |
 |---|---|---|
@@ -564,7 +564,7 @@ for f in $C/scripts/FLOOR_*; do G=$(basename $f | grep -o -E '[0-9]{2}KM'); mv $
 
 <a id="px-202601"></a>
 
-## 12. 202601 PX CASE 실행 (2026-12-30, 서버 제공 실행 기록)
+## 12. 202601 PX CASE 실행 (2026-12-30~31, 서버 제공 실행 기록)
 
 CCTM 시작 2025-12-20 01 UTC(첫날 23시간), 이후 00 UTC부터 24시간, 계획 종료 경계 2026-02-01 00 UTC(43일자, 1031시간). SMOKE·CAMS·27KM BCON 입력 준비는 44일(2025-12-20~2026-02-01); 평가기간은 KST 2026-01-01 00~02-01 00(종료 경계 미포함).
 
@@ -601,7 +601,7 @@ CAMS는 CCTM이 읽지 않으므로 1시간 시험 통과 뒤 서버 사본을 �
 |---|---|
 | CASE·MCIP | 202601, `MCIPSTAMP 2025122001`, 첫날 01 UTC부터 23시간 |
 | 지표모델·먼지 | `PX_VERSION Y`, `NOAH_VERSION N`, `CTM_WB_DUST Y`, `CTM_DUSTEM_DIAG Y` (27KM 시험 설정에서 별도 추가 입력 없이 MCIP LUFRAC·PX 토양 사용 확인; 다른 도메인 호환성 검증 예정) |
-| 기간 | 환경변수 `START_DATE`/`END_DATE` (기본 2025-12-20~2026-01-31). CASE 첫날이면 `NEW_START TRUE`·ICON, 그 뒤 날짜로 시작하면 전날 CGRID·MEDIA_CONC·MSOILOUT으로 재시작 |
+| 기간 | 환경변수 `START_DATE`/`END_DATE` (기본 2025-12-20~2026-01-31). CASE 첫날이면 `NEW_START TRUE`·ICON, 그 뒤 날짜로 시작하면 전날 CGRID·MSOILOUT으로 재시작(MEDIA_CONC는 ABFLUX/HGBIDI 사용 시) |
 | MPI | `mpirun --mca pml ob1 --mca btl self,vader` |
 | 시험 | `TEST1H=1` → 첫날 1시간만 `CCTM/<GRID>_test1h` (sed 사본 불필요) |
 
@@ -618,11 +618,13 @@ PM2.5 최대 186 µg/m³. 27KM CONC 시각당 약 0.67 GB.
 
 <a id="px-daily-chain"></a>
 
-### 12.4 하루 단위 연결 실행 (준비본, 미검증)
+### 12.4 하루 단위 연결 실행 (27KM 첫날 완료, 전체 연결 검증 중)
 
 [`mk_icbc_px.py`](files/mk_icbc_px.py)로 `run_icon_busan.csh`·`run_bcon_busan.csh`를 만든다(`mk_icbc.py`의 202601판:
 기간 환경변수, 00시 보완을 CASE 첫날이 아닌 모든 날에 전날 BCON으로 수행). [`run_daily_chain.sh`](files/run_daily_chain.sh)
-(2026-12-30 수정판, md5 `33ba5d7d…`)가 하루마다 27KM CCTM → 09KM (첫날 ICON) BCON·CCTM → 03KM → 01KM을 돌린다.
+(2026-12-31 보완판, md5 `088c920456cc88020ccc5e5e70189d0e`)가 하루마다 27KM CCTM → 09KM (첫날 ICON) BCON·CCTM → 03KM → 01KM을 돌린다.
+
+**12월 31일 수정 이력:** 2026-12-31 제공 서버 기록: 2025-12-20 01 UTC~12-21 00 UTC 27KM PX CCTM 정상 종료(23시간, PE 4개, 9,674초). 기존 연결 실행은 미생성 MEDIA_CONC를 필수 검사하여 중단됐으며, 사용자 수정판에서 기존 출력 검사 통과. 09·03·01KM 연결, 2일차 재시작 및 추가 보완판의 서버 실행은 미검증. 기존 MD5 `33ba5d7dea6d3da727351651ee6aa845` → 사용자 수정판 `7d5f692c5f28f9e5d10f2bc49b96fdf3` → 현재 보완판 `088c920456cc88020ccc5e5e70189d0e`. 옵션에 들여쓰기·탭·따옴표가 있어도 검사하고, 상위 CONC 시간 범위를 추가 확인한다.
 
 **단계별 확인 (실패 시 중단, 정리 전 검증; 실패 회차 재실행 시 해당 부분 출력은 삭제될 수 있음)**
 
@@ -631,7 +633,8 @@ PM2.5 최대 186 µg/m³. 27KM CONC 시각당 약 0.67 GB.
 | 시작 전 | 잠금 파일(`CCTM/chain.lock`, `flock`)로 같은 CASE 중복 실행 방지. 생성 스크립트 3개 실행권한, `bcon_add_00z.py`, `nccopy`(압축 시), python3 netCDF4 확인. `TEST1H` 해제. 단계마다 남은 공간 30 GB 이상 |
 | ICON (첫날) | 종료코드 0, 기록 1개, CASE 첫날 01:00 |
 | BCON | 종료코드 0. 첫날 24개(01:00 ~ 다음 날 00:00), 이후 25개(00:00 ~ 다음 날 00:00). 이후 날짜는 00:00 기록이 전날 파일 마지막 기록과 모든 변수에서 같은지 확인 |
-| CCTM | PE 4개 `PROGRAM COMPLETED SUCCESSFULLY`. CGRID·MEDIA_CONC·MSOILOUT 읽기. ACONC 시간 수(첫날 23, 이후 24)와 첫 시각. AELMO·DUSTEMIS 시간 수(+1 허용) |
+| CCTM | PE 4개 `PROGRAM COMPLETED SUCCESSFULLY`. CGRID·MSOILOUT 읽기; MEDIA_CONC는 생성된 실행 스크립트에서 `CTM_ABFLUX` 또는 `CTM_HGBIDI`가 Y일 때만 필수(202601 둘 다 N, 제공 기록). ACONC 시간 수(첫날 23, 이후 24)와 첫 시각. AELMO·DUSTEMIS 시간 수(+1 허용). 27/09/03KM CONC 첫날 24개(01~다음 00 UTC), 이후 25개(00~다음 00 UTC), 첫·끝 시각 확인 |
+| 하위 IC/BC 실행 전 | 상위 CONC가 완료 기록과 무관하게 실제 존재하고 시각 범위가 맞는지 확인. 없거나 잘못된 경우 중단하고 복구 후 재시도 |
 | 압축 | 보관 파일을 netCDF-4로 압축한 뒤 TFLAG·변수 목록·모든 값이 원본과 같을 때만 교체. 다르면 원본 유지 |
 
 **보관과 정리**
@@ -640,20 +643,21 @@ PM2.5 최대 186 µg/m³. 27KM CONC 시각당 약 0.67 GB.
 |---|---|---|
 | 27/09/03KM | ACONC, AELMO, DUSTEMIS(압축), BUDGET, LOGS | 그날 CONC, DRYDEP, WETDEP1 |
 | 01KM | ACONC, AELMO, DUSTEMIS, DRYDEP, WETDEP1(압축), BUDGET, LOGS | 그날 CONC |
-| 재시작·경계 | 그날 CGRID·MEDIA_CONC·MSOILOUT, 그날 하위 BCON | 전날 CGRID·MEDIA_CONC·MSOILOUT, 전날 하위 BCON |
+| 재시작·경계 | 그날 CGRID·MSOILOUT·MEDIA_CONC(생성 시), 그날 하위 BCON | 전날 CGRID·MSOILOUT·MEDIA_CONC(생성 시), 전날 하위 BCON |
 
 - 상위 CONC를 하위 BCON 직후가 아니라 하루가 끝난 뒤 지우므로, 그날 하위 도메인에서 문제가 생겨도 BCON을 다시 만들 수 있다. 대신 하루 동안 4개 도메인 CONC(약 28 GB)가 함께 남는다.
 - `KEEP_ALL=1`이면 압축만 하고 아무것도 지우지 않는다. 시험한 날은 확인 뒤 `./run_daily_chain.sh --clean <날짜>`로 정리한다(그날 4개 도메인 완료일 때만 동작, `chain_done.txt`에 `<날짜> ALL clean` 기록).
-- 단계마다 `CCTM/chain_done.txt`에 기록해 다시 실행하면 이어서 한다. 실패한 CCTM 날짜는 그 도메인·날짜의 부분 출력을 지우고 처음부터 다시 돈다.
+- 단계마다 `CCTM/chain_done.txt`에 기록해 다시 실행하면 이어서 한다. 완료 기록이 없더라도 CCTM 출력·로그가 검사에 통과하면 재계산 없이 채택한다. 검사 실패 시 해당 도메인·날짜의 부분 출력을 지우고 다시 계산한다(`KEEP_ALL=1`도 이 재실행 삭제를 막지 않는다). 입력이나 과학 옵션이 바뀐 경우는 기존 결과를 자동 재사용하지 않도록 별도 CASE 또는 백업·상태 초기화 후 실행한다.
 - 01KM CONC(하루 약 3.7 GB, 43일자 단순 환산 약 159 GB)는 보관하지 않는다. 예상 시간: 하루치 약 6시간 30분(27KM 2시간 50분), 43일자 단순 환산 약 280시간(약 11.6일, 실제 소요 미확정).
 
-**남은 검증 (B단계)**: 첫날·2일차 실제 실행에서 위 검사가 통과하는지, 2일차 00 UTC 재시작과 BCON 00시 보완, `--clean` 정리 결과, 압축본 크기, 중단 후 이어 실행.
+**남은 검증 (B단계)**: 새 보완판으로 기존 27KM 출력 채택 및 첫날 하위 3개·2일차 실행에서 위 검사가 통과하는지, 2일차 00 UTC 재시작과 BCON 00시 보완, `--clean` 정리 결과, 압축본 크기, 중단 후 이어 실행.
 
     cd $C/CMAQ/scripts
     cp …/TEST_20260901/CMAQ/scripts/bcon_add_00z.py .
     python3 mk_icbc_px.py /home/woogon/CMAQ_MODEL/CMAQv5.5 .
     chmod +x run_daily_chain.sh run_cctm_busan.csh run_icon_busan.csh run_bcon_busan.csh
-    # 첫날·2일차: 아무것도 지우지 않고 하루씩 확인
+    # 기존 27KM 출력·완료 상태 보존 후 먼저 첫날 이어 실행 (자동 정리 비활성)
+    # KEEP_ALL=1이어도 검사 실패한 부분 출력은 재계산 시 삭제 가능: 사전 백업 권장
     KEEP_ALL=1 nohup ./run_daily_chain.sh 2025-12-20 2025-12-20 > ../CCTM/chain_20251220.log 2>&1 &
     # (12/20 확인 뒤) 동시에 실행하면 잠금 파일 때문에 두 번째 실행은 바로 종료된다
     KEEP_ALL=1 nohup ./run_daily_chain.sh 2025-12-21 2025-12-21 > ../CCTM/chain_20251221.log 2>&1 &
@@ -661,7 +665,7 @@ PM2.5 최대 186 µg/m³. 27KM CONC 시각당 약 0.67 GB.
     ./run_daily_chain.sh --clean 2025-12-20 && ./run_daily_chain.sh --clean 2025-12-21
     # nohup ./run_daily_chain.sh > ../CCTM/chain_all.log 2>&1 &
 
-> 연결 실행 준비본은 제공 기록상 가짜 IOAPI 파일로 내장 검사 7종을 시험했다. 정적 구문 검사는 통과했으나 실제 서버의 1·2일차, 장기 연결 및 정리 동작은 미검증이다.
+> 12월 30일 준비본은 제공 기록상 가짜 IOAPI 파일로 내장 검사 7종을 시험했다. 12월 31일 사용자 수정판의 기존 27KM 출력 검사 통과는 제공 기록이며, 현재 추가 보완판의 정적 구문 및 모의 분기 검사는 별도 수행했다. 서버 실제 재실행, 전체 1·2일차, 장기 연결 및 정리 동작은 미검증이다.
 
 ### 12.5 다음 검증 (B/C 단계)
 

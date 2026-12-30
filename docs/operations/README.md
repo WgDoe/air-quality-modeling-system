@@ -1,6 +1,6 @@
 # CMAQ 운영 문서: 설치와 Case 실행 분리
 
-> 문서 기준: 2026-12-30 (202601 배출·CAMS·PX 1시간 시험 기록 반영). **이 페이지는 기존 검증 문서로 이동하는 운영 목차**이다. 실제 프로그램 명령과 파일 내용은 각 원문을 우선한다. 문서 구조 개편 자체는 모델 재실행이나 검증을 뜻하지 않는다.
+> 문서 기준: 2026-12-31 (202601 PX CCTM 첫날 27KM 시험 기록 반영). **이 페이지는 기존 검증 문서로 이동하는 운영 목차**이다. 실제 프로그램 명령과 파일 내용은 각 원문을 우선한다. 문서 구조 개편 자체는 모델 재실행이나 검증을 뜻하지 않는다.
 
 **SMOKE·CMAQ 공식 스크립트 기반 반복 실행 원칙:** [공식 스크립트 CASE 재현 가이드](OFFICIAL_SCRIPT_CASE_WORKFLOW.md) — 기존 Python 병합 결과와 공식 SMOKE 병합은 구분합니다. CMAQ CCTM·ICON·BCON은 공식 스크립트의 CASE 사본으로 실행하며, 확정된 명령은 [CMAQ 02](../cmaq/02_Busan_CMAQ_Case_Run_Guide.md)에 있습니다(27KM CAMS 변환만 공식 도구가 없어 별도 프로그램).
 
@@ -27,7 +27,7 @@
 | SMOKE 5.3 | 공식 예제 성공; CAPSS 2023 점·면·이동·바다 × 4도메인 완료(과거 시험 기록); 202601 국내·HTAP·병합 완료(12-27, 176개 QA) | [SMOKE 04 §9](../smoke/04_SMOKE_Busan_Case_Run_Guide.md) |
 | 국외 HTAP_v3.2 | 2020 연간 flux, 27·09·03KM에서 각 8묶음 실행 완료(기존 사용자 기록); 01KM 제외 | [SMOKE 05](../smoke/05_HTAP_v32_Reproduction_Checklist.md) |
 | MEGAN 3.2 | 부산 4도메인 CT3·EFMAP·LDF 입력 생성 및 재현 확인 기록; CCTM inline 연결·실행 완료(2026-12-10) | [MEGAN §7–9](../megan/01_MEGAN32_Input_Preprocessing_Guide.md) |
-| CMAQ 5.5 CCTM | `cb6r5_ae7_aq` 빌드·EPA 12NE3 벤치마크 2일 정상 종료·gcc 참조 비교 완료. 부산 `TEST_20260901` 27·09·03·01KM × 2일 정상 종료(2026-12-10~11, 27KM CAMS 초기·경계, 하위 도메인 공식 regrid); 신규 202601 CAMS ICBC·PX 27KM 1시간 성공(12-30), 전체 연결·실제 날림먼지 검증 예정 | [CCTM 구축 가이드](../cmaq/01_CCTM_Installation_Guide.md), [부산 CASE 실행](../cmaq/02_Busan_CMAQ_Case_Run_Guide.md), [자료 한계·개선 과제](../cmaq/03_Busan_CMAQ_Limitations_and_Improvements.md) |
+| CMAQ 5.5 CCTM | `cb6r5_ae7_aq` 빌드·EPA 12NE3 벤치마크 2일 정상 종료·gcc 참조 비교 완료. 부산 `TEST_20260901` 27·09·03·01KM × 2일 정상 종료(2026-12-10~11, 27KM CAMS 초기·경계, 하위 도메인 공식 regrid); 신규 202601 CAMS ICBC·PX 27KM 1시간 성공(12-30), 첫날 23시간 정상 종료(12-31 제공 기록); 하위 연결·2일차·실제 날림먼지 검증 예정 | [CCTM 구축 가이드](../cmaq/01_CCTM_Installation_Guide.md), [부산 CASE 실행](../cmaq/02_Busan_CMAQ_Case_Run_Guide.md), [자료 한계·개선 과제](../cmaq/03_Busan_CMAQ_Limitations_and_Improvements.md) |
 | 국내외 배출량 병합 | SMOKE 5.3 공식 병합(`mrggrid`) 4도메인 × 2일 완료, 부문 합계 일치(2026-11-24~25). CCTM 메커니즘 `cb6r5_ae7_aq` 확정 | [SMOKE 06](../smoke/06_SMOKE_Busan_Sector_Merge_Guide.md), [03 §7.3](../smoke/03_SMOKE_Emission_Improvement_Plan.md#busan-mechanism) |
 | ISAM | 미완료/미검증 | [저장소 README](../../README.md) |
 
